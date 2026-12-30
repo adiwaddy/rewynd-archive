@@ -58,7 +58,7 @@ cd launcher && npx electron . --smoke   # opens the bundled arena and prints a s
 
 ```bash
 npm run build
-npm run launcher:dist:mac   # launcher/release/Rewynd-1.0.0-{arm64,x64}.{dmg,zip}
+npm run launcher:dist:mac   # launcher/release/Rewynd-1.0.0-{arm64,x64}.dmg
 npm run launcher:dist:win   # launcher/release/Rewynd-Setup-1.0.0.exe + Rewynd-1.0.0-win-x64.zip
 ```
 

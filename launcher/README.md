@@ -57,7 +57,7 @@ npx electron . --smoke   # clicks Home → Play, waits for the bundled arena, pr
 ## Building installers
 
 ```bash
-npm run dist:mac    # arm64 + x64 DMG and ZIP → ./release
+npm run dist:mac    # arm64 + x64 DMG → ./release
 npm run dist:win    # NSIS installer + portable ZIP (x64) → ./release
 npm run dist        # both
 ```

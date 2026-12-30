@@ -13,3 +13,4 @@ launcher/out/
 # Local env
 .env
 .env.local
+LAB.md

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://adiwaddy.github.io/rewynd-archive/sitemap.xml

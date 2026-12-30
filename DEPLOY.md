@@ -1,0 +1,136 @@
+# Deploying Rewynd
+
+Target: a neutral public GitHub repository **`adiwaddy/rewynd-archive`**, live at
+<https://adiwaddy.github.io/rewynd-archive/>, with installers attached to a GitHub Release so the
+site repository stays small (the DMGs are larger than GitHub's 100 MB per-file limit for normal git).
+
+## 1. Build everything
+
+```bash
+cd "/Users/adrienreza/ar company inc/fn web"
+npm install
+npm run build
+
+# Launcher installers (see launcher/README.md for details and caveats)
+npm --prefix launcher install
+npm --prefix launcher run dist:mac
+npm --prefix launcher run dist:win
+```
+
+Expected artifacts in `launcher/release/`:
+
+| Artifact | Public name |
+| --- | --- |
+| `Rewynd-1.0.0-arm64.dmg` | `Rewynd-1.0.0-arm64.dmg` |
+| `Rewynd-1.0.0-x64.dmg` | `Rewynd-1.0.0-x64.dmg` |
+| `Rewynd-Setup-1.0.0.exe` | `Rewynd-Setup-1.0.0.exe` |
+| `Rewynd-1.0.0-win-x64.zip` | copy/rename to `Rewynd-Windows-1.0.0.zip` |
+| `SHA256SUMS.txt` | generated checksums (see below) |
+
+Generate checksums and keep a copy in the site:
+
+```bash
+cd launcher/release
+cp Rewynd-1.0.0-win-x64.zip Rewynd-Windows-1.0.0.zip
+cp Rewynd-1.0.0-arm64.dmg Rewynd-1.0.0-x64.dmg Rewynd-Setup-1.0.0.exe Rewynd-Windows-1.0.0.zip /tmp/
+cd /tmp
+shasum -a 256 Rewynd-1.0.0-arm64.dmg Rewynd-1.0.0-x64.dmg Rewynd-Setup-1.0.0.exe Rewynd-Windows-1.0.0.zip > SHA256SUMS.txt
+cp SHA256SUMS.txt "/Users/adrienreza/ar company inc/fn web/public/downloads/SHA256SUMS.txt"
+```
+
+## 2. Create the public repository and push
+
+The GitHub CLI is already authenticated as `adiwaddy`.
+
+```bash
+cd "/Users/adrienreza/ar company inc/fn web"
+git init -b main
+git add .
+git commit -m "Rewynd 1.0.0 — archive, browser arena and desktop launcher"
+gh repo create adiwaddy/rewynd-archive --public --source=. --remote=origin --push
+```
+
+`.gitignore` excludes `node_modules/`, `dist/`, `launcher/node_modules/`, `launcher/release/` and
+`launcher/game/`, so the repository is source-only and small.
+
+## 3. Enable GitHub Pages (Actions workflow)
+
+The workflow at `.github/workflows/deploy.yml` builds the site and deploys `dist/` whenever `main`
+is pushed. Enable Pages with workflow builds:
+
+```bash
+gh api -X POST repos/adiwaddy/rewynd-archive/pages -f build_type=workflow
+# if the pages site already exists, use:
+# gh api -X PUT repos/adiwaddy/rewynd-archive/pages -f build_type=workflow
+```
+
+Then push (or re-run the workflow):
+
+```bash
+git push
+gh run watch
+```
+
+Live URL: <https://adiwaddy.github.io/rewynd-archive/>
+
+> If Pages refuses to enable from the API, open **Settings → Pages** in the repository and set
+> **Source** to **GitHub Actions**, then re-run the `Deploy Rewynd to GitHub Pages` workflow.
+
+Manual fallback (no Actions): build locally, push `dist/` to a `gh-pages` branch and set
+**Source → Deploy from a branch → `gh-pages` / root**. Keep `.nojekyll` in the output (Vite copies
+`public/.nojekyll` into `dist/`).
+
+## 4. Publish the release assets
+
+Create tag `v1.0.0` and attach the installers and checksums:
+
+```bash
+cd "/Users/adrienreza/ar company inc/fn web"
+gh release create v1.0.0 \
+  "launcher/release/Rewynd-1.0.0-arm64.dmg" \
+  "launcher/release/Rewynd-1.0.0-x64.dmg" \
+  "launcher/release/Rewynd-Setup-1.0.0.exe" \
+  "launcher/release/Rewynd-Windows-1.0.0.zip" \
+  "public/downloads/SHA256SUMS.txt" \
+  --repo adiwaddy/rewynd-archive \
+  --title "Rewynd 1.0.0" \
+  --notes "Rewynd 1.0.0 — fifteen eras, Focus Mode, and the Rewynd Launcher for macOS (Apple silicon + Intel) and Windows."
+```
+
+The site links use the stable asset URL pattern:
+
+```
+https://github.com/adiwaddy/rewynd-archive/releases/download/v1.0.0/<filename>
+```
+
+Verify each link with `curl -sIL` and confirm all return `200`.
+
+## 5. Post-deploy verification
+
+```bash
+curl -sI https://adiwaddy.github.io/rewynd-archive/ | head -5
+curl -s https://adiwaddy.github.io/rewynd-archive/robots.txt
+curl -sI https://adiwaddy.github.io/rewynd-archive/sw.js | head -3
+```
+
+Open the live URL and check:
+- hero map, era map and locker outfits load (no external CDN requests),
+- **Play free** starts a match with the real era map in the minimap,
+- `~` opens Focus Mode, tabbing away pauses and shows the study note,
+- all four download buttons resolve to the release assets,
+- the PWA installs and works offline after one full load.
+
+## 6. Optional mirrors for school access
+
+If GitHub is blocked on a school network, the same `dist/` folder can be deployed unchanged to
+Cloudflare Pages, Netlify or Vercel (static, no routing rules needed). The site uses relative
+asset paths (`base: './'`), so it runs at a domain root or any sub-path. Update the single
+`RELEASE`/`DOWNLOAD_BASE` constants in `src/components/LauncherSection.tsx` and
+`launcher/renderer/app.js` only if you change release hosts. See `SCHOOL_ACCESS.md`.
+
+## Updating a release
+
+1. Bump `version` in `package.json` and `launcher/package.json`.
+2. Rebuild site and launchers.
+3. Update the `RELEASE` URL constants (`v1.0.0` → new tag) in `LauncherSection.tsx`, `App.tsx` footer and `launcher/renderer/app.js`.
+4. Commit, push, then `gh release create vX.Y.Z …`.

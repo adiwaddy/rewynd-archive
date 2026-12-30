@@ -1,0 +1,508 @@
+(() => {
+  const ERAS = window.REWYND_ERAS || [];
+  const api = window.rewynd;
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+  const esc = (value) =>
+    String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+
+  const PLAY_SVG = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>';
+  const DOWNLOAD_BASE = 'https://github.com/adiwaddy/rewynd-archive/releases/download/v1.0.0/';
+  const DOWNLOAD_FILES = {
+    macArm: 'Rewynd-1.0.0-arm64.dmg',
+    macIntel: 'Rewynd-1.0.0-x64.dmg',
+    win: 'Rewynd-Setup-1.0.0.exe',
+    winZip: 'Rewynd-Windows-1.0.0.zip',
+  };
+  const RANKS = [
+    { name: 'Rookie', min: 0 },
+    { name: 'Contender', min: 450 },
+    { name: 'Veteran', min: 1400 },
+    { name: 'Elite', min: 3200 },
+    { name: 'Legend', min: 6500 },
+  ];
+  const TAB_TITLES = { home: 'Home', eras: 'Eras', locker: 'Locker', downloads: 'Downloads', news: 'News', settings: 'Settings' };
+
+  let state = {
+    callsign: 'Drifter-01',
+    era: 14,
+    outfitEra: 14,
+    sound: true,
+    focusOnBlur: true,
+    seenIntro: false,
+    profile: null,
+  };
+  let info = { version: '1.0.0', platform: 'macos', arch: 'arm64', gamePort: 41731 };
+  let selectedEra = 14;
+  let activeTab = 'home';
+  let gameOpen = false;
+  let toastTimer = 0;
+  let coverTimer = 0;
+
+  const eraById = (id) => ERAS.find((era) => era.id === id) || ERAS[ERAS.length - 1] || null;
+  const currentEra = () => eraById(selectedEra) || eraById(state.era) || ERAS[0];
+  const clampEra = (id) => {
+    const n = Number(id);
+    return Number.isInteger(n) && n >= 0 && n < ERAS.length ? n : 14;
+  };
+
+  function profileData() {
+    const base = state.profile || {};
+    return {
+      callsign: base.callsign || state.callsign || 'Drifter-01',
+      drops: Number(base.drops) || 0,
+      wins: Number(base.wins) || 0,
+      kills: Number(base.kills) || 0,
+      points: Number(base.points) || 0,
+    };
+  }
+
+  function rankFor(points) {
+    let index = 0;
+    for (let i = 0; i < RANKS.length; i += 1) {
+      if (points >= RANKS[i].min) index = i;
+    }
+    const current = RANKS[index];
+    const next = RANKS[index + 1] || null;
+    const span = next ? next.min - current.min : 1;
+    const progress = next ? Math.min(1, Math.max(0, (points - current.min) / span)) : 1;
+    return { current, next, progress };
+  }
+
+  function toast(message) {
+    const node = $('#toast');
+    if (!node) return;
+    node.textContent = message;
+    node.classList.add('show');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => node.classList.remove('show'), 2600);
+  }
+
+  function formatNumber(value) {
+    return new Intl.NumberFormat('en-US').format(value);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Navigation                                                         */
+  /* ------------------------------------------------------------------ */
+
+  function switchTab(tab, options = {}) {
+    if (!TAB_TITLES[tab]) tab = 'home';
+    activeTab = tab;
+    $$('.nav-item').forEach((item) => item.classList.toggle('active', item.dataset.tab === tab));
+    $$('.tab-panel').forEach((panel) => panel.classList.toggle('active', panel.id === `tab-${tab}`));
+    const crumb = $('#crumb-current');
+    if (crumb) crumb.textContent = TAB_TITLES[tab];
+    const content = $('#content');
+    if (content && !options.keepScroll) content.scrollTop = 0;
+    if (location.hash !== `#${tab}`) {
+      try { history.replaceState(null, '', `#${tab}`); } catch { /* ignore */ }
+    }
+  }
+
+  function selectEra(id, options = {}) {
+    selectedEra = clampEra(id);
+    state.era = selectedEra;
+    if (!options.silent) {
+      api.setState({ era: selectedEra }).catch(() => undefined);
+    }
+    renderAll();
+  }
+
+  function showLaunchCover(era) {
+    const cover = $('#launch-cover');
+    if (!cover) return;
+    const label = $('#launch-cover-era');
+    if (label) label.textContent = `${era.label} · ${era.name}`;
+    cover.classList.add('show');
+    cover.setAttribute('aria-hidden', 'false');
+  }
+
+  function hideLaunchCover() {
+    const cover = $('#launch-cover');
+    if (!cover) return;
+    cover.classList.remove('show');
+    cover.setAttribute('aria-hidden', 'true');
+    window.clearTimeout(coverTimer);
+  }
+
+  async function playEra(id) {
+    const era = eraById(clampEra(id));
+    if (!era || !api) return;
+    if (gameOpen) {
+      await api.play(era.id);
+      return;
+    }
+    selectEra(era.id, { silent: true });
+    api.setState({ era: era.id }).catch(() => undefined);
+    showLaunchCover(era);
+    try {
+      const result = await api.play(era.id);
+      if (!result || result.ok === false) {
+        hideLaunchCover();
+        toast(result?.error || 'The vault is not ready yet.');
+        return;
+      }
+      gameOpen = !result.focused;
+      window.clearTimeout(coverTimer);
+      coverTimer = window.setTimeout(hideLaunchCover, result.focused ? 500 : 1500);
+    } catch {
+      hideLaunchCover();
+      toast('Could not open the arena window.');
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Renderers                                                          */
+  /* ------------------------------------------------------------------ */
+
+  function renderSidebar() {
+    const era = currentEra();
+    if (!era) return;
+    const avatar = $('#user-avatar');
+    const outfit = eraById(clampEra(state.outfitEra)) || era;
+    if (avatar) avatar.src = `./assets/skins/era-${outfit.id}.webp`;
+    const callsign = $('#user-callsign');
+    if (callsign) callsign.textContent = profileData().callsign;
+    const userEra = $('#user-era');
+    if (userEra) userEra.textContent = `${era.label} · ${era.name}`;
+    const vault = $('#vault-detail');
+    if (vault) vault.textContent = gameOpen ? 'Arena window open' : 'Offline · bundled arena';
+    const version = $('#version-chip');
+    if (version) version.textContent = `v${info.version || '1.0.0'}`;
+  }
+
+  function renderHome() {
+    const era = currentEra();
+    if (!era) return;
+    const hero = $('#home-hero');
+    if (hero) hero.style.setProperty('--hero-accent', era.accent);
+    const media = $('#home-hero-media');
+    if (media) {
+      media.style.backgroundImage = `linear-gradient(100deg, rgba(7, 10, 8, 0.2), rgba(7, 10, 8, 0) 55%), url('./assets/season-hero.jpg')`;
+    }
+    $('#home-hero-label').textContent = `${era.label} · ${era.build}`;
+    $('#home-hero-title').textContent = era.name;
+    $('#home-hero-sub').textContent = era.subtitle || era.headline;
+    $('#hero-play-label').textContent = `Drop into ${era.name}`;
+    $('#home-hero-badge').textContent = `ERA ${String(era.id + 1).padStart(2, '0')} / ${ERAS.length}`;
+
+    $('#home-era-title').textContent = era.name;
+    $('#home-era-label').textContent = era.label;
+    $('#home-era-map').src = `./assets/maps/era-${era.id}.jpg`;
+    $('#home-era-map').alt = `${era.label} island map`;
+    $('#home-era-build').textContent = era.build;
+    $('#home-era-headline').textContent = era.headline;
+    $('#home-era-desc').textContent = era.description;
+    $('#home-era-perk').textContent = `Perk · ${era.perk.name}`;
+    $('#home-era-perk-desc').textContent = era.perk.desc;
+    $('#home-era-facts').innerHTML = [
+      ['Lobby', `${era.bots} players`],
+      ['Storm', `×${Number(era.storm).toFixed(2)}`],
+      ['Loot', era.loot >= 1.5 ? 'Generous' : era.loot >= 1.2 ? 'Balanced+' : 'Classic'],
+      ['Island', era.mapName],
+    ].map(([label, value]) => `<span>${esc(label)}<b>${esc(value)}</b></span>`).join('');
+
+    const data = profileData();
+    const rank = rankFor(data.points);
+    $('#stat-drops').textContent = formatNumber(data.drops);
+    $('#stat-wins').textContent = formatNumber(data.wins);
+    $('#stat-kills').textContent = formatNumber(data.kills);
+    $('#stat-points').textContent = formatNumber(data.points);
+    $('#career-rank').textContent = rank.current.name;
+    $('#career-bar-fill').style.width = `${Math.round(rank.progress * 100)}%`;
+    $('#career-note').textContent = data.drops === 0
+      ? 'Your first drop is one click away.'
+      : rank.next
+        ? `${formatNumber(rank.next.min - data.points)} points to ${rank.next.name}.`
+        : 'Top rank reached. The island is yours.';
+
+    const picks = [];
+    [selectedEra, 0, 4, 7, 10, 14].forEach((id) => {
+      if (picks.length < 4 && !picks.includes(id) && eraById(id)) picks.push(id);
+    });
+    $('#quick-grid').innerHTML = picks.map((id) => {
+      const item = eraById(id);
+      return `
+        <button type="button" class="quick-item" data-quick="${item.id}" style="--quick-accent:${item.accent}" title="Drop into ${esc(item.name)}">
+          <img src="./assets/maps/era-${item.id}.jpg" alt="" loading="lazy" />
+          <span>
+            <strong>${esc(item.label)}</strong>
+            <em>${esc(item.name)}</em>
+          </span>
+        </button>`;
+    }).join('');
+  }
+
+  function renderEras() {
+    const era = currentEra();
+    if (!era) return;
+    $('#era-list').innerHTML = ERAS.map((item) => `
+      <button type="button" role="option" aria-selected="${item.id === era.id}" class="era-row ${item.id === era.id ? 'active' : ''}" data-era-row="${item.id}" style="--era-accent:${item.accent}">
+        <span class="era-row-code">${esc(item.code)}</span>
+        <span class="era-row-copy">
+          <strong>${esc(item.name)}</strong>
+          <em>${esc(item.label)} · ${esc(item.build)}</em>
+        </span>
+        <span class="era-row-play" data-row-play="${item.id}" title="Drop into ${esc(item.name)}" aria-hidden="true">${PLAY_SVG}</span>
+      </button>`).join('');
+
+    $('#detail-map').src = `./assets/maps/era-${era.id}.jpg`;
+    $('#detail-map').alt = `${era.name} island map`;
+    $('#detail-label').textContent = era.label;
+    $('#detail-build').textContent = era.build;
+    $('#detail-released').textContent = `${era.released} · ${era.label}`;
+    $('#detail-name').textContent = era.name;
+    $('#detail-sub').textContent = era.subtitle;
+    $('#detail-desc').textContent = era.description;
+    $('#detail-perk').textContent = `Perk · ${era.perk.name}`;
+    $('#detail-perk-desc').textContent = era.perk.desc;
+    $('#detail-facts').innerHTML = [
+      ['Map', era.mapName],
+      ['Lobby', `${era.bots} players`],
+      ['Storm', `×${Number(era.storm).toFixed(2)}`],
+      ['Loot', era.loot >= 1.5 ? 'Generous' : era.loot >= 1.2 ? 'Balanced+' : 'Classic'],
+    ].map(([label, value]) => `<span>${esc(label)}<b>${esc(value)}</b></span>`).join('');
+    $('#detail-play-label').textContent = `Drop into ${era.name}`;
+    const detail = $('#era-detail');
+    if (detail) detail.style.setProperty('--accent', era.accent);
+    const activeRow = $(`.era-row[data-era-row="${era.id}"]`);
+    if (activeRow && typeof activeRow.scrollIntoView === 'function') {
+      activeRow.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function renderLocker() {
+    const equipped = clampEra(state.outfitEra ?? selectedEra);
+    $('#locker-grid').innerHTML = ERAS.map((item) => `
+      <button type="button" class="locker-card ${item.id === equipped ? 'selected' : ''}" data-locker="${item.id}" style="--locker-accent:${item.accent}" aria-pressed="${item.id === equipped}" aria-label="Equip the ${esc(item.name)} outfit">
+        <span class="locker-card-glow" aria-hidden="true"></span>
+        <img src="./assets/skins/era-${item.id}.webp" alt="${esc(item.label)} outfit" loading="lazy" />
+        <span class="locker-card-meta">
+          <span>
+            <strong>${esc(item.label)} · ${esc(item.build.split('·')[0].trim())}</strong>
+            <em>${esc(item.name)}</em>
+          </span>
+          <span class="locker-pick" aria-hidden="true">✓</span>
+        </span>
+      </button>`).join('');
+  }
+
+  function renderDownloads() {
+    const version = info.version || '1.0.0';
+    $('#dl-version').textContent = version;
+    $('#about-version').textContent = version;
+    const platformLabel = info.platform === 'darwin'
+      ? `macOS · ${info.arch}`
+      : info.platform === 'win32'
+        ? `Windows · ${info.arch}`
+        : `${info.platform} · ${info.arch}`;
+    $('#about-platform').textContent = platformLabel;
+    $('#about-port').textContent = String(info.gamePort || 41731);
+  }
+
+  function renderSettings() {
+    const data = profileData();
+    const input = $('#set-callsign');
+    if (input && document.activeElement !== input) input.value = data.callsign;
+    const select = $('#set-era');
+    if (select && !select.dataset.ready) {
+      select.innerHTML = ERAS.map((item) => `<option value="${item.id}">${esc(item.label)} · ${esc(item.name)}</option>`).join('');
+      select.dataset.ready = '1';
+    }
+    if (select) select.value = String(selectedEra);
+    const sound = $('#set-sound');
+    if (sound) sound.setAttribute('aria-checked', String(Boolean(state.sound)));
+    const focus = $('#set-focus');
+    if (focus) focus.setAttribute('aria-checked', String(Boolean(state.focusOnBlur)));
+  }
+
+  function renderAll() {
+    renderSidebar();
+    renderHome();
+    renderEras();
+    renderLocker();
+    renderDownloads();
+    renderSettings();
+  }
+
+  function syncFromState(next) {
+    if (!next || typeof next !== 'object') return;
+    state = { ...state, ...next };
+    selectedEra = clampEra(state.era);
+    renderAll();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Events                                                             */
+  /* ------------------------------------------------------------------ */
+
+  function bindEvents() {
+    $$('.nav-item').forEach((item) => {
+      item.addEventListener('click', () => switchTab(item.dataset.tab));
+    });
+
+    document.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+
+      const goto = target.closest('[data-goto]');
+      if (goto) {
+        switchTab(goto.dataset.goto);
+        return;
+      }
+
+      const quick = target.closest('[data-quick]');
+      if (quick) {
+        playEra(Number(quick.dataset.quick));
+        return;
+      }
+
+      const rowPlay = target.closest('[data-row-play]');
+      if (rowPlay) {
+        event.stopPropagation();
+        playEra(Number(rowPlay.dataset.rowPlay));
+        return;
+      }
+
+      const eraRow = target.closest('[data-era-row]');
+      if (eraRow) {
+        selectEra(Number(eraRow.dataset.eraRow));
+        return;
+      }
+
+      const locker = target.closest('[data-locker]');
+      if (locker) {
+        const id = clampEra(locker.dataset.locker);
+        state.outfitEra = id;
+        api.setState({ outfitEra: id }).catch(() => undefined);
+        renderSidebar();
+        renderLocker();
+        const era = eraById(id);
+        toast(`${era.name} outfit equipped.`);
+        return;
+      }
+
+      const download = target.closest('[data-download]');
+      if (download) {
+        const key = download.dataset.download;
+        const file = DOWNLOAD_FILES[key];
+        if (file) {
+          api.openExternal(DOWNLOAD_BASE + file).catch(() => undefined);
+          toast('Opening your download…');
+        }
+      }
+    });
+
+    $('#hero-play').addEventListener('click', () => playEra(selectedEra));
+    $('#hero-change-era').addEventListener('click', () => switchTab('eras'));
+    $('#detail-play').addEventListener('click', () => playEra(selectedEra));
+    $('#detail-outfit').addEventListener('click', () => {
+      switchTab('locker');
+      const id = selectedEra;
+      state.outfitEra = id;
+      api.setState({ outfitEra: id }).catch(() => undefined);
+      renderLocker();
+      renderSidebar();
+    });
+    $('#vault-play').addEventListener('click', () => playEra(selectedEra));
+    $('#news-play').addEventListener('click', () => playEra(14));
+
+    $('#set-callsign-save').addEventListener('click', async () => {
+      const input = $('#set-callsign');
+      const callsign = (input.value || '').trim().slice(0, 18) || 'Drifter-01';
+      input.value = callsign;
+      state.callsign = callsign;
+      if (state.profile) state.profile.callsign = callsign;
+      await api.setState({ callsign, profile: state.profile || null });
+      toast('Callsign saved.');
+      renderAll();
+    });
+    $('#set-callsign').addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') $('#set-callsign-save').click();
+    });
+    $('#set-era').addEventListener('change', (event) => {
+      selectEra(Number(event.target.value));
+      toast(`${currentEra().name} set as default drop.`);
+    });
+    $('#set-sound').addEventListener('click', async () => {
+      state.sound = !state.sound;
+      await api.setState({ sound: state.sound });
+      renderSettings();
+      toast(`Sound ${state.sound ? 'on' : 'off'}.`);
+    });
+    $('#set-focus').addEventListener('click', async () => {
+      state.focusOnBlur = !state.focusOnBlur;
+      await api.setState({ focusOnBlur: state.focusOnBlur });
+      renderSettings();
+      toast(`Focus Mode on tab switch ${state.focusOnBlur ? 'on' : 'off'}.`);
+    });
+
+    $('#btn-min').addEventListener('click', () => api.minimize());
+    $('#btn-max').addEventListener('click', () => api.toggleMaximize());
+    $('#btn-close').addEventListener('click', () => api.close());
+
+    window.addEventListener('keydown', (event) => {
+      const tag = event.target && event.target.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const index = Number(event.key);
+      if (Number.isInteger(index) && index >= 1 && index <= 6) {
+        switchTab(['home', 'eras', 'locker', 'downloads', 'news', 'settings'][index - 1]);
+      }
+      if (event.key === 'Enter' && activeTab === 'eras') playEra(selectedEra);
+      if (event.key === 'Enter' && activeTab === 'locker') switchTab('home');
+    });
+
+    api.onStateChanged((next) => syncFromState(next));
+    api.onProfile((profile) => {
+      if (!profile) return;
+      state.profile = profile;
+      renderAll();
+    });
+    api.onGameClosed(() => {
+      gameOpen = false;
+      hideLaunchCover();
+      renderSidebar();
+      toast('Welcome back. Career card updated.');
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Boot                                                               */
+  /* ------------------------------------------------------------------ */
+
+  async function boot() {
+    if (!api) {
+      document.body.innerHTML = '<div style="padding:40px;font-family:sans-serif;color:#f3f0e6">Launcher bridge unavailable.</div>';
+      return;
+    }
+    try {
+      const [appInfo, savedState, liveProfile] = await Promise.all([
+        api.info(),
+        api.getState(),
+        api.getProfile().catch(() => null),
+      ]);
+      info = { ...info, ...(appInfo || {}) };
+      state = { ...state, ...(savedState || {}) };
+      if (liveProfile) state.profile = liveProfile;
+      if (state.outfitEra === undefined || state.outfitEra === null) state.outfitEra = clampEra(state.era);
+      selectedEra = clampEra(state.era);
+      gameOpen = await api.isGameOpen().catch(() => false);
+    } catch {
+      /* render defaults */
+    }
+
+    renderAll();
+    bindEvents();
+
+    const initialTab = (location.hash || '#home').replace('#', '');
+    switchTab(TAB_TITLES[initialTab] ? initialTab : 'home', { keepScroll: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();

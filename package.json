@@ -1,0 +1,35 @@
+{
+  "name": "rewynd",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rewynd — the golden era of battle royale, playable in your browser.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "launcher:install": "npm --prefix launcher install",
+    "launcher:dev": "npm --prefix launcher start",
+    "launcher:dist": "npm --prefix launcher run dist",
+    "launcher:dist:mac": "npm --prefix launcher run dist:mac",
+    "launcher:dist:win": "npm --prefix launcher run dist:win"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.2.5",
+    "@fontsource/ibm-plex-mono": "^5.2.5",
+    "@fontsource/unbounded": "^5.2.5",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.170.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "sharp": "^0.33.5",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  }
+}

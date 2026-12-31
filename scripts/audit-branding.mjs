@@ -42,6 +42,7 @@ const skip = [
   /^dist\/assets\//,
   /^launcher\/renderer\/cosmetics\/atlas\//,
   /^launcher\/renderer\/cosmetics\.json$/,
+  /^launcher\/renderer\/cosmetics-native\.json$/,
   /^public\/cosmetics\/outfits\.json$/,
   /^launcher\/renderer\/assets\//,
   /^public\/icons\//,
@@ -69,12 +70,17 @@ for (const rel of roots) await walk(rel);
 // runtime internals, never shown to players. Keep them out of the provenance
 // gate so the launcher can launch the real client and read existing settings.
 function isEngineInternalLine(rel, line) {
+  // The native manifest is launcher-only IPC input, not public display metadata.
+  // Its exact Athena/Fortnite template IDs must remain intact for MCP calls.
+  if (rel === 'launcher/renderer/cosmetics-native.json') return true;
+  if ((rel === 'public/downloads/install-mac.sh' || rel === 'dist/downloads/install-mac.sh') && line.includes('ReTilted-Public.exe')) return true;
   if (rel !== 'launcher/main.cjs') return false;
   if (line.includes('-epicapp=Fortnite')) return true;
   if (line.includes('FortniteGame/Binaries/Win64/FortniteLauncher.exe')) return true;
   if (line.includes('rewynd-smoke') && line.includes('FortniteGame')) return true;
   if (line.includes('ReTiltedDefaultsAdded')) return true;
-  if (/RewyndHQ/.test(line) && /Launcher.*settings\.json/.test(line)) return true;
+  if (line.includes('ReTilted-Public.exe') && line.includes('RewyndEngine.exe')) return true;
+  if (/RewyndHQ/.test(line) && (/Launcher.*settings\.json/.test(line) || line.includes('dlls/RewyndHQ'))) return true;
   return false;
 }
 

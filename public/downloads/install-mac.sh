@@ -21,7 +21,7 @@ LIBS_URL="https://github.com/Sikarugir-App/Template/releases/download/v1.0/Templ
 LIBS_SHA="39f8d3ee1bfbb6f106cddef7a6106159b49d4ac5427e7f138f1284e7091a81f5"
 LIBS_NAME="Template-1.0.31.app"
 PACKAGE_URL="${REWYND_ENGINE_URL:-https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Engine-1.1.0.zip}"
-PACKAGE_SHA="${REWYND_ENGINE_SHA:-53eb492eb9788a2e8c06b321c73b4fadb55b2b115bb6daa5283a4ff2f718b0e9}"
+PACKAGE_SHA="${REWYND_ENGINE_SHA:-80040ef3b3433740a901865ff2783bdc553e177026517f9e73e781ef82110a15}"
 SITE="https://adiwaddy.github.io/rewynd-archive/"
 
 APP="$HOME/Applications/Rewynd Engine.app"

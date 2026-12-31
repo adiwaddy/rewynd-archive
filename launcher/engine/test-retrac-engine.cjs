@@ -363,6 +363,90 @@ test('resume a .part file with an HTTP Range request', async () => {
   });
 });
 
+test('bounded retry resumes partial responses and preserves the verified cache', async () => {
+  const fixture = makeFixture();
+  await withTemp(async (root) => {
+    const requests = [];
+    await withServer((request, response) => {
+      requests.push({ range: request.headers.range, url: request.url });
+      if (requests.length === 1) {
+        response.writeHead(200, { 'Content-Length': fixture.chunkA.length });
+        response.write(fixture.chunkA.subarray(0, 20));
+        setTimeout(() => response.socket.destroy(), 5);
+        return;
+      }
+      const start = requests.length === 2 ? 20 : 30;
+      assert.equal(request.headers.range, `bytes=${start}-`);
+      response.writeHead(206, {
+        'Content-Length': fixture.chunkA.length - start,
+        'Content-Range': `bytes ${start}-${fixture.chunkA.length - 1}/${fixture.chunkA.length}`,
+      });
+      if (requests.length === 2) {
+        response.write(fixture.chunkA.subarray(start, 30));
+        setTimeout(() => response.socket.destroy(), 5);
+      } else {
+        response.end(fixture.chunkA.subarray(start));
+      }
+    }, async (base) => {
+      const cacheDir = path.join(root, 'cache');
+      const events = [];
+      const result = await downloadChunk({
+        manifest: fixture.manifest, chunk: fixture.guidA, mirrors: [base], cacheDir,
+        retries: 2, retryDelayMs: 1, retryMaxDelayMs: 1,
+        onProgress: (event) => events.push(event),
+      });
+      assert.equal(result.cached, false);
+      assert.deepEqual(requests.map((request) => request.range), [undefined, 'bytes=20-', 'bytes=30-']);
+      assert.equal(events.filter((event) => event.type === 'chunk-retry').length, 2);
+      assert.ok(events.filter((event) => event.type === 'chunk-retry').every((event) => event.delayMs === 1));
+      assert.deepEqual(await fsp.readFile(result.path), fixture.chunkA);
+      assert.equal(fs.existsSync(`${result.path}.part`), false);
+      const cached = await downloadChunk({ manifest: fixture.manifest, chunk: fixture.guidA, mirrors: [base], cacheDir });
+      assert.equal(cached.cached, true);
+      assert.equal(cached.networkBytes, 0);
+      assert.equal(requests.length, 3, 'verified content must not be downloaded again');
+    });
+  });
+});
+
+test('retry delay is capped, honors Retry-After, and rejects unbounded settings', async () => {
+  const fixture = makeFixture();
+  await withTemp(async (root) => {
+    let requests = 0;
+    const events = [];
+    await assert.rejects(downloadChunk({
+      manifest: fixture.manifest,
+      chunk: fixture.guidA,
+      mirrors: ['https://unused.example'],
+      cacheDir: path.join(root, 'retry-after'),
+      retries: 1,
+      retryDelayMs: 1,
+      retryMaxDelayMs: 4,
+      fetchImpl: async () => {
+        requests += 1;
+        return new Response('temporarily unavailable', { status: 503, headers: { 'retry-after': '0.005' } });
+      },
+      onProgress: (event) => events.push(event),
+    }), /failed on every mirror/);
+    assert.equal(requests, 2);
+    const retry = events.find((event) => event.type === 'chunk-retry');
+    assert.equal(retry.delayMs, 4);
+    assert.equal(retry.attempt, 1);
+    assert.equal(retry.nextAttempt, 2);
+
+    requests = 0;
+    await assert.rejects(downloadChunk({
+      manifest: fixture.manifest,
+      chunk: fixture.guidA,
+      mirrors: ['https://unused.example'],
+      cacheDir: path.join(root, 'invalid-retry'),
+      retries: 17,
+      fetchImpl: async () => { requests += 1; throw new Error('must not run'); },
+    }), /0 to 16/);
+    assert.equal(requests, 0);
+  });
+});
+
 test('completed but corrupt .part data is retried immediately', async () => {
   const fixture = makeFixture();
   await withTemp(async (root) => {

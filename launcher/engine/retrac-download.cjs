@@ -209,6 +209,40 @@ async function sleep(ms, signal) {
   });
 }
 
+function retrySettings(options, defaultRetries) {
+  const retries = options.retries ?? defaultRetries;
+  if (!Number.isInteger(retries) || retries < 0 || retries > 16) {
+    throw new DownloadError('retries must be an integer from 0 to 16');
+  }
+  const delayMs = options.retryDelayMs ?? 500;
+  if (!Number.isFinite(delayMs) || delayMs < 0) throw new DownloadError('retryDelayMs must be a non-negative duration');
+  const maxDelayMs = options.retryMaxDelayMs ?? 30_000;
+  if (!Number.isFinite(maxDelayMs) || maxDelayMs < 0) throw new DownloadError('retryMaxDelayMs must be a non-negative duration');
+  return { retries, delayMs, maxDelayMs };
+}
+
+function retryAfterMs(response) {
+  const value = response?.headers?.get?.('retry-after');
+  if (!value) return 0;
+  const trimmed = value.trim();
+  let delay;
+  if (/^\d+(?:\.\d+)?$/.test(trimmed)) delay = Number(trimmed) * 1000;
+  else {
+    const date = Date.parse(trimmed);
+    delay = Number.isFinite(date) ? date - Date.now() : 0;
+  }
+  return Number.isFinite(delay) && delay > 0 ? delay : 0;
+}
+
+function nextRetryDelay(retry, attempt, retryAfter = 0) {
+  const exponential = retry.delayMs * (2 ** Math.min(attempt, 30));
+  return Math.min(retry.maxDelayMs, Math.max(exponential, retryAfter));
+}
+
+function retryEvent(type, attempt, delayMs) {
+  return { type, attempt: attempt + 1, nextAttempt: attempt + 2, delayMs };
+}
+
 function rankedMirrors(mirrors, mirrorState) {
   const normalized = mirrors.map((mirror) => normalizeMirror(mirror));
   const originalOrder = new Map(normalized.map((mirror, index) => [mirror, index]));
@@ -273,10 +307,10 @@ async function fetchBuildManifest(options) {
   }
   const mirrors = options.mirrors || options.reference?.mirrors;
   if (!Array.isArray(mirrors) || mirrors.length === 0) throw new DownloadError('At least one mirror is required');
-  const retries = options.retries ?? 1;
-  if (!Number.isInteger(retries) || retries < 0) throw new DownloadError('retries must be a non-negative integer');
+  const retry = retrySettings(options, 1);
   const errors = [];
-  for (let attempt = 0; attempt <= retries; attempt += 1) {
+  for (let attempt = 0; attempt <= retry.retries; attempt += 1) {
+    let retryAfter = 0;
     for (const mirrorValue of mirrors) {
       const mirror = normalizeMirror(mirrorValue);
       const url = buildManifestUrl(reference, mirror);
@@ -290,7 +324,9 @@ async function fetchBuildManifest(options) {
         response = requested.response;
         if (!response.ok) {
           try { await response.body?.cancel(); } catch { /* discard the error response */ }
-          throw new DownloadError(`HTTP ${response.status} ${response.statusText || ''}`.trim());
+          const error = new DownloadError(`HTTP ${response.status} ${response.statusText || ''}`.trim());
+          error.retryAfterMs = retryAfterMs(response);
+          throw error;
         }
         const body = await readBody(response, {
           signal: requested.signal,
@@ -312,13 +348,18 @@ async function fetchBuildManifest(options) {
       } catch (error) {
         try { if (response?.body) await response.body.cancel(); } catch { /* body already consumed or locked */ }
         if (options.signal?.aborted) throwIfAborted(options.signal);
+        retryAfter = Math.max(retryAfter, error.retryAfterMs || 0);
         errors.push(new Error(`${url}: ${error.message}`, { cause: error }));
         options.onProgress?.({ type: 'manifest-error', url, mirror, error });
       } finally {
         cleanup?.();
       }
     }
-    if (attempt < retries) await sleep((options.retryDelayMs ?? 500) * (2 ** attempt), options.signal);
+    if (attempt < retry.retries) {
+      const delayMs = nextRetryDelay(retry, attempt, retryAfter);
+      options.onProgress?.(retryEvent('manifest-retry', attempt, delayMs));
+      await sleep(delayMs, options.signal);
+    }
   }
   throw new DownloadError(`No mirror supplied a valid build manifest: ${errors.map((error) => error.message).join('; ')}`, {
     cause: new AggregateError(errors),
@@ -376,8 +417,7 @@ async function downloadChunkUnlocked(options) {
   if (!manifest?.chunks || !chunk) throw new DownloadError('A parsed manifest and valid chunk are required');
   if (!Array.isArray(mirrors) || mirrors.length === 0) throw new DownloadError('At least one mirror is required');
   if (!options.cacheDir) throw new DownloadError('cacheDir is required');
-  const retries = options.retries ?? 2;
-  if (!Number.isInteger(retries) || retries < 0) throw new DownloadError('retries must be a non-negative integer');
+  const retry = retrySettings(options, 6);
   const mirrorState = options.mirrorState || { failures: new Map() };
   await fsp.mkdir(path.dirname(chunkObjectPath(options.cacheDir, chunk)), { recursive: true });
   const cachePath = chunkObjectPath(options.cacheDir, chunk);
@@ -395,7 +435,8 @@ async function downloadChunkUnlocked(options) {
   }
 
   const errors = [];
-  for (let attempt = 0; attempt <= retries; attempt += 1) {
+  for (let attempt = 0; attempt <= retry.retries; attempt += 1) {
+    let retryAfter = 0;
     for (const mirror of rankedMirrors(mirrors, mirrorState)) {
       const url = buildChunkUrl(manifest, chunk, mirror);
       let handle;
@@ -448,7 +489,9 @@ async function downloadChunkUnlocked(options) {
         }
         if (!response.ok) {
           await response.body?.cancel();
-          throw new DownloadError(`HTTP ${response.status} ${response.statusText || ''}`.trim());
+          const error = new DownloadError(`HTTP ${response.status} ${response.statusText || ''}`.trim());
+          error.retryAfterMs = retryAfterMs(response);
+          throw error;
         }
 
         let start = 0;
@@ -502,6 +545,7 @@ async function downloadChunkUnlocked(options) {
           try { await handle.close(); } catch { /* preserve the original error */ }
         }
         if (options.signal?.aborted) throwIfAborted(options.signal);
+        retryAfter = Math.max(retryAfter, error.retryAfterMs || 0);
         recordMirrorFailure(mirror, mirrorState);
         if (error.badChunk) await fsp.rm(partPath, { force: true });
         errors.push(new Error(`${url}: ${error.message}`, { cause: error }));
@@ -510,7 +554,11 @@ async function downloadChunkUnlocked(options) {
         cleanup?.();
       }
     }
-    if (attempt < retries) await sleep((options.retryDelayMs ?? 500) * (2 ** attempt), options.signal);
+    if (attempt < retry.retries) {
+      const delayMs = nextRetryDelay(retry, attempt, retryAfter);
+      options.onProgress?.({ ...retryEvent('chunk-retry', attempt, delayMs), guid: chunk.guid });
+      await sleep(delayMs, options.signal);
+    }
   }
   throw new DownloadError(`Chunk ${chunk.guid} failed on every mirror: ${errors.map((error) => error.message).join('; ')}`, {
     cause: new AggregateError(errors),

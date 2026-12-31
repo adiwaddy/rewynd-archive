@@ -221,8 +221,9 @@ await fetchBuildManifest({
   mirrors,            // optional when reference=channel
   signal,
   timeoutMs = 60000,
-  retries = 1,
+  retries = 1,            // 0..16 additional attempts per mirror round
   retryDelayMs = 500,
+  retryMaxDelayMs = 30000,
   maxManifestBytes,
   fetchImpl,          // optional test/custom fetch
   onProgress,
@@ -246,8 +247,9 @@ await downloadChunk({
   cacheDir,           // defaults to defaultCacheDir()
   signal,
   timeoutMs = 60000,
-  retries = 2,
+  retries = 6,            // 0..16 additional attempts per mirror round
   retryDelayMs = 500,
+  retryMaxDelayMs = 30000,
   lockWaitMs = 15 * 60 * 1000,
   fetchImpl,
   onProgress,
@@ -296,8 +298,9 @@ await installBuild({
   verifyExisting = true,
   signal,
   timeoutMs = 60000,
-  retries = 2,
+  retries = 6,            // 0..16 additional attempts per mirror round
   retryDelayMs = 500,
+  retryMaxDelayMs = 30000,
   lockWaitMs,
   fetchImpl,
   onProgress,
@@ -327,17 +330,22 @@ include:
 
 Pass an `AbortSignal` as `signal`. `onProgress` receives:
 
-* Manifest: `manifest-start`, `manifest-complete`, `manifest-error`
+* Manifest: `manifest-start`, `manifest-complete`, `manifest-error`, `manifest-retry`
 * Lock: `object-lock-wait`
 * Chunks: `chunk-cached`, `chunk-cache-invalid`, `chunk-start`, `chunk-progress`,
-  `chunk-complete`, `chunk-error`, `chunk-settled`
+  `chunk-complete`, `chunk-error`, `chunk-retry`, `chunk-settled`
 * Files/install: `install-start`, `file-start`, `file-progress`, `file-complete`,
   `install-complete`
 
 Install events also carry cumulative `completedChunks`, `completedBytes`,
 `networkBytes`, materialization counters, `totalChunks`, and `totalBytes`.
 `chunk-progress` includes `chunkBytes`, `networkDelta`, and `networkChunkBytes`.
-`timeoutMs` covers request/body completion, not only connection establishment.
+Retry delays use capped exponential backoff (`retryDelayMs * 2^attempt`, bounded by
+`retryMaxDelayMs`). HTTP `Retry-After` seconds/date values are honored within that
+same cap. `manifest-retry` and `chunk-retry` report the completed attempt, next
+attempt and exact delay. `timeoutMs` covers request/body completion, not only
+connection establishment. Failed response bytes stay in `.part` files and later
+attempts resume with `Range`; verified cache objects are never replaced by a retry.
 
 ### Cache accounting, probing, and cleanup
 

@@ -22,7 +22,7 @@ If the local client is unavailable, **CloudPlay is an explicit fallback**. It ru
 
 ## User flow
 
-1. Install/open Rewynd Launcher. On macOS, use the Engine tab for the one-click installer; no Terminal or administrator password is required. Apple silicon needs macOS 14.6+ and Rosetta when prompted.
+1. Install/open Rewynd Launcher. On macOS and Windows, use **Settings** for the one-click Engine installer; no Terminal or administrator password is required. Both paths verify the pinned package and signed files before marking it ready. Apple silicon needs macOS 14.6+ and Rosetta when prompted.
 2. Return to Chrome and choose **Connect local Engine**. The browser invokes `rewynd://play`.
 3. In the native Rewynd dialog, approve the exact website origin. This is required for every new pairing, not just a browser-generated “yes.”
 4. Chrome receives a random session token and CSRF token. It can now show Engine installation/running status and detected local season builds.
@@ -121,7 +121,7 @@ This is a target, not a hardware-independent FPS guarantee. The launch also fixe
 | --- | --- | --- | --- |
 | Apple silicon Mac, macOS 14.6+ | Yes: Wine + DXMT + Rosetta | One-click in launcher | Primary supported Mac path. Bridge code and installed Engine can be exercised on Mac. |
 | Intel Mac | Intended, not verified | Guided by launcher | The Engine installer warns that Apple silicon is the expected runtime. No Intel-device claim. |
-| Windows 10/11 x64 | Yes: direct executable | Guided Engine package setup; per-user launcher install needs no admin | Direct launch is implemented; must be verified on a Windows device. |
+| Windows 10/11 x64 | Yes: direct executable | One-click signed-file Engine setup; per-user launcher install needs no admin | Archive/setup fixtures are verified; direct launch still must be verified on a Windows device. |
 | Windows ARM | Not currently promised | x64 Windows package | No ARM package or emulation verification. |
 | Linux | Not currently | None | Cloud fallback only unless a future native helper is integrated; no local success claim. |
 | ChromeOS / iOS / iPadOS / Android | No Windows/Unreal client | None | Use the explicit real GPU-stream fallback. No browser-arena substitute. |

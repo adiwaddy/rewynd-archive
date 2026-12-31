@@ -21,22 +21,29 @@ Expected artifacts in `launcher/release/`:
 
 | Artifact | Public name |
 | --- | --- |
-| `Rewynd-1.0.0-arm64.dmg` | `Rewynd-1.0.0-arm64.dmg` |
-| `Rewynd-1.0.0-x64.dmg` | `Rewynd-1.0.0-x64.dmg` |
-| `Rewynd-Setup-1.0.0.exe` | `Rewynd-Setup-1.0.0.exe` |
-| `Rewynd-1.0.0-win-x64.zip` | copy/rename to `Rewynd-Windows-1.0.0.zip` |
+| `Rewynd-1.1.0-arm64.dmg` | `Rewynd-1.1.0-arm64.dmg` |
+| `Rewynd-1.1.0-x64.dmg` | `Rewynd-1.1.0-x64.dmg` |
+| `Rewynd-Setup-1.1.0.exe` | `Rewynd-Setup-1.1.0.exe` |
+| `Rewynd-1.1.0-win-x64.zip` | copy/rename to `Rewynd-Windows-1.1.0.zip` |
 | `SHA256SUMS.txt` | generated checksums (see below) |
 
 Generate checksums and keep a copy in the site:
 
 ```bash
-cd launcher/release
-cp Rewynd-1.0.0-win-x64.zip Rewynd-Windows-1.0.0.zip
-cp Rewynd-1.0.0-arm64.dmg Rewynd-1.0.0-x64.dmg Rewynd-Setup-1.0.0.exe Rewynd-Windows-1.0.0.zip /tmp/
-cd /tmp
-shasum -a 256 Rewynd-1.0.0-arm64.dmg Rewynd-1.0.0-x64.dmg Rewynd-Setup-1.0.0.exe Rewynd-Windows-1.0.0.zip > SHA256SUMS.txt
-cp SHA256SUMS.txt "/Users/adrienreza/ar company inc/fn web/public/downloads/SHA256SUMS.txt"
+cp launcher/release/Rewynd-1.1.0-win-x64.zip launcher/release/Rewynd-Windows-1.1.0.zip
+(
+  cd launcher/release
+  shasum -a 256 Rewynd-1.1.0-arm64.dmg Rewynd-1.1.0-x64.dmg Rewynd-Setup-1.1.0.exe Rewynd-Windows-1.1.0.zip > SHA256SUMS.txt
+)
+(
+  cd engine
+  shasum -a 256 Rewynd-Engine-1.1.0.zip
+) >> launcher/release/SHA256SUMS.txt
+cp launcher/release/SHA256SUMS.txt public/downloads/SHA256SUMS.txt
+npm run verify:release
 ```
+
+The Engine ZIP is included in the same five-artifact manifest. Its SHA-256 must also match `PACKAGE_SHA` in both Mac installer copies and `ENGINE_PACKAGE_SHA` in `launcher/main.cjs`; `verify:release` checks those pins and fails on any mismatch.
 
 ## 2. Create the public repository and push
 
@@ -46,7 +53,7 @@ The GitHub CLI is already authenticated as `adiwaddy`.
 cd "/Users/adrienreza/ar company inc/fn web"
 git init -b main
 git add .
-git commit -m "Rewynd 1.0.0 — archive, real Engine CloudPlay and desktop launcher"
+git commit -m "Rewynd 1.1.0 — archive, real Engine CloudPlay and desktop launcher"
 gh repo create adiwaddy/rewynd-archive --public --source=. --remote=origin --push
 ```
 
@@ -82,25 +89,27 @@ Manual fallback (no Actions): build locally, push `dist/` to a `gh-pages` branch
 
 ## 4. Publish the release assets
 
-Create tag `v1.0.0` and attach the installers and checksums:
+Create tag `v1.1.0` and attach the installers and checksums:
 
 ```bash
 cd "/Users/adrienreza/ar company inc/fn web"
-gh release create v1.0.0 \
-  "launcher/release/Rewynd-1.0.0-arm64.dmg" \
-  "launcher/release/Rewynd-1.0.0-x64.dmg" \
-  "launcher/release/Rewynd-Setup-1.0.0.exe" \
-  "launcher/release/Rewynd-Windows-1.0.0.zip" \
+gh release create v1.1.0 \
+  "launcher/release/Rewynd-1.1.0-arm64.dmg" \
+  "launcher/release/Rewynd-1.1.0-x64.dmg" \
+  "launcher/release/Rewynd-Setup-1.1.0.exe" \
+  "launcher/release/Rewynd-Windows-1.1.0.zip" \
+  "engine/Rewynd-Engine-1.1.0.zip" \
   "public/downloads/SHA256SUMS.txt" \
+  "public/downloads/install-mac.sh" \
   --repo adiwaddy/rewynd-archive \
-  --title "Rewynd 1.0.0" \
-  --notes "Rewynd 1.0.0 — fifteen eras, Focus Mode, and the Rewynd Launcher for macOS (Apple silicon + Intel) and Windows."
+  --title "Rewynd 1.1.0" \
+  --notes "Rewynd 1.1.0 — fifteen eras, Focus Mode, and the Rewynd Launcher for macOS (Apple silicon + Intel) and Windows."
 ```
 
 The site links use the stable asset URL pattern:
 
 ```
-https://github.com/adiwaddy/rewynd-archive/releases/download/v1.0.0/<filename>
+https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/<filename>
 ```
 
 Verify each link with `curl -sIL` and confirm all return `200`.
@@ -108,6 +117,7 @@ Verify each link with `curl -sIL` and confirm all return `200`.
 ## 5. Post-deploy verification
 
 ```bash
+npm run verify:release -- --remote
 curl -sI https://adiwaddy.github.io/rewynd-archive/ | head -5
 curl -s https://adiwaddy.github.io/rewynd-archive/robots.txt
 curl -sI https://adiwaddy.github.io/rewynd-archive/sw.js | head -3
@@ -143,5 +153,5 @@ asset paths (`base: './'`), so it runs at a domain root or any sub-path. Update 
 
 1. Bump `version` in `package.json` and `launcher/package.json`.
 2. Rebuild site and launchers.
-3. Update the `RELEASE` URL constants (`v1.0.0` → new tag) in `LauncherSection.tsx`, `App.tsx` footer and `launcher/renderer/app.js`.
+3. Update the `RELEASE` URL constants (`v1.1.0` → new tag) in `LauncherSection.tsx`, `App.tsx` footer and `launcher/renderer/app.js`.
 4. Commit, push, then `gh release create vX.Y.Z …`.

@@ -96,7 +96,7 @@ const MODES = [
 
 const HERO_MODES = ['solo', 'siphon', 'fifty', 'galactus'];
 
-export default function App() {
+export default function App({ onShowIndex }: { onShowIndex: () => void }) {
   const initialEra = useMemo(() => initialEraFromUrl(), []);
   const [eraId, setEraId] = useState(initialEra);
   const [gameEraId, setGameEraId] = useState<number | null>(() => (shouldAutoplay() ? initialEra : null));
@@ -153,6 +153,7 @@ export default function App() {
       const url = new URL(window.location.href);
       url.searchParams.set('era', String(id));
       url.searchParams.delete('play');
+      url.searchParams.delete('autoplay');
       window.history.replaceState(null, '', url);
     } catch {
       /* ignore */
@@ -165,6 +166,7 @@ export default function App() {
     try {
       const url = new URL(window.location.href);
       url.searchParams.delete('play');
+      url.searchParams.delete('autoplay');
       window.history.replaceState(null, '', url);
     } catch {
       /* ignore */
@@ -230,6 +232,7 @@ export default function App() {
             <a href="#launcher" onClick={() => setMenuOpen(false)}>Launcher</a>
             <a href="#career" onClick={() => setMenuOpen(false)}>Career</a>
             <a href="#faq" onClick={() => setMenuOpen(false)}>FAQ</a>
+            <button type="button" className="nav-focus" onClick={() => { setMenuOpen(false); onShowIndex(); }}>Index</button>
             <button type="button" className="nav-focus" onClick={() => { setMenuOpen(false); setFocusOpen(true); }}>
               <Focus size={14} /> Focus <kbd>~</kbd>
             </button>

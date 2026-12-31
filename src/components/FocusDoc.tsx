@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 export default function FocusDoc({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = 'Rewynd Academic Archive — Circular Time';
+    document.title = 'Reference Notes — Circular Time';
     return () => {
       document.title = previousTitle;
     };
@@ -19,7 +19,7 @@ export default function FocusDoc({ onClose }: { onClose: () => void }) {
         <div className="focus-doc-brand">
           <span className="focus-doc-seal">R</span>
           <div>
-            <strong>REWYND ACADEMIC ARCHIVE</strong>
+            <strong>REWYND REFERENCE NOTES</strong>
             <span>Interdisciplinary Notes · Volume 07</span>
           </div>
         </div>
@@ -141,7 +141,7 @@ export default function FocusDoc({ onClose }: { onClose: () => void }) {
           </div>
         </article>
         <footer className="focus-doc-foot">
-          <span>REWYND ACADEMIC ARCHIVE · STUDY NOTE 04</span>
+          <span>REWYND REFERENCE NOTES · STUDY NOTE 04</span>
           <span>Press <kbd>`</kbd> or <kbd>Esc</kbd> to return</span>
         </footer>
       </div>

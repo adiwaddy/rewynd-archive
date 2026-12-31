@@ -17,13 +17,18 @@
 
 ## Features
 
+**Web access**
+- Neutral reference index by default, with a short instructions-based local unlock.
+- Full experience loads on demand; direct launcher/session links remain supported.
+- No claim of authentication, guaranteed school-network access or filter circumvention.
+
 **Browser arena**
 - Fifteen hand-tuned eras (ids `0–14`), each with its own palette, sky, loot rhythm, storm speed, bot count and signature perk.
 - Third-person drop, 24-player bot lobbies, six storm phases, chests, pickups, three weapon classes with four rarities, harvesting, building and breaking walls.
 - Each era uses its season's island map in the hero art, era card and the live in-game minimap.
 - Locker of fifteen era outfits, career card with ranks and points, local-only profile.
 - **Focus Mode** (`~` / backtick): swaps the arena for an academic study note, pauses on tab blur and reopens the note when you return. `Esc` closes it.
-- PWA: service worker precaches the shell, maps and outfits for offline play after the first visit.
+- PWA: service worker caches the app shell and content as it is used; offline availability depends on cached content and browser policy.
 
 **Desktop launcher**
 - Home, Eras, Locker, Downloads, News and Settings tabs.
@@ -84,7 +89,8 @@ https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/SHA256SUMS.t
 
 ```
 src/
-  App.tsx                  page composition, hotkeys, URL params, career state
+  App.tsx                  unlocked page composition, hotkeys, URL params, career state
+  components/AccessRoot.tsx neutral index, local unlock and lazy experience loading
   components/              hero, era stage, locker, launcher section, game shell, Focus Mode
   data/eras.ts             the 15 eras and their tuning
   game/engine.ts           Three.js battle royale engine
@@ -94,7 +100,7 @@ src/
 public/
   maps/era-{0..14}.jpg     season island maps
   skins/era-{0..14}.webp   era outfits
-  icons/, sw.js, manifest, previews, robots.txt, sitemap.xml
+  icons/, sw.js, manifest, previews, robots.txt
 launcher/
   main.cjs                 Electron main process + local vault server + IPC
   preload.cjs              contextBridge API

@@ -9,7 +9,7 @@ import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '@fontsource-variable/manrope';
 import './styles.css';
-import App from './App';
+import AccessRoot from './components/AccessRoot';
 import { loadRemoteSeasons } from './data/eras';
 
 async function boot() {
@@ -17,7 +17,7 @@ async function boot() {
   await loadRemoteSeasons();
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App />
+      <AccessRoot />
     </StrictMode>,
   );
 }

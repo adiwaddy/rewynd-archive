@@ -1,73 +1,64 @@
-# School access, stealth and staying up
+# Web access and restrictive networks
 
-Rewynd is built to be quiet on school networks and hard to lose. Nothing here is a guarantee —
-filters and device policies change — but these are the concrete measures already in the build and
-the playbook if a school blocks the main URL.
+Rewynd opens on a neutral reference index instead of showing the full game site immediately. This is
+a presentation and discoverability measure, **not access control, a legal safe harbour or a guarantee
+that a network will allow the site**.
 
-## Built-in stealth
+## Default access flow
 
-- **Neutral surface**: the page title is `Rewynd — Interactive Archive`, the icon is an abstract
-  lime rewind mark, and the hero copy talks about “eras” and an “archive.” Game words live mostly
-  inside the arena and further down the page.
-- **PWA install**: after one full visit the service worker (`public/sw.js`) precaches the shell,
-  scripts, fonts, all 15 maps and all 15 outfits. Installed, it opens with no network request.
-- **Zero third-party requests**: fonts are bundled (`@fontsource`), maps/outfits are local, audio is
-  synthesised with WebAudio. Nothing calls a CDN, analytics service or ad network.
-- **Focus Mode**: `~` (backtick) swaps the arena for a convincing study note, pauses the match and
-  changes the window title to `Rewynd Academic Archive — …`. `Esc` closes it. When the tab/window
-  loses focus the game pauses and opens the note; closing the note resumes the match.
-- **Cheap to load**: the site is a few MB static files on GitHub Pages; the full first load also
-  caches the map/outfit art in the background.
-- **Relative paths**: the build uses `base: './'`, so the same `dist/` works at a domain root, a
-  project sub-path or any mirror.
+1. Open the site and select **View access instructions**.
+2. Read the connection notes and type the instruction word shown there (`OPEN`). It is not a secret
+   or a password.
+3. Select **Unlock web access**. The full experience then loads on demand.
 
-## Before class (2 minutes at home)
+The choice is stored in `localStorage` when the browser permits it. Choose **Index** in the unlocked
+site header to clear that choice and return to the neutral landing. Direct session links containing
+`?play=1` or `?autoplay=1` still open the experience for the desktop launcher and shared room links.
 
-1. Open <https://adiwaddy.github.io/rewynd-archive/> and wait for the era map and locker to appear.
-2. Install it as an app: Chrome/Edge address-bar install icon, or Safari **Share → Add to Home
-   Screen** (Mac: **File → Add to Dock**).
-3. Open the installed app once to confirm the arena starts without a network connection.
-4. Optional: copy your callsign/era link. Direct links like `?era=4&play=1` launch straight into a
-   match (the launcher uses this too).
+The landing uses neutral page/manifest metadata, `noindex, nofollow, noarchive`, and a `robots.txt`
+that asks crawlers not to index the site. Search engines and takedown processes are outside the app's
+control. Static JavaScript and files under `public/` remain addressable if someone knows their URLs;
+review their names, imagery and third-party provenance before publishing. Do not describe the unlock
+as private hosting or authentication.
 
-## If a school blocks GitHub Pages (`github.io`)
+## Loading and offline behaviour
 
-The whole site is static and can be mirrored in under five minutes. Rebuild or reuse `dist/` from
-the repository; all paths are relative.
+- The full experience is a lazy chunk: its marketing and game UI are not rendered on the locked page.
+- Core fonts, maps, outfits and audio are served with the site rather than loaded from a font or art CDN.
+- The service worker caches the built HTML, JS and CSS shell. Era art and the unlocked chunk are cached
+  when requested, so a first visit does not download every map and outfit in the background.
+- Offline availability is limited to content that has actually been cached, and depends on browser,
+  storage and device policy. A first successful connection is required.
+- The desktop launcher is the reliable fully offline option because it bundles the complete arena.
 
-| Host | Steps | Catch |
-| --- | --- | --- |
-| **Cloudflare Pages** | Dashboard → Workers & Pages → Create → Pages → Connect to Git → `adiwaddy/rewynd-archive`; build command `npm run build`, output `dist` | Needs a Cloudflare account; gives a free `*.pages.dev` URL |
-| **Netlify** | Add new site → Import from Git → `adiwaddy/rewynd-archive`; build `npm run build`, publish `dist` | Free `*.netlify.app` URL |
-| **Vercel** | Import `adiwaddy/rewynd-archive`; framework Vite, output `dist` | Free `*.vercel.app` URL |
-| **Another GitHub account / org** | Fork the repo and enable Pages the same way | New `username.github.io/<repo>/` URL |
-| **Any static host / USB** | Upload `dist/` anywhere; run `python3 -m http.server` on a laptop for a local hotspot | Only helps on the same network |
+Before relying on offline access, open and unlock the site, start the desired browser session once,
+and test offline mode on the same device and browser profile.
 
-Because the site hard-codes a few absolute URLs (download buttons, `robots.txt` sitemap), a mirror
-still works; only desktop-download buttons continue to point at the GitHub Release. The game, PWA
-and Focus Mode do not depend on the host.
+## Network requirements
 
-Quick mirror without Git integration (example with Wrangler):
+| Feature | Required connectivity |
+| --- | --- |
+| Neutral index and browser arena | HTTPS to the static site host. The arena can run locally if online services are unavailable. |
+| Multiplayer rooms | HTTPS and WebSocket access to the configured Supabase project. Without it, arena play falls back to solo. |
+| Cloud session allocation/status | HTTPS to the configured Supabase RPC endpoints; WebSocket access improves session updates but polling remains available. |
+| Real-engine cloud stream | An available GPU runner plus reachable HTTPS signaling and WebRTC/stream endpoints. Restrictive networks may need a correctly configured TURN service, preferably over TLS/443. |
+| Desktop downloads | HTTPS to GitHub's release/download hosts unless those URLs are moved. |
 
-```bash
-npm run build
-npx wrangler pages deploy dist --project-name rewynd-archive
-```
+If Supabase, WebSockets, WebRTC or the stream host is blocked, the browser arena remains the fallback;
+cloud play cannot work without its required services. No front-end change can promise otherwise.
+Service workers also require a secure context (HTTPS, or localhost during development).
 
-## What is deliberately *not* hidden
+## If the static host is blocked
 
-- The word “battle royale,” island map art and the outfit renders make the theme obvious to anyone
-  looking at the page. Hiding the theme further would hurt the experience; the stealth is aimed at
-  URL/title/filters and a teacher glancing at the screen.
-- Release downloads come from `github.com` / `objects.githubusercontent.com`; if a school blocks
-  those, downloads will not work there but the web game will.
-- The installers are unsigned, so macOS Gatekeeper / Windows SmartScreen may show a warning.
+The same `dist/` directory can be hosted on Cloudflare Pages, Netlify, Vercel, another GitHub Pages
+repository or another static host. `vite.config.ts` uses `base: './'`, so root and sub-path deployments
+both work. Desktop release links remain absolute and can be moved separately.
 
-## If something gets blocked or taken down
+A mirror changes the static host only. It does not remove cloud/TURN requirements, grant permission
+to use a network or make trademark concerns disappear. Follow the network owner's rules and ask the
+network administrator about allowed hosts where appropriate. This project does not host a proxy,
+VPN, DNS tunnel or other circumvention service.
 
-- The repo is static: move `dist/` to another host (above), or buy a short custom domain and point
-  it at Pages/Cloudflare.
-- The game is fully client-side; there is no server to ban or overload.
-- Renaming: the brand string lives in `Brand.tsx`, `index.html`, `manifest.webmanifest`, and the
-  launcher. Changing it does not touch gameplay.
-- Keep a local copy of `dist/` and the release installers so the game survives any host outage.
+For hosts that support response headers, also send `X-Robots-Tag: noindex, nofollow, noarchive` on the
+HTML response. Keep a local copy of `dist/` and the desktop installers for recovery, and test every
+deployment rather than claiming a site is permanently "unblocked."

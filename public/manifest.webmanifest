@@ -1,7 +1,7 @@
 {
-  "name": "Rewynd — Interactive Archive",
-  "short_name": "Rewynd",
-  "description": "An interactive archive of fifteen defining eras. Explore the timeline, try Focus Mode, or drop into a live session in your browser.",
+  "name": "Rewynd — Reference Index",
+  "short_name": "Rewynd Index",
+  "description": "A neutral reference index with instructions for opening interactive web access.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

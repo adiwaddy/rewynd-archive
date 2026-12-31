@@ -5,7 +5,7 @@ dist/
 .vite/
 
 # Engine source/package (published as release assets, not in git)
-engine/
+/engine/
 
 # Launcher
 launcher/node_modules/
@@ -17,3 +17,12 @@ launcher/out/
 .env
 .env.local
 LAB.md
+
+# Cloud runner secrets/tools (never commit Supabase or stream credentials)
+cloud/runner/.env
+cloud/runner/.venv/
+cloud/runner/.selkies/
+cloud/runner/__pycache__/
+cloud/runner/*.egg-info/
+cloud/runner/**/__pycache__/
+cloud/runner/state/

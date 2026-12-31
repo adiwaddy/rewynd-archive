@@ -3,6 +3,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const http = require('node:http');
 const { spawn, spawnSync } = require('node:child_process');
+const { PRESETS: GRAPHICS_PRESETS, normalizePreset, applyGraphicsPreset } = require('./engine/graphics.cjs');
 
 const GAME_PORT = 41731;
 const ENGINE_VERSION = '1.1.0';
@@ -35,6 +36,11 @@ const DEFAULT_STATE = {
   focusOnBlur: true,
   seenIntro: false,
   profile: null,
+  outfitId: null,
+  outfitName: '',
+  outfitImage: '',
+  outfitStyleImage: '',
+  graphicsPreset: 'smooth',
 };
 
 let launcherWin = null;
@@ -125,6 +131,118 @@ function saveState() {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/*  Full outfit catalog: live refresh + bundled/offline fallback        */
+/* ------------------------------------------------------------------ */
+
+const COSMETICS_URL = process.env.REWYND_COSMETICS_URL
+  || 'https://fortnite-api.com/v2/cosmetics/br?language=en&responseOptions=ignore_none';
+const COSMETICS_REFRESH_MS = 12 * 60 * 60 * 1000;
+let cosmeticsRefresh = null;
+
+function cosmeticsCachePath() {
+  return path.join(app.getPath('userData'), 'cosmetics-outfits-v1.json');
+}
+
+function validCatalog(catalog) {
+  return catalog && Array.isArray(catalog.items) && catalog.items.length >= 100;
+}
+
+function readLocalCosmetics() {
+  const cachePath = cosmeticsCachePath();
+  try {
+    const cached = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
+    if (validCatalog(cached.catalog)) return { ...cached.catalog, source: 'cache', downloadedAt: cached.downloadedAt };
+  } catch {
+    /* first launch or an expired cache */
+  }
+  try {
+    const bundled = JSON.parse(fs.readFileSync(path.join(__dirname, 'renderer', 'cosmetics.json'), 'utf8'));
+    if (validCatalog(bundled)) return { ...bundled, source: 'bundled', downloadedAt: bundled.generatedAt };
+  } catch {
+    /* a damaged package should not take the launcher down */
+  }
+  return { version: 1, total: 0, items: [], source: 'empty' };
+}
+
+function normalizeLiveCosmetics(raw) {
+  const rows = Array.isArray(raw?.data) ? raw.data : [];
+  const text = (value, fallback = '') => (typeof value === 'string' && value.trim() ? value.trim() : fallback);
+  const items = rows
+    .filter((item) => item && item.type?.value === 'outfit' && item.id && item.name)
+    .map((item) => {
+      const images = item.images || {};
+      const introduction = item.introduction || {};
+      const styles = (Array.isArray(item.variants) ? item.variants : []).flatMap((variant) => (
+        Array.isArray(variant?.options)
+          ? variant.options.filter((option) => option?.name && option?.image).map((option) => ({
+            id: text(option.tag, text(option.name)),
+            name: text(option.name),
+            image: text(option.image),
+          }))
+          : []
+      ));
+      return {
+        id: text(item.id),
+        name: text(item.name),
+        rarity: text(item.rarity?.displayValue, 'Common'),
+        rarityId: text(item.rarity?.value, 'common'),
+        series: text(item.series?.value),
+        set: text(item.set?.value),
+        chapter: text(introduction.chapter),
+        season: text(introduction.season),
+        added: text(item.added),
+        icon: text(images.smallIcon) || text(images.icon) || text(images.featured),
+        featured: text(images.featured) || text(images.icon) || text(images.smallIcon),
+        styles,
+      };
+    })
+    .filter((item) => item.icon || item.featured)
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  return {
+    version: 1,
+    generatedAt: new Date().toISOString(),
+    latestItemAt: items.reduce((value, item) => (item.added > value ? item.added : value), ''),
+    total: items.length,
+    items,
+  };
+}
+
+async function refreshCosmetics() {
+  if (cosmeticsRefresh) return cosmeticsRefresh;
+  cosmeticsRefresh = (async () => {
+    const response = await fetch(COSMETICS_URL, {
+      headers: { accept: 'application/json', 'user-agent': 'Rewynd/1.1' },
+      signal: AbortSignal.timeout(45_000),
+    });
+    if (!response.ok) throw new Error(`Outfit refresh failed (${response.status})`);
+    const catalog = normalizeLiveCosmetics(await response.json());
+    if (!validCatalog(catalog)) throw new Error('Outfit refresh was incomplete');
+    const downloadedAt = new Date().toISOString();
+    try {
+      fs.writeFileSync(cosmeticsCachePath(), JSON.stringify({ downloadedAt, catalog }));
+    } catch {
+      /* read-only installations can still use the bundled catalog */
+    }
+    broadcast('cosmetics:updated', { ...catalog, source: 'live', downloadedAt });
+    return { ...catalog, source: 'live', downloadedAt };
+  })();
+  try {
+    return await cosmeticsRefresh;
+  } finally {
+    cosmeticsRefresh = null;
+  }
+}
+
+function getCosmetics() {
+  const local = readLocalCosmetics();
+  const downloadedAt = Date.parse(local.downloadedAt || local.generatedAt || '') || 0;
+  if (Date.now() - downloadedAt > COSMETICS_REFRESH_MS) {
+    refreshCosmetics().catch(() => undefined);
+  }
+  return local;
+}
+
 function broadcast(channel, payload) {
   if (launcherWin && !launcherWin.isDestroyed()) {
     launcherWin.webContents.send(channel, payload);
@@ -209,7 +327,9 @@ async function capturePreviews(win) {
   await wait(2000);
   for (const [tab, file] of targets) {
     await win.webContents.executeJavaScript(`document.querySelector('.nav-item[data-tab="${tab}"]').click(); true;`, true);
-    await wait(500);
+    await win.webContents.executeJavaScript('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))', true);
+    win.webContents.invalidate();
+    await wait(750);
     const image = await win.webContents.capturePage();
     fs.writeFileSync(path.join(outDir, file), image.toPNG());
   }
@@ -426,6 +546,14 @@ function launchEngine() {
   const status = getEngineStatus();
   if (process.platform === 'darwin') {
     if (!status.installed) return { ok: false, error: 'Install Rewynd Engine first.' };
+    try {
+      const result = applyGraphicsPreset({ homeDir: status.home, preset: state.graphicsPreset });
+      state.graphicsPreset = result.preset;
+      saveState();
+      broadcast('engine:log', { line: `✓ ${GRAPHICS_PRESETS[result.preset].label} graphics profile applied.`, tone: 'ok' });
+    } catch (error) {
+      broadcast('engine:log', { line: `Graphics profile could not be written: ${error.message || error}`, tone: 'err' });
+    }
     const child = spawn('open', [status.appPath], { detached: true, stdio: 'ignore' });
     child.unref();
     return { ok: true };
@@ -462,6 +590,20 @@ ipcMain.handle('engine:status', () => getEngineStatus());
 ipcMain.handle('engine:install', () => installEngine());
 ipcMain.handle('engine:launch', () => launchEngine());
 ipcMain.handle('engine:reveal', () => revealEngine());
+ipcMain.handle('engine:graphics:get', () => ({
+  preset: normalizePreset(state.graphicsPreset),
+  presets: Object.entries(GRAPHICS_PRESETS).map(([id, preset]) => ({ id, label: preset.label, description: preset.description })),
+}));
+ipcMain.handle('engine:graphics:set', (_event, requested) => {
+  const preset = normalizePreset(requested);
+  state.graphicsPreset = preset;
+  saveState();
+  const result = applyGraphicsPreset({ homeDir: app.getPath('home'), preset });
+  broadcast('state:changed', state);
+  return { ok: true, ...result };
+});
+ipcMain.handle('cosmetics:get', () => getCosmetics());
+ipcMain.handle('cosmetics:refresh', () => refreshCosmetics());
 
 ipcMain.handle('state:get', () => state);
 ipcMain.handle('state:set', (_event, patch) => {
@@ -514,9 +656,31 @@ async function runSmoke() {
     eraRows: document.querySelectorAll('.era-row').length,
     activeTab: document.querySelector('.tab-panel.active')?.id || '',
   })`, true);
+  const lockerReport = await launcherWin.webContents.executeJavaScript(`(async () => {
+    document.querySelector('.nav-item[data-tab="locker"]').click();
+    const input = document.querySelector('#locker-search-input');
+    input.value = 'Solid Snake';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const count = document.querySelector('#locker-count').textContent;
+    const first = document.querySelector('[data-cosmetic]');
+    if (!first) return { ok: false, count };
+    first.click();
+    const detailName = document.querySelector('#cosmetic-detail-name').textContent;
+    const modalOpen = document.querySelector('#cosmetic-modal').classList.contains('open');
+    document.querySelector('#cosmetic-equip').click();
+    const equipped = await window.rewynd.getState();
+    document.querySelector('.nav-item[data-tab="home"]').click();
+    return {
+      ok: modalOpen && detailName === 'Solid Snake' && equipped.outfitName === 'Solid Snake',
+      count,
+      detailName,
+      equipped: equipped.outfitName,
+      hasRender: Boolean(document.querySelector('#user-avatar.custom-cosmetic')),
+    };
+  })()`, true);
   await launcherWin.webContents.executeJavaScript("document.querySelector('#hero-play').click(); true;", true);
   for (let i = 0; i < 60 && !isGameWindowAlive(); i += 1) await wait(200);
-  const result = { ok: isGameWindowAlive(), ui };
+  const result = { ok: isGameWindowAlive() && lockerReport.ok, ui, locker: lockerReport };
   await wait(4200);
   const report = await gameWin.webContents.executeJavaScript(`(() => {
     const shell = document.querySelector('.game-shell');

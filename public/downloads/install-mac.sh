@@ -21,7 +21,7 @@ LIBS_URL="https://github.com/Sikarugir-App/Template/releases/download/v1.0/Templ
 LIBS_SHA="39f8d3ee1bfbb6f106cddef7a6106159b49d4ac5427e7f138f1284e7091a81f5"
 LIBS_NAME="Template-1.0.31.app"
 PACKAGE_URL="${REWYND_ENGINE_URL:-https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Engine-1.1.0.zip}"
-PACKAGE_SHA="${REWYND_ENGINE_SHA:-0c3d05621ea1280a6018e564d5086e1e1612c2eb4190b221e9adddd29641edc6}"
+PACKAGE_SHA="${REWYND_ENGINE_SHA:-07d297f076f3e16b80d9efd976a21954a3569103c81a311a81860c13d394886a}"
 SITE="https://adiwaddy.github.io/rewynd-archive/"
 
 APP="$HOME/Applications/Rewynd Engine.app"
@@ -204,9 +204,9 @@ cd "$HERE/prefix/drive_c/Rewynd" || exit 1
 export WINEDEBUG="${WINEDEBUG:--all,err+all}"
 "$HERE/run.sh" 'C:\Rewynd\RewyndEngine.exe' >"$HERE/engine.log" 2>&1
 CODE=$?
-sleep 2
-if [ "$CODE" -ne 0 ] && ! pgrep -f "RewyndEngine.exe" >/dev/null 2>&1; then
-    osascript -e 'display alert "Rewynd Engine closed by itself" message "Open Rewynd Launcher and choose Install engine again to repair it. Your builds, settings and progress stay."' >/dev/null
+printf '%s exit %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$CODE" >>"$HERE/engine-exit.log"
+if [ "$CODE" -eq 134 ] || [ "$CODE" -eq 139 ]; then
+    osascript -e 'display alert "Rewynd Engine stopped unexpectedly" message "Open Rewynd Launcher and choose Install engine again to repair it. Your builds, settings and progress stay."' >/dev/null
 fi
 START
 chmod 755 "$APP/Contents/MacOS/Rewynd Engine"

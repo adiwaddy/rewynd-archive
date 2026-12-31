@@ -1,5 +1,5 @@
 /* Rewynd offline shell — cache-first assets, network-first navigations. */
-const CACHE = 'rewynd-archive-v2';
+const CACHE = 'rewynd-index-v3';
 const CORE = [
   './',
   './index.html',
@@ -8,17 +8,23 @@ const CORE = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-180.png',
-  './skins/era-0.webp', './skins/era-1.webp', './skins/era-2.webp', './skins/era-3.webp', './skins/era-4.webp',
-  './skins/era-5.webp', './skins/era-6.webp', './skins/era-7.webp', './skins/era-8.webp', './skins/era-9.webp',
-  './skins/era-10.webp', './skins/era-11.webp', './skins/era-12.webp', './skins/era-13.webp', './skins/era-14.webp',
-  './maps/era-0.jpg', './maps/era-1.jpg', './maps/era-2.jpg', './maps/era-3.jpg', './maps/era-4.jpg',
-  './maps/era-5.jpg', './maps/era-6.jpg', './maps/era-7.jpg', './maps/era-8.jpg', './maps/era-9.jpg',
-  './maps/era-10.jpg', './maps/era-11.jpg', './maps/era-12.jpg', './maps/era-13.jpg', './maps/era-14.jpg',
 ];
+
+/* Cache the built JS/CSS discovered in index.html. Era art and unlocked chunks
+   are cached only when requested, keeping the neutral first visit lightweight. */
+async function cacheShell() {
+  const cache = await caches.open(CACHE);
+  await cache.addAll(CORE);
+  const response = await fetch('./index.html');
+  if (!response.ok) return;
+  const html = await response.text();
+  const assets = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^\"]+)"/g)].map((match) => match[1]);
+  if (assets.length) await cache.addAll([...new Set(assets)]);
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(CORE)).catch(() => undefined).then(() => self.skipWaiting()),
+    cacheShell().catch(() => undefined).then(() => self.skipWaiting()),
   );
 });
 

@@ -113,7 +113,7 @@
               <div class="hero-stats" aria-label="Rewynd at a glance">
                 <div class="hero-stat"><strong>15</strong><span>playable eras</span></div>
                 <div class="hero-stat"><strong>24</strong><span>player lobbies</span></div>
-                <div class="hero-stat"><strong>1.1.0</strong><span>full Mac engine</span></div>
+                <div class="hero-stat"><strong>1.1.0</strong><span>real local engine</span></div>
                 <div class="hero-stat"><strong class="good">READY</strong><span>offline vault</span></div>
               </div>
             </div>
@@ -284,14 +284,33 @@
 
           <!-- LOCKER -->
           <section class="tab-panel" id="tab-locker" data-title="Locker">
-            <div class="section-heading">
+            <div class="section-heading locker-heading">
               <div>
-                <span class="eyebrow lime">The locker</span>
-                <h1>One icon <em>per era.</em></h1>
+                <span class="eyebrow lime">Your locker · fully unlocked</span>
+                <h1>Every look. <em>One locker.</em></h1>
               </div>
-              <p>Fifteen era-defining outfits, all unlocked. Choose an era's look and it becomes your launcher avatar.</p>
+              <p>Browse the complete outfit catalog and original renders, including the newest drops. Search, preview styles and equip your launcher identity.</p>
+            </div>
+            <div class="locker-toolbar">
+              <label class="locker-search" for="locker-search-input">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg>
+                <input type="search" id="locker-search-input" placeholder="Search outfits, sets or rarities…" autocomplete="off" spellcheck="false" />
+                <kbd>/</kbd>
+              </label>
+              <select id="locker-rarity" aria-label="Filter outfits by rarity"><option value="">All rarities</option></select>
+              <select id="locker-sort" aria-label="Sort outfits">
+                <option value="featured">Featured</option>
+                <option value="newest">Newest drops</option>
+                <option value="name">Name A–Z</option>
+              </select>
+              <button type="button" class="btn btn-ghost btn-sm" id="locker-refresh" title="Check for new outfits">Sync</button>
+            </div>
+            <div class="locker-meta-row">
+              <span id="locker-count">Loading the full locker…</span>
+              <span id="locker-catalog-state">Offline catalog ready</span>
             </div>
             <div class="locker-grid" id="locker-grid"></div>
+            <button type="button" class="locker-more" id="locker-more">Load more outfits</button>
           </section>
 
           <!-- ENGINE -->
@@ -299,9 +318,9 @@
             <div class="section-heading">
               <div>
                 <span class="eyebrow lime">Rewynd Engine · macOS</span>
-                <h1>The full game. <em>Native to your Mac.</em></h1>
+                <h1>Real gameplay. <em>Made for your Mac.</em></h1>
               </div>
-              <p>The complete Rewynd Engine runs locally through Wine and DXMT. Install it here, then open it from the launcher whenever you want the full experience.</p>
+              <p>The real Windows game runs locally through Wine and DXMT. Rewynd keeps setup, graphics and season builds in one calm Mac-style workspace.</p>
             </div>
             <div class="engine-layout">
               <article class="panel engine-panel">
@@ -351,6 +370,19 @@
                     <li><span>04</span><div><strong>Play</strong><em>Sign in when asked, grab a season build in the library and press play.</em></div></li>
                   </ol>
                   <button type="button" class="text-btn" data-goto="downloads">See all downloads →</button>
+                </article>
+                <article class="panel engine-performance">
+                  <span class="eyebrow lime">Comfort & frame rate</span>
+                  <h2>Smooth by default.</h2>
+                  <p>Targets a steady 60 FPS, turns motion blur off and avoids running an extra local match server. Applies before the next launch.</p>
+                  <label for="engine-graphics-preset">Graphics profile</label>
+                  <select id="engine-graphics-preset">
+                    <option value="smooth">Smooth Mac</option>
+                    <option value="balanced">Balanced</option>
+                    <option value="quality">Quality</option>
+                  </select>
+                  <button type="button" class="btn btn-ghost" id="engine-graphics-save">Apply graphics profile</button>
+                  <em class="engine-graphics-status" id="engine-graphics-status">Smooth Mac is selected.</em>
                 </article>
                 <article class="panel engine-req">
                   <span class="eyebrow">Good to know</span>
@@ -465,8 +497,8 @@
               </article>
               <article class="panel news-card">
                 <span class="eyebrow">Dec 31, 2026 · Locker</span>
-                <h3>Fifteen outfits. Every one already unlocked.</h3>
-                <p>Each era's locker has its own icon. Pick a favourite and it follows you across the launcher, the website and your career card.</p>
+                <h3>The complete outfit catalog. Every render.</h3>
+                <p>Search thousands of outfits, preview their styles and equip a favourite. Your choice follows you across the launcher, the website and your career card.</p>
                 <div class="news-tag">Locker</div>
               </article>
             </div>
@@ -519,7 +551,7 @@
                 <article class="panel settings-side">
                   <span class="eyebrow">About</span>
                   <h2>Rewynd 1.1.0</h2>
-                  <p>An independent interactive archive and browser battle royale. Built to launch fast, stay quiet on school networks and put the full engine one click away on your Mac.</p>
+                  <p>An independent interactive archive and desktop game launcher. Everything in this preferences panel stays on this device.</p>
                   <div class="about-rows">
                     <div><span>App</span><strong id="about-version">1.1.0</strong></div>
                     <div><span>Platform</span><strong id="about-platform">macOS · arm64</strong></div>
@@ -543,6 +575,27 @@
           </section>
         </main>
       </div>
+    </div>
+
+    <div class="cosmetic-modal" id="cosmetic-modal" aria-hidden="true">
+      <div class="cosmetic-modal-backdrop" data-cosmetic-close></div>
+      <article class="cosmetic-detail" role="dialog" aria-modal="true" aria-labelledby="cosmetic-detail-name">
+        <button type="button" class="cosmetic-close" data-cosmetic-close aria-label="Close outfit preview">×</button>
+        <div class="cosmetic-preview">
+          <img id="cosmetic-detail-image" alt="" />
+        </div>
+        <div class="cosmetic-detail-copy">
+          <span class="eyebrow lime" id="cosmetic-detail-rarity">Outfit</span>
+          <h2 id="cosmetic-detail-name">Outfit</h2>
+          <p id="cosmetic-detail-set">Fully unlocked in your Rewynd locker.</p>
+          <div class="cosmetic-detail-tags" id="cosmetic-detail-tags"></div>
+          <div class="cosmetic-styles" id="cosmetic-styles" hidden>
+            <label for="cosmetic-style-select">Style</label>
+            <select id="cosmetic-style-select"></select>
+          </div>
+          <button type="button" class="btn btn-lime btn-lg" id="cosmetic-equip">Equip outfit</button>
+        </div>
+      </article>
     </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>

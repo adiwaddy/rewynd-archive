@@ -23,9 +23,9 @@ const FEATURES = [
 ];
 
 const SCHOOL_POINTS = [
-  'Zero external requests — fonts, art and sound are bundled',
-  'Offline-ready after the first visit',
-  'Neutral page title, favicon and metadata',
+  'Core fonts, art and audio are served with the site',
+  'Browser play remains available when cloud services are not',
+  'Loaded content can be cached for offline use, browser permitting',
   'Study-note overlay on a single key press',
 ];
 
@@ -110,10 +110,10 @@ export default function InsideSection({ profile, onPlay, onFocus, onSelectEra, o
 
         <article className="bento-card bento-school">
           <div className="bento-school-head">
-            <span className="kicker lime"><ShieldCheck size={13} /> School-network ready</span>
-            <span className="school-badge"><WifiOff size={13} /> Offline capable</span>
+            <span className="kicker lime"><ShieldCheck size={13} /> Network-aware design</span>
+            <span className="school-badge"><WifiOff size={13} /> Offline caching</span>
           </div>
-          <h3>Light enough to slip through.<br /><em>Solid enough to stay.</em></h3>
+          <h3>Practical fallbacks.<br /><em>No connectivity promises.</em></h3>
           <div className="school-points">
             {SCHOOL_POINTS.map((point) => (
               <div key={point}><span><Check size={13} /></span>{point}</div>
@@ -122,7 +122,7 @@ export default function InsideSection({ profile, onPlay, onFocus, onSelectEra, o
           <div className="school-url" aria-hidden="true">
             <span className="url-dots"><i /><i /><i /></span>
             <span className="url-lock"><ShieldCheck size={12} /></span>
-            <span className="url-text">rewynd-archive / interactive-archive</span>
+            <span className="url-text">rewynd / reference-index</span>
             <span className="url-tag">PWA</span>
           </div>
         </article>

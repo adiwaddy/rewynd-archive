@@ -33,6 +33,11 @@
     focusOnBlur: true,
     seenIntro: false,
     profile: null,
+    outfitId: null,
+    outfitName: '',
+    outfitImage: '',
+    outfitStyleImage: '',
+    graphicsPreset: 'smooth',
   };
   let info = { version: '1.1.0', platform: 'darwin', arch: 'arm64', gamePort: 41731, engineVersion: '1.1.0' };
   let engine = {
@@ -46,6 +51,15 @@
   let gameOpen = false;
   let toastTimer = 0;
   let coverTimer = 0;
+  let cosmetics = { total: 0, items: [], source: 'empty' };
+  let lockerVisible = 72;
+  let lockerSearch = '';
+  let lockerRarity = '';
+  let lockerSort = 'featured';
+  let activeCosmetic = null;
+  let activeStyleImage = '';
+  let cosmeticModalReturnFocus = null;
+  let graphicsMessage = '';
 
   const eraMapUrl = (era) => era.mapUrl || `./assets/maps/era-${era.id}.jpg`;
   const eraSkinUrl = (era) => era.skinUrl || `./assets/skins/era-${era.id}.webp`;
@@ -171,7 +185,11 @@
     if (!era) return;
     const avatar = $('#user-avatar');
     const outfit = eraById(clampEra(state.outfitEra)) || era;
-    if (avatar) avatar.src = eraSkinUrl(outfit);
+    if (avatar) {
+      avatar.src = state.outfitStyleImage || state.outfitImage || eraSkinUrl(outfit);
+      avatar.classList.toggle('custom-cosmetic', Boolean(state.outfitImage));
+      avatar.title = state.outfitName || `${outfit.name} outfit`;
+    }
     const callsign = $('#user-callsign');
     if (callsign) callsign.textContent = profileData().callsign;
     const userEra = $('#user-era');
@@ -313,20 +331,146 @@
     }
   }
 
+  function filteredCosmetics() {
+    const needle = lockerSearch.trim().toLocaleLowerCase();
+    let rows = cosmetics.items.filter((item) => {
+      if (lockerRarity && item.rarityId !== lockerRarity) return false;
+      if (!needle) return true;
+      return `${item.name} ${item.rarity} ${item.set} ${item.series}`.toLocaleLowerCase().includes(needle);
+    });
+    if (lockerSort === 'newest') {
+      rows = [...rows].sort((a, b) => (b.added || '').localeCompare(a.added || '') || a.name.localeCompare(b.name));
+    } else if (lockerSort === 'name') {
+      rows = [...rows].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+    }
+    if (state.outfitId) {
+      rows = [...rows].sort((a, b) => Number(b.id === state.outfitId) - Number(a.id === state.outfitId));
+    }
+    return rows;
+  }
+
   function renderLocker() {
-    const equipped = clampEra(state.outfitEra ?? selectedEra);
-    $('#locker-grid').innerHTML = ERAS.map((item) => `
-      <button type="button" class="locker-card ${item.id === equipped ? 'selected' : ''}" data-locker="${item.id}" style="--locker-accent:${item.accent}" aria-pressed="${item.id === equipped}" aria-label="Equip the ${esc(item.name)} outfit">
+    const grid = $('#locker-grid');
+    if (!grid) return;
+    const rarity = $('#locker-rarity');
+    if (rarity && !rarity.dataset.ready) {
+      const entries = new Map();
+      cosmetics.items.forEach((item) => entries.set(item.rarityId, item.rarity));
+      rarity.insertAdjacentHTML('beforeend', [...entries.entries()]
+        .sort((a, b) => a[1].localeCompare(b[1]))
+        .map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join(''));
+      rarity.dataset.ready = '1';
+    }
+    const rows = filteredCosmetics();
+    const visible = rows.slice(0, lockerVisible);
+    grid.innerHTML = visible.map((item) => `
+      <button type="button" class="locker-card ${item.id === state.outfitId ? 'selected' : ''}" data-cosmetic="${esc(item.id)}" aria-pressed="${item.id === state.outfitId}" aria-label="Preview ${esc(item.name)}">
         <span class="locker-card-glow" aria-hidden="true"></span>
-        <img src="${eraSkinUrl(item)}" alt="${esc(item.label)} outfit" loading="lazy" />
+        <img src="${esc(item.icon)}" alt="${esc(item.name)}" loading="lazy" decoding="async" />
         <span class="locker-card-meta">
           <span>
-            <strong>${esc(item.label)} · ${esc(item.build.split('·')[0].trim())}</strong>
+            <strong>${esc(item.rarity)}</strong>
             <em>${esc(item.name)}</em>
+            ${item.set ? `<small>${esc(item.set)}</small>` : ''}
           </span>
           <span class="locker-pick" aria-hidden="true">✓</span>
         </span>
       </button>`).join('');
+    if (!visible.length) {
+      grid.innerHTML = `<div class="locker-empty"><strong>No outfits found</strong><span>Try another name or clear the rarity filter.</span></div>`;
+    }
+    grid.querySelectorAll('img').forEach((image) => image.addEventListener('error', () => {
+      image.src = './assets/skins/era-14.webp';
+      image.classList.add('image-fallback');
+    }, { once: true }));
+    const count = $('#locker-count');
+    if (count) count.textContent = `${formatNumber(rows.length)} of ${formatNumber(cosmetics.total || cosmetics.items.length)} outfits`;
+    const catalogState = $('#locker-catalog-state');
+    if (catalogState) {
+      catalogState.textContent = cosmetics.source === 'live'
+        ? 'Live catalog · just synced'
+        : cosmetics.source === 'cache'
+          ? 'Saved live catalog · available offline'
+          : cosmetics.items.length
+            ? 'Offline snapshot · full renders when online'
+            : 'Catalog unavailable · era outfits still ready';
+    }
+    const more = $('#locker-more');
+    if (more) {
+      more.hidden = visible.length >= rows.length;
+      more.textContent = rows.length > visible.length
+        ? `Load ${Math.min(72, rows.length - visible.length)} more · ${formatNumber(rows.length - visible.length)} remaining`
+        : '';
+    }
+  }
+
+  function closeCosmeticModal() {
+    const modal = $('#cosmetic-modal');
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    activeCosmetic = null;
+    activeStyleImage = '';
+    if (cosmeticModalReturnFocus?.isConnected) cosmeticModalReturnFocus.focus();
+    cosmeticModalReturnFocus = null;
+  }
+
+  function renderCosmeticDetail() {
+    if (!activeCosmetic) return;
+    const item = activeCosmetic;
+    const image = $('#cosmetic-detail-image');
+    if (image) {
+      image.src = activeStyleImage || item.featured;
+      image.alt = `${item.name} render`;
+    }
+    $('#cosmetic-detail-name').textContent = item.name;
+    $('#cosmetic-detail-rarity').textContent = item.rarity;
+    $('#cosmetic-detail-set').textContent = item.set ? `Part of the ${item.set} set.` : 'Fully unlocked in your Rewynd locker.';
+    const tags = [];
+    if (item.chapter && item.season) tags.push(`Chapter ${item.chapter} · Season ${item.season}`);
+    if (item.series) tags.push(item.series);
+    if (item.added) tags.push(`Added ${item.added.slice(0, 10)}`);
+    $('#cosmetic-detail-tags').innerHTML = tags.map((tag) => `<span>${esc(tag)}</span>`).join('');
+    const styles = $('#cosmetic-styles');
+    const select = $('#cosmetic-style-select');
+    if (styles && select) {
+      styles.hidden = !item.styles.length;
+      select.innerHTML = `<option value="${esc(item.featured)}">Original style</option>${item.styles.map((style) => `<option value="${esc(style.image)}">${esc(style.name)}</option>`).join('')}`;
+      select.value = activeStyleImage || item.featured;
+    }
+    const equip = $('#cosmetic-equip');
+    if (equip) equip.textContent = state.outfitId === item.id ? 'Equipped ✓' : 'Equip outfit';
+  }
+
+  function openCosmeticModal(id, trigger) {
+    const item = cosmetics.items.find((entry) => entry.id === id);
+    const modal = $('#cosmetic-modal');
+    if (!item || !modal) return;
+    activeCosmetic = item;
+    activeStyleImage = item.featured;
+    cosmeticModalReturnFocus = trigger || document.activeElement;
+    renderCosmeticDetail();
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    $('#cosmetic-equip')?.focus();
+  }
+
+  function equipActiveCosmetic() {
+    if (!activeCosmetic) return;
+    state.outfitId = activeCosmetic.id;
+    state.outfitName = activeCosmetic.name;
+    state.outfitImage = activeCosmetic.featured;
+    state.outfitStyleImage = activeStyleImage || activeCosmetic.featured;
+    api.setState({
+      outfitId: state.outfitId,
+      outfitName: state.outfitName,
+      outfitImage: state.outfitImage,
+      outfitStyleImage: state.outfitStyleImage,
+    }).catch(() => undefined);
+    renderSidebar();
+    renderLocker();
+    toast(`${activeCosmetic.name} equipped.`);
+    closeCosmeticModal();
   }
 
   function renderEngine() {
@@ -393,6 +537,17 @@
       bannerAction.disabled = installing;
       bannerLabel.textContent = installing ? 'Installing engine…' : installed ? 'Open Rewynd Engine' : 'Install Rewynd Engine';
     }
+    const graphicsSelect = $('#engine-graphics-preset');
+    if (graphicsSelect) {
+      const preset = ['smooth', 'balanced', 'quality'].includes(state.graphicsPreset) ? state.graphicsPreset : 'smooth';
+      graphicsSelect.value = preset;
+    }
+    const graphicsStatus = $('#engine-graphics-status');
+    if (graphicsStatus) {
+      const labels = { smooth: 'Smooth Mac', balanced: 'Balanced', quality: 'Quality' };
+      graphicsStatus.textContent = graphicsMessage || `${labels[state.graphicsPreset] || 'Smooth Mac'} is selected.`;
+    }
+
     const bannerOpen = $('#banner-engine-open');
     if (bannerOpen) bannerOpen.style.display = installed ? '' : 'none';
   }
@@ -509,6 +664,12 @@
         return;
       }
 
+      const cosmetic = target.closest('[data-cosmetic]');
+      if (cosmetic) {
+        openCosmeticModal(cosmetic.dataset.cosmetic, cosmetic);
+        return;
+      }
+
       const locker = target.closest('[data-locker]');
       if (locker) {
         const id = clampEra(locker.dataset.locker);
@@ -545,6 +706,48 @@
     });
     $('#vault-play').addEventListener('click', () => playEra(selectedEra));
     $('#news-play').addEventListener('click', () => playEra(14));
+
+    $('#locker-search-input').addEventListener('input', (event) => {
+      lockerSearch = event.target.value;
+      lockerVisible = 72;
+      renderLocker();
+    });
+    $('#locker-rarity').addEventListener('change', (event) => {
+      lockerRarity = event.target.value;
+      lockerVisible = 72;
+      renderLocker();
+    });
+    $('#locker-sort').addEventListener('change', (event) => {
+      lockerSort = event.target.value;
+      lockerVisible = 72;
+      renderLocker();
+    });
+    $('#locker-more').addEventListener('click', () => {
+      lockerVisible += 72;
+      renderLocker();
+    });
+    $('#locker-refresh').addEventListener('click', async () => {
+      const button = $('#locker-refresh');
+      button.disabled = true;
+      button.textContent = 'Syncing…';
+      try {
+        const next = await api.refreshCosmetics();
+        if (next?.items) cosmetics = next;
+        renderLocker();
+        toast(`${formatNumber(cosmetics.total)} outfits synced.`);
+      } catch {
+        toast('Could not reach the live catalog. Your saved locker still works.');
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Sync';
+      }
+    });
+    $$('[data-cosmetic-close]').forEach((button) => button.addEventListener('click', closeCosmeticModal));
+    $('#cosmetic-style-select').addEventListener('change', (event) => {
+      activeStyleImage = event.target.value;
+      renderCosmeticDetail();
+    });
+    $('#cosmetic-equip').addEventListener('click', equipActiveCosmetic);
 
     $('#set-callsign-save').addEventListener('click', async () => {
       const input = $('#set-callsign');
@@ -584,12 +787,45 @@
     $('#engine-install').addEventListener('click', () => installEngineNow());
     $('#engine-launch').addEventListener('click', () => launchEngineNow());
     $('#engine-reveal').addEventListener('click', () => api.revealEngine && api.revealEngine().catch(() => undefined));
+    $('#engine-graphics-preset').addEventListener('change', (event) => {
+      graphicsMessage = '';
+      const status = $('#engine-graphics-status');
+      if (status) status.textContent = `${event.target.options[event.target.selectedIndex].text} selected. Click Apply to save it.`;
+    });
+    $('#engine-graphics-save').addEventListener('click', async () => {
+      const button = $('#engine-graphics-save');
+      const preset = $('#engine-graphics-preset').value;
+      button.disabled = true;
+      try {
+        const result = await api.setGraphicsPreset(preset);
+        state.graphicsPreset = result.preset;
+        graphicsMessage = 'Saved. This profile will be applied before the next launch.';
+        toast('Graphics profile saved.');
+      } catch {
+        graphicsMessage = 'Could not write the game config. Try again after closing the Engine.';
+        toast('Could not apply the graphics profile.');
+      } finally {
+        button.disabled = false;
+        renderEngine();
+      }
+    });
 
     $('#btn-min').addEventListener('click', () => api.minimize());
     $('#btn-max').addEventListener('click', () => api.toggleMaximize());
     $('#btn-close').addEventListener('click', () => api.close());
 
     window.addEventListener('keydown', (event) => {
+      const modal = $('#cosmetic-modal');
+      if (event.key === 'Escape' && modal?.classList.contains('open')) {
+        event.preventDefault();
+        closeCosmeticModal();
+        return;
+      }
+      if (event.key === '/' && activeTab === 'locker' && !modal?.classList.contains('open')) {
+        event.preventDefault();
+        $('#locker-search-input')?.focus();
+        return;
+      }
       const tag = event.target && event.target.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -607,6 +843,13 @@
       state.profile = profile;
       renderAll();
     });
+    if (api.onCosmeticsUpdated) {
+      api.onCosmeticsUpdated((next) => {
+        if (!next?.items) return;
+        cosmetics = next;
+        renderLocker();
+      });
+    }
     api.onGameClosed(() => {
       gameOpen = false;
       hideLaunchCover();
@@ -722,17 +965,19 @@
       return;
     }
     try {
-      const [appInfo, savedState, liveProfile, engineInfo] = await Promise.all([
+      const [appInfo, savedState, liveProfile, engineInfo, savedCosmetics] = await Promise.all([
         api.info(),
         api.getState(),
         api.getProfile().catch(() => null),
         api.engineStatus ? api.engineStatus().catch(() => null) : Promise.resolve(null),
+        api.getCosmetics ? api.getCosmetics().catch(() => null) : Promise.resolve(null),
       ]);
       info = { ...info, ...(appInfo || {}) };
       document.body.classList.add(info.platform === 'darwin' ? 'is-mac' : info.platform === 'win32' ? 'is-win' : 'is-other');
       state = { ...state, ...(savedState || {}) };
       if (liveProfile) state.profile = liveProfile;
       if (engineInfo) engine = { ...engine, ...engineInfo };
+      if (savedCosmetics?.items) cosmetics = savedCosmetics;
       if (state.outfitEra === undefined || state.outfitEra === null) state.outfitEra = clampEra(state.era);
       selectedEra = clampEra(state.era);
       gameOpen = await api.isGameOpen().catch(() => false);

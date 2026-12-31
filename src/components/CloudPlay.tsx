@@ -73,16 +73,19 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback }: Cl
     const next = await getCloudSession(id);
     if (!next) return;
     setSession(next);
-    if (next.status === 'live' && isSafeStreamUrl(next.stream_url)) {
-      setPhase('live');
+    if (next.status === 'live') {
+      if (isSafeStreamUrl(next.stream_url)) {
+        setPhase('live');
+      } else {
+        setPhase('failed');
+        setMessage('The cloud runner returned an invalid stream address. Please try again.');
+      }
     } else if (next.status === 'failed') {
       setPhase('failed');
       setMessage(next.error || 'The cloud runner could not start Rewynd Engine. Please try again.');
     } else if (next.status === 'ended') {
-      if (sessionRef.current?.status !== 'ended' || true) {
-        setPhase((prev) => (prev === 'live' ? prev : 'failed'));
-        setMessage(next.error || 'The cloud session ended.');
-      }
+      setPhase('failed');
+      setMessage(next.error || 'The cloud session ended.');
     }
   }, []);
 
@@ -145,7 +148,7 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback }: Cl
           ? 'Every cloud runner is busy right now.'
           : result.reason === 'not-configured'
             ? 'Cloud play is not configured on this build.'
-            : 'No cloud runner answered. Play the instant browser arena instead.',
+            : 'The session service could not allocate a cloud session. Check the connection or play the browser arena instead.',
       );
       return;
     }
@@ -159,7 +162,7 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback }: Cl
 
   const playArena = useCallback(() => {
     const current = sessionRef.current;
-    if (current && ['queued', 'claimed', 'starting'].includes(current.status)) {
+    if (current && ['queued', 'claimed', 'starting', 'live'].includes(current.status)) {
       void cancelCloudSession(current.id);
     }
     setOpen(false);
@@ -187,7 +190,7 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback }: Cl
             ? 'Cloud not configured'
             : online
               ? `${status.freeSlots} cloud ${status.freeSlots === 1 ? 'slot' : 'slots'} free right now`
-              : 'Cloud runners offline · arena ready'}
+              : 'Cloud unavailable · browser play ready'}
         </span>
       </div>
 
@@ -197,7 +200,7 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback }: Cl
             <div className="cloud-modal-bar">
               <span className="cloud-modal-brand">
                 <span className="cloud-modal-icon"><Cloud size={15} /></span>
-                REWYND CLOUD <em>LIVE REWYNDBR</em>
+                REWYND CLOUD <em>LIVE ENGINE SESSION</em>
               </span>
               <span className="cloud-modal-meta">{eraName} · {playerName}</span>
               <button type="button" className="cloud-close" onClick={closeModal} aria-label="Close cloud play">
@@ -246,13 +249,13 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback }: Cl
                   </>
                 )}
 
-                {(phase === 'offline' || phase === 'failed' || phase === 'checking') && (
+                {(phase === 'offline' || phase === 'failed') && (
                   <>
                     <div className="cloud-offline-icon"><CloudOff size={30} /></div>
-                    <h3>{phase === 'failed' ? 'Cloud session ended' : 'No cloud runner online'}</h3>
+                    <h3>{phase === 'failed' ? 'Cloud session ended' : 'Cloud play unavailable'}</h3>
                     <p className="cloud-sub">
                       {message ||
-                        'A Windows GPU runner is offline right now. The instant browser arena is ready — same eras, same storm.'}
+                        'No cloud session is available. A runner may be offline, or this network may not reach the cloud services. The instant browser arena is ready — same eras, same storm.'}
                     </p>
                     <div className="cloud-actions">
                       <button type="button" className="btn btn-lime btn-lg" onClick={playArena}>
@@ -310,7 +313,7 @@ export function CloudBadge() {
       <Server size={13} />
       {status.online > 0
         ? `Rewynd Cloud · ${status.online} ${status.online === 1 ? 'runner' : 'runners'} online · ${status.freeSlots} free`
-        : 'Rewynd Cloud · runners offline'}
+        : 'Rewynd Cloud · status unavailable'}
     </span>
   );
 }

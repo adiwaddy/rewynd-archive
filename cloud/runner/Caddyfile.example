@@ -1,0 +1,8 @@
+# PUBLIC_STREAM_URL=https://stream.example.com
+# Caddy automatically provisions HTTPS and upgrades both Selkies WebSockets.
+stream.example.com {
+    reverse_proxy 127.0.0.1:8080
+}
+# Open UDP 59000 on the Windows/cloud firewalls for WebRTC. ICE-TCP on TCP
+# 59000 is optional but useful on UDP-blocking networks; it does not traverse
+# this HTTP reverse proxy and must point directly at the Windows host.

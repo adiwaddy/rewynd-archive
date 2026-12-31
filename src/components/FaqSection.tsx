@@ -14,12 +14,12 @@ const FAQS = [
     a: 'Press the backtick key (`) at any time. The arena is swapped for a full-page study note on memory and place, the page title changes to a neutral archive title, and the match is paused. Press ` or Esc to come straight back. If you switch browser tabs during a match, Rewynd pauses for you and shows the note when you return.',
   },
   {
-    q: 'Will it be unblocked at school?',
-    a: 'Rewynd is built to behave like a study tool: one small static page, no external CDNs, a neutral “Interactive Archive” title, a bookish favicon and an installable offline app shell. That avoids most keyword and CDN blocks, but every school filter is different — no site can promise it will never be blocked. The launcher works fully offline if the web is locked down.',
+    q: 'Will it work on a restrictive school network?',
+    a: 'Maybe, but no website can guarantee that. The neutral index and browser arena use the same host for their core files, and loaded content can be cached for offline use if the browser allows it. Cloud play and multiplayer additionally need the configured Supabase service; cloud streaming also needs its signaling and stream/TURN endpoints. If any required host or protocol is blocked, use the locally running browser arena or the offline desktop launcher rather than trying to circumvent network policy.',
   },
   {
     q: 'Does it work offline?',
-    a: 'Yes. After your first visit, the web app is cached by a service worker and can launch from your browser with no connection. The desktop launcher ships with the complete arena on board, so it is offline from the very first drop.',
+    a: 'The opened app shell and content you have already loaded can be cached by a service worker for offline use, subject to browser and device policy. A first connection is required. The desktop launcher ships with the complete arena on board, so it is offline from the very first drop.',
   },
   {
     q: 'Is Rewynd affiliated with any game publisher?',

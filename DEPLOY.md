@@ -114,16 +114,25 @@ curl -sI https://adiwaddy.github.io/rewynd-archive/sw.js | head -3
 ```
 
 Open the live URL and check:
-- hero map, era map and locker outfits load (no external CDN requests),
-- **Play free** starts a match with the real era map in the minimap,
+- the neutral index appears by default and contains no game marketing,
+- **View access instructions** → type `OPEN` → **Unlock web access** loads the full experience,
+- **Index** in the site header returns to the neutral landing and clears the saved choice,
+- a direct `?play=1` link still starts the arena for launcher/shared-room compatibility,
+- **Play free** starts a match with the selected era map in the minimap,
+- CloudPlay still allocates a real session when configured, and otherwise offers browser play,
 - `~` opens Focus Mode, tabbing away pauses and shows the study note,
 - all four download buttons resolve to the release assets,
-- the PWA installs and works offline after one full load.
+- cached content works offline only after it has been loaded in that browser.
+
+Also review `SCHOOL_ACCESS.md`. Cloud play requires configured Supabase access, an available runner and
+reachable stream/WebRTC (and, where needed, TURN) endpoints; the neutral index does not change those
+requirements. If the host supports custom headers, send `X-Robots-Tag: noindex, nofollow, noarchive`.
 
 ## 6. Optional mirrors for school access
 
-If GitHub is blocked on a school network, the same `dist/` folder can be deployed unchanged to
-Cloudflare Pages, Netlify or Vercel (static, no routing rules needed). The site uses relative
+If the static host is blocked, the same `dist/` folder can be deployed unchanged to
+Cloudflare Pages, Netlify or Vercel (static, no routing rules needed), subject to the network owner's
+rules. This is ordinary static hosting, not a proxy or circumvention service. The site uses relative
 asset paths (`base: './'`), so it runs at a domain root or any sub-path. Update the single
 `RELEASE`/`DOWNLOAD_BASE` constants in `src/components/LauncherSection.tsx` and
 `launcher/renderer/app.js` only if you change release hosts. See `SCHOOL_ACCESS.md`.

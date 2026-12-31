@@ -105,7 +105,9 @@ test('packaged extraction uses the real unpacked 7zip executable', async () => {
     await fs.mkdir(path.dirname(executable), { recursive: true });
     await fs.writeFile(executable, 'fixture');
     assert.equal(sevenZipExecutable(dir), executable);
+    assert.ok((await fs.stat(executable)).mode & 0o100, 'the packaged extractor is executable');
     assert.equal(sevenZipExecutable(path.join(dir, 'missing')), require('7zip-bin').path7za);
+    if (process.platform !== 'win32') assert.ok((await fs.stat(require('7zip-bin').path7za)).mode & 0o100, 'the development extractor is executable');
   });
 });
 

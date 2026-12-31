@@ -254,9 +254,14 @@ function sevenZipExecutable(resourcesPath = process.resourcesPath) {
   const family = process.platform === 'darwin' ? 'mac' : process.platform === 'win32' ? 'win' : null;
   if (family && resourcesPath) {
     const executable = path.join(resourcesPath, '7zip-bin', family, process.arch, process.platform === 'win32' ? '7za.exe' : '7za');
-    if (fs.existsSync(executable)) return executable;
+    if (fs.existsSync(executable)) {
+      if (process.platform !== 'win32') fs.chmodSync(executable, 0o755);
+      return executable;
+    }
   }
-  return require('7zip-bin').path7za;
+  const executable = require('7zip-bin').path7za;
+  if (process.platform !== 'win32') fs.chmodSync(executable, 0o755);
+  return executable;
 }
 
 async function extractArchive({ build, outputDir, archivePath, signal, onProgress, runner = runProcess, sevenZipPath }) {

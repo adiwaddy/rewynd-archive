@@ -231,9 +231,15 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
           ? 'Every cloud runner is busy right now.'
           : result.reason === 'not-configured'
             ? 'Cloud play is not configured on this build.'
-            : result.ok && !result.access_token
-              ? 'The cloud service needs its session-security migration. Please ask the host to update it.'
-              : 'The session service could not allocate a cloud session. Check the connection and try again.',
+            : result.reason === 'authentication_required'
+              ? 'Cloud sign-in could not start. Ask the host to enable authenticated cloud sessions, then retry.'
+              : result.reason === 'quota_exhausted'
+                ? 'Your daily cloud time is used up. It resets at midnight UTC.'
+                : result.reason === 'another_session_active'
+                  ? 'Another cloud session is already active for this account.'
+                  : result.ok && !result.access_token
+                    ? 'The cloud service needs its session-security migration. Please ask the host to update it.'
+                    : 'The session service could not allocate a cloud session. Check the connection and try again.',
       );
       return;
     }

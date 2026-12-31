@@ -99,6 +99,12 @@ class Runner:
         live = False
         failure: Optional[str] = None
         maximum_expiry = utcnow() + timedelta(seconds=self.config.max_session_seconds)
+        quota_meta = session.get("meta") if isinstance(session.get("meta"), dict) else {}
+        quota_seconds = quota_meta.get("quotaReservationSeconds")
+        if isinstance(quota_seconds, int) and not isinstance(quota_seconds, bool) and quota_seconds > 0:
+            # The SQL reservation is an additional hard cap, not extra TTL. The
+            # database settles actual live seconds when this row closes.
+            maximum_expiry = min(maximum_expiry, utcnow() + timedelta(seconds=quota_seconds))
         last_heartbeat = float("-inf")
         try:
             if not await self.broker.mark_starting(session_id):

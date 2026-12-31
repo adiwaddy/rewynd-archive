@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-31  
 **Source audit:** working tree observed through `b7d7652`, including uncommitted parallel work
-**Status:** proposed program; no paid feature, subscription, payment processor, cloud-hour entitlement, or GPU-host end-to-end proof is implemented by this document
+**Status:** proposed commercial program; durable cloud quota/allocation code exists in the working tree, but no paid feature, payment processor, deployed migration, or GPU-host end-to-end proof is established by this document
 
 This is the actionable feature/pricing backlog behind `BUSINESS_ROADMAP.md`. The current commercial hypothesis is a **free daily cloud allowance**, one **Plus subscription**, a one-time **Locker Upgrade**, and original custom-skin sales. There is still only one subscription tier. The locker/custom-skin products are proposed monetization, not implemented AI, payment, asset-generation, or legal-clearance claims. Starter plans and unrelated supporter packs remain later experiments rather than additional launch tiers. Implementation claims here are time-stamped evidence, not promises about other lanes' eventual commits.
 
@@ -11,7 +11,7 @@ This is the actionable feature/pricing backlog behind `BUSINESS_ROADMAP.md`. The
 1. **The real Rewynd Engine is the only game.** The Three.js arena, its local career system, and its fallback callers should be removed rather than renamed. A lightweight browser game must not become the product again.
 2. **Local desktop play is free and complete.** Mac and Windows get the real Engine, local matchmaking, the verified 1.8 match, career, locker, graphics profiles, and storage tools without a subscription. Existing installed local builds remain usable without cloud entitlement checks.
 3. **Browser play is real Engine access, not a browser substitute.** Offer the existing cloud runner after real GPU-host validation; add the local helper as a second real-Engine path. CloudPlay must never silently fall back to the arena.
-4. **Prove before charging.** Do not take payment until there is a real streamed match, server-side session metering, authenticated entitlements, a cancellation/refund policy, and asset/trademark review. Current cloud schema and anonymous allocation are useful foundations, not a sellable service.
+4. **Prove before charging.** Do not take payment until there is a real streamed match, measured live-session/egress metering, authenticated entitlements, a cancellation/refund policy, and asset/trademark review. Migration 0003 adds authenticated quota reservations and settlement in source, but it is not deployed or a sellable service yet.
 5. **Do not sell Epic's items or imply ownership.** Sell convenience and infrastructure, not Epic cosmetics, V-Bucks, or proprietary downloads. Any custom reward must be Rewynd-owned and technically supported by the selected build.
 6. **Capabilities are per build and per verification.** A party route or asset existing in the backend does not prove a feature works in Chapter 1 build 1.8. Unknown eras are unavailable until explicitly described, downloaded, and verified.
 7. **No pay-to-win.** XP rates, matchmaking rank, opponent selection, bot difficulty, teams, FOV, graphics settings, and competitive rewards must be identical between free and paid players. Paid cosmetics have no stat effects; cloud queue priority is a convenience, never an in-match advantage.
@@ -29,7 +29,7 @@ The following labels are used throughout:
 | Current real match | **Proven in the bridge:** Chapter 1 build 1.8, real backend, matchmaking, one human + 50 bots. | Keep this as the compatibility anchor while adding social and persistent features. |
 | Desktop | Electron launcher recognizes macOS and Windows for real Engine status/launch. Mac install is automated through Wine; Windows is a guided external-download flow. Three graphics presets exist, but this audit did not establish a real Windows-device run. | Keep both platforms first-class in UX and tests; finish guided Windows setup and device verification rather than claiming native Mac or proven Windows parity. |
 | Local helper | **Implemented, not proven here:** uncommitted LOCAL-lane `local-bridge/` code provides origin-bound pairing, CSRF tokens, restricted status/install/play routes, and six passing mocked/local tests. | Integrate with the native approval UI and prove a browser-to-local real match; no arbitrary web commands or paths belong in this contract. |
-| Cloud | A one-slot runner, Selkies lifecycle, private tokens, 16 Mbps default video, 128 kbps audio, WebSocket fallback, and mocked tests exist. | Real GPU-host E2E, capacity, usage metering, and billing remain. The current `cloud_nodes.capacity` schema can be 1–8, but the runner itself is one Engine/desktop/session. |
+| Cloud | A one-slot runner, Selkies lifecycle, private tokens, 16 Mbps default video, 128 kbps audio, WebSocket fallback, and mocked tests exist. Migration 0003 plus focused browser/runner changes add authenticated daily/Plus reservations, server-keyed device hashes, hard reservation TTL caps, and close-time settlement in source. | Real GPU-host E2E, production migration/RLS execution, measured egress/session costs, idempotent request replay, registration limits, and billing remain. The current `cloud_nodes.capacity` schema can be 1–8, but the runner itself is one Engine/desktop/session. |
 | Website | CloudPlay uses real streamed Engine URLs. Parallel WEB changes in the observed tree delete `GameShell` and arena callers; those changes were not yet the committed baseline. | Finish and commit the removal, then re-audit production. There must be no lightweight fallback if cloud/local play is unavailable. |
 | Backend parties/friends | Party, friend, XMPP, voice, bot-squad, and matchmaking code exists. Party invites/join/persistence are present; the capability catalog deliberately reports join confirmation false. | Extend and verify on the current build; do not rebuild an unrelated web party system. |
 | Arena/tournaments | Arena scoring, tournament event definitions, MMR, entries, leaderboards, result deduplication, and admin controls exist. Capability metadata says Arena starts at Season 9 and tournaments require build 4072250+. | Current 1.8 cannot advertise these as working features. Use capability-gated UI and live-match tests. |
@@ -306,7 +306,7 @@ This is a hypothesis to validate, not invented user research.
 
 - **45 live cloud minutes per day per account/device pair**, when regional capacity is available. One 45-minute session cap, 5-minute idle timeout, no rollover, reset at 00:00 UTC, and no card required.
 - The daily allowance is also available to Plus users; the **6 Plus hours are additional monthly time**. Debit free daily time first, Plus monthly time second, and explicitly enabled overage last.
-- Cloud requires an authenticated account. Register a random installation UUID as the device identifier; store a keyed hash, not a MAC address, hardware serial, invasive fingerprint, or student's personal data. This is an accounting/anti-abuse partition, **not proof of a physical device**.
+- Cloud requires an authenticated account. Register a random installation UUID as the device identifier; the browser sends only its SHA-256 hash and Supabase re-hashes it with the account and server-only key. Never use a MAC address, hardware serial, invasive fingerprint, or student's personal data. This is an accounting/anti-abuse partition, **not proof of a physical device**.
 - Add registration limits, revocation, and abuse monitoring so reinstalling or creating VMs cannot mint unlimited quota. One active cloud session per account at a time.
 - A retry uses the same daily entitlement and cannot reset the timer. Startup/queue time and failed starts consume zero live minutes.
 - If daily quota or capacity is exhausted, local play remains available. No arena fallback and no promise that every device always receives a session.
@@ -532,7 +532,9 @@ Rules:
 
 #### Cloud allocation and billing
 
-Add an authenticated, entitlement-aware server/RPC operation alongside the existing cloud session lifecycle (the path below is a logical API, not a claim that this route exists):
+Migration 0003 now implements the core authenticated reservation/settlement contract in Supabase RPC form. The path below remains the logical future API rather than a claim that this HTTP route exists; request-id idempotency, registration limits, measured egress, and paid checkout are still open:
+
+Add an authenticated, entitlement-aware server/RPC operation alongside the existing cloud session lifecycle:
 
 ```text
 POST /cloud/entitlement/allocate
@@ -667,10 +669,10 @@ Pricing and legal sources were checked on 2026-12-31 and must be rechecked at la
 
 ### CLOUD
 
-- Implement real GPU-host validation, session metering, and billing entitlement checks.
-- Add the 45-minute account/device/UTC-day quota and separate 6-hour monthly Plus quota; debit free daily time before paid monthly time.
+- Execute migrations 0002/0003, verify RLS/RPC behavior, and complete real GPU-host validation and measured live-session/egress metering before paid launch.
+- The source now reserves the 45-minute account/device/UTC-day quota and separate 6-hour Plus quota in order; test UTC reset, daily exhaustion, Plus ordering, spending caps, and failed-start settlement on actual PostgREST.
 - Keep startup/idle cleanup and one-slot capacity honest. Budget the daily free allowance by region instead of assuming unlimited free capacity.
-- Update website allocation code for authenticated, idempotent entitlement allocation.
+- Finish idempotent request replay, installation registration limits/revocation, and billing entitlement checks; authenticated browser allocation and reservation-cap handling exist in source but are not production proof.
 
 ### BACKEND
 

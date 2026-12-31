@@ -20,6 +20,7 @@ class FakeBroker:
         self.stale_count = 0
         self.starting_result = True
         self.live_result = True
+        self.maximums = []
 
     async def register_node(self):
         self.calls.append("register")
@@ -52,6 +53,7 @@ class FakeBroker:
 
     async def extend_live(self, session_id, maximum):
         self.calls.append("extend")
+        self.maximums.append(maximum)
 
     async def mark_ended(self, session_id, error=None):
         self.calls.append(("ended", error))
@@ -177,6 +179,22 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
         runner = Runner(config_for(self.root), broker, FakeStreamer(), FakeEngine(process))
         await runner.run_session(session())
         self.assertIn("extend", broker.calls)
+        self.assertIn(("ended", "Session time limit reached"), broker.calls)
+        self.assertTrue(process.stopped)
+
+    async def test_quota_reservation_is_a_hard_ttl_cap(self):
+        process = FakeProcess([None])
+        broker = FakeBroker([
+            {"status": "live", "expires_at": (utcnow() + timedelta(minutes=1)).isoformat()},
+            {"status": "live", "expires_at": (utcnow() - timedelta(seconds=1)).isoformat()},
+        ])
+        claimed = dict(session())
+        claimed["meta"] = {"quotaVersion": 1, "quotaReservationSeconds": 1}
+        runner = Runner(config_for(self.root), broker, FakeStreamer(), FakeEngine(process))
+        await runner.run_session(claimed)
+        self.assertIn("extend", broker.calls)
+        self.assertEqual(len(broker.maximums), 1)
+        self.assertLessEqual((broker.maximums[0] - utcnow()).total_seconds(), 1.1)
         self.assertIn(("ended", "Session time limit reached"), broker.calls)
         self.assertTrue(process.stopped)
 

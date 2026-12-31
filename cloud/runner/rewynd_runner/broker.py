@@ -70,7 +70,7 @@ class SupabaseBroker:
         response = await self.http.get(
             f"{self.base}/cloud_sessions",
             params={
-                "select": "id,node_id,era,mode,player_name,status,created_at,expires_at",
+                "select": "id,node_id,era,mode,player_name,status,created_at,expires_at,meta",
                 "node_id": f"eq.{self.config.node_id}",
                 "status": "eq.queued",
                 "expires_at": f"gt.{iso_now()}",
@@ -88,7 +88,7 @@ class SupabaseBroker:
         response = await self.http.patch(
             f"{self.base}/cloud_sessions",
             params={
-                "select": "id,node_id,era,mode,player_name,status,created_at,expires_at",
+                "select": "id,node_id,era,mode,player_name,status,created_at,expires_at,meta",
                 "id": f"eq.{session_id}",
                 "node_id": f"eq.{self.config.node_id}",
                 "status": "eq.queued",

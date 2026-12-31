@@ -10,7 +10,9 @@ export const cloudConfigured = Boolean(url && key);
 
 export const supabase: SupabaseClient | null = cloudConfigured
   ? createClient(url, key, {
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      // Keep the authenticated quota identity across reloads. This is normal
+      // Supabase auth storage, not a hardware fingerprint or an account password.
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
     })
   : null;
 
@@ -50,10 +52,19 @@ export interface CloudSession {
   expires_at: string;
 }
 
+export interface CloudEntitlement {
+  quotaDate: string;
+  freeDailySecondsRemaining: number;
+  plusMonthlySecondsRemaining: number;
+  plusPeriod: string | null;
+  reservedSeconds: number;
+}
+
 export interface AllocationResult {
   ok: boolean;
   reason?: 'no_nodes' | 'busy' | string;
   status?: CloudStatus;
+  entitlement?: CloudEntitlement;
   /** Raw bearer capability returned once; never read back from a table row. */
   access_token?: string;
   session?: CloudSession;
@@ -79,6 +90,44 @@ export async function fetchCloudStatus(): Promise<CloudStatus> {
   }
 }
 
+const INSTALLATION_STORAGE_KEY = 'rewynd.cloud.installation.v1';
+let volatileInstallationId: string | null = null;
+
+function newInstallationId(): string {
+  const id = globalThis.crypto.randomUUID();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('device_unavailable');
+  return id;
+}
+
+async function cloudDeviceHash(): Promise<string> {
+  // A random installation UUID is registered locally and only its SHA-256 hash
+  // reaches the quota service. No MAC address, serial number or fingerprint is read.
+  let installationId: string | null = null;
+  try {
+    installationId = window.localStorage.getItem(INSTALLATION_STORAGE_KEY);
+    if (!installationId) {
+      installationId = newInstallationId();
+      window.localStorage.setItem(INSTALLATION_STORAGE_KEY, installationId);
+    }
+  } catch {
+    volatileInstallationId ??= newInstallationId();
+    installationId = volatileInstallationId;
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(installationId)) throw new Error('device_unavailable');
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(installationId));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function ensureCloudIdentity(): Promise<void> {
+  const client = supabase;
+  if (!client) throw new Error('not-configured');
+  const { data: existing, error: sessionError } = await client.auth.getSession();
+  if (sessionError) throw new Error('authentication_required');
+  if (existing.session) return;
+  const { data, error } = await client.auth.signInAnonymously();
+  if (error || !data.session) throw new Error('authentication_required');
+}
+
 export async function allocateCloudSession(
   era: number,
   playerName: string,
@@ -86,10 +135,13 @@ export async function allocateCloudSession(
 ): Promise<AllocationResult> {
   if (!supabase) return { ok: false, reason: 'not-configured' };
   try {
+    await ensureCloudIdentity();
+    const deviceHash = await cloudDeviceHash();
     const { data, error } = await supabase.rpc('cloud_allocate_session', {
       p_era: era,
       p_player_name: playerName,
       p_mode: mode,
+      p_device_hash: deviceHash,
     });
     if (error) throw error;
     return (data ?? { ok: false, reason: 'empty' }) as AllocationResult;

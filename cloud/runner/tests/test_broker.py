@@ -53,6 +53,7 @@ class BrokerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(queued_call[2]["params"]["status"], "eq.queued")
         self.assertEqual(queued_call[2]["params"]["node_id"], f"eq.{NODE_ID}")
         self.assertIn("expires_at", queued_call[2]["params"])
+        self.assertIn("meta", queued_call[2]["params"]["select"])
 
         row = await broker.claim(SESSION_ID)
         self.assertEqual(row["id"], SESSION_ID)

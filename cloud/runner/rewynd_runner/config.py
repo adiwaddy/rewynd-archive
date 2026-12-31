@@ -121,8 +121,8 @@ class Config:
         ready_file = env.get("REWYND_ENGINE_READY_FILE") or None
         ready_url = env.get("REWYND_ENGINE_READY_URL") or None
         game_driver = env.get("REWYND_GAME_DRIVER", "disabled").strip().lower()
-        if game_driver not in ("disabled", "wpf-ui", "external"):
-            raise ConfigError("REWYND_GAME_DRIVER must be disabled, wpf-ui or external")
+        if game_driver not in ("disabled", "wpf-ui", "wpf-host", "external"):
+            raise ConfigError("REWYND_GAME_DRIVER must be disabled, wpf-ui, wpf-host or external")
         game_launch_command = json_list(
             "REWYND_GAME_LAUNCH_COMMAND_JSON", env.get("REWYND_GAME_LAUNCH_COMMAND_JSON", "[]")
         )
@@ -140,10 +140,10 @@ class Config:
             if era < 0 or era > 20 or not build_path.strip():
                 raise ConfigError("REWYND_ERA_BUILD_MAP_JSON must map era integers 0-20 to build paths")
             era_build_map[era] = build_path
-        if game_driver == "wpf-ui":
+        if game_driver in ("wpf-ui", "wpf-host"):
             if not engine_settings_file or not era_build_map:
                 raise ConfigError(
-                    "wpf-ui requires REWYND_ENGINE_SETTINGS_FILE and an explicit REWYND_ERA_BUILD_MAP_JSON"
+                    f"{game_driver} requires REWYND_ENGINE_SETTINGS_FILE and an explicit REWYND_ERA_BUILD_MAP_JSON"
                 )
             ready_file = ready_file or "{session_dir}/game-ready.json"
         ready_timeout = as_float("REWYND_ENGINE_READY_TIMEOUT_SECONDS", env.get("REWYND_ENGINE_READY_TIMEOUT_SECONDS", "180"), 1, 900)

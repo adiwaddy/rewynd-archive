@@ -33,15 +33,17 @@ class BrokerTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("master_token", str(kwargs["body"]))
 
     async def test_wpf_node_advertises_only_explicit_era_builds(self):
-        config = config_for(
-            Path(self.temp.name),
-            REWYND_GAME_DRIVER="wpf-ui",
-            REWYND_ENGINE_SETTINGS_FILE=str(Path(self.temp.name) / "settings.json"),
-            REWYND_ERA_BUILD_MAP_JSON=json.dumps({"12": "C:\\Builds\\12"}),
-        )
-        http = MockHttp([{"id": NODE_ID}])
-        await SupabaseBroker(config, http).register_node()
-        self.assertEqual(http.calls[0][2]["body"]["meta"]["eras"], [12])
+        for driver in ("wpf-ui", "wpf-host"):
+            with self.subTest(driver=driver):
+                config = config_for(
+                    Path(self.temp.name),
+                    REWYND_GAME_DRIVER=driver,
+                    REWYND_ENGINE_SETTINGS_FILE=str(Path(self.temp.name) / "settings.json"),
+                    REWYND_ERA_BUILD_MAP_JSON=json.dumps({"12": "C:\\Builds\\12"}),
+                )
+                http = MockHttp([{"id": NODE_ID}])
+                await SupabaseBroker(config, http).register_node()
+                self.assertEqual(http.calls[0][2]["body"]["meta"]["eras"], [12])
 
     async def test_next_queued_and_atomic_claim(self):
         claimed = session()

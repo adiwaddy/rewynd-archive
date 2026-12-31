@@ -188,6 +188,21 @@ class GameDriverTests(unittest.TestCase):
         self.assertIn("human_count = 1", source)
         self.assertLess(source.index("/admin/api/sessions"), source.index("$Ready ="))
 
+    def test_wpf_host_helper_uses_signed_handoff_without_ui_automation(self):
+        script = Path(__file__).resolve().parent.parent / "scripts" / "Start-RewyndSession.ps1"
+        source = script.read_text(encoding="utf-8")
+        self.assertIn("Plan.host_result", source)
+        self.assertIn("Plan.host_build", source)
+        self.assertIn("rewynd-host-play/v1", source)
+        self.assertIn("$HostDocument.state -eq 'started'", source)
+        self.assertIn("$HostDocument.state -eq 'failed'", source)
+        self.assertIn("$HostDocument.state -eq 'exited'", source)
+        self.assertIn("$HostDocument.changelist", source)
+        self.assertIn("$HostDocument.root", source)
+        self.assertIn("$HostState.processId", source)
+        self.assertLess(source.index("Plan.host_result"), source.index("$Button = Find-PlayButton"))
+        self.assertLess(source.index("$GamePid = [int]$Game.ProcessId"), source.index("$Online = $false"))
+
     def test_wpf_driver_requires_explicit_era_build_map(self):
         with self.assertRaises(ConfigError):
             config_for(

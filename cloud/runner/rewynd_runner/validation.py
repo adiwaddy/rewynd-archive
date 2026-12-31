@@ -26,6 +26,34 @@ def _executable_problem(command: str) -> str:
     return f"Executable is not on PATH: {command}"
 
 
+def host_contract_problem(engine_command: List[str]) -> str:
+    """Check the installed Engine's static background-host contract markers."""
+    if not engine_command:
+        return ""
+    executable = Path(engine_command[0]).expanduser()
+    if not executable.is_file():
+        return ""
+    markers = {
+        "host-play": "--host-play".encode("utf-16le"),
+        "host-result": "rewynd-host-play/v1".encode("utf-16le"),
+    }
+    found = {name: False for name in markers}
+    try:
+        with executable.open("rb") as handle:
+            previous = b""
+            while not all(found.values()):
+                chunk = handle.read(1024 * 1024)
+                if not chunk:
+                    break
+                data = previous + chunk
+                for name, marker in markers.items():
+                    found[name] = found[name] or marker in data
+                previous = data[-128:]
+    except OSError as exc:
+        return f"The Engine background host contract could not be inspected: {exc}"
+    return "" if all(found.values()) else "wpf-host requires an Engine with the rewynd-host-play/v1 background handoff"
+
+
 def capability_problems(engine_command: List[str], mapped_builds: Dict[int, int]) -> List[str]:
     """Evaluate the installed backend registry without starting the Engine or a server."""
     if not mapped_builds:
@@ -102,14 +130,18 @@ def validate_host(config: Config) -> List[str]:
         problem = _executable_problem(config.engine_command[0])
         if problem:
             problems.append(problem)
+        elif config.game_driver == "wpf-host":
+            problem = host_contract_problem(config.engine_command)
+            if problem:
+                problems.append(problem)
     if config.selkies_managed:
         problem = _executable_problem(config.selkies_executable)
         if problem:
             problems.append(f"Selkies: {problem}")
 
-    if config.game_driver == "wpf-ui":
+    if config.game_driver in ("wpf-ui", "wpf-host"):
         if os.name != "nt":
-            problems.append("wpf-ui requires an interactive Windows desktop and PowerShell UI Automation")
+            problems.append(f"{config.game_driver} requires an interactive Windows desktop" + (" and PowerShell UI Automation" if config.game_driver == "wpf-ui" else ""))
         settings = Path(config.engine_settings_file or "")
         settings_value = None
         if not settings.is_file():
@@ -143,7 +175,7 @@ def validate_host(config: Config) -> List[str]:
                     problems.append(f"Era {era}: {exc}")
         problems.extend(capability_problems(config.engine_command, mapped_builds))
         if not shutil.which("powershell.exe") and not shutil.which("powershell"):
-            problems.append("PowerShell was not found; wpf-ui cannot invoke the stock launcher")
+            problems.append(f"PowerShell was not found; {config.game_driver} cannot run the match-readiness helper")
     return problems
 
 

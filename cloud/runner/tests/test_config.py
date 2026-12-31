@@ -8,7 +8,7 @@ from pathlib import Path
 
 from rewynd_runner.config import Config
 from rewynd_runner.util import ConfigError, env_with_file
-from rewynd_runner.validation import capability_problems, validate_host
+from rewynd_runner.validation import capability_problems, host_contract_problem, validate_host
 
 from tests.helpers import config_for
 
@@ -53,26 +53,39 @@ class ConfigTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             engine = root / "RewyndEngine.exe"
-            engine.write_bytes(b"fixture")
+            engine.write_bytes(b"fixture" + "--host-play".encode("utf-16le") + "rewynd-host-play/v1".encode("utf-16le"))
             build = root / "build12"
             client = build / "FortniteGame" / "Binaries" / "Win64" / "FortniteClient-Win64-Shipping.exe"
             client.parent.mkdir(parents=True)
             client.write_bytes(b"fixture")
             settings = root / "settings.json"
             settings.write_text(json.dumps({"Library": []}), encoding="utf-8")
-            config = config_for(
-                root,
-                REWYND_ENGINE_PATH=str(engine),
-                REWYND_GAME_DRIVER="wpf-ui",
-                REWYND_ENGINE_SETTINGS_FILE=str(settings),
-                REWYND_ERA_BUILD_MAP_JSON=json.dumps({"12": str(build)}),
-                SELKIES_MANAGED="false",
-            )
-            problems = validate_host(config)
-            self.assertTrue(any("matching WPF Library record" in problem for problem in problems))
-            settings.write_text(json.dumps({"Library": [{"Root": str(build), "Version": "12.40", "Changelist": 12353830}]}), encoding="utf-8")
-            problems = validate_host(config)
-            self.assertFalse(any("matching WPF Library record" in problem for problem in problems))
+            for driver in ("wpf-ui", "wpf-host"):
+                with self.subTest(driver=driver):
+                    settings.write_text(json.dumps({"Library": []}), encoding="utf-8")
+                    config = config_for(
+                        root,
+                        REWYND_ENGINE_PATH=str(engine),
+                        REWYND_GAME_DRIVER=driver,
+                        REWYND_ENGINE_SETTINGS_FILE=str(settings),
+                        REWYND_ERA_BUILD_MAP_JSON=json.dumps({"12": str(build)}),
+                        SELKIES_MANAGED="false",
+                    )
+                    problems = validate_host(config)
+                    self.assertTrue(any("matching WPF Library record" in problem for problem in problems))
+                    settings.write_text(json.dumps({"Library": [{"Root": str(build), "Version": "12.40", "Changelist": 12353830}]}), encoding="utf-8")
+                    problems = validate_host(config)
+                    self.assertFalse(any("matching WPF Library record" in problem for problem in problems))
+                    if driver == "wpf-host":
+                        self.assertFalse(any("UI Automation" in problem for problem in problems))
+
+    def test_wpf_host_preflight_requires_background_handoff(self):
+        with tempfile.TemporaryDirectory() as directory:
+            engine = Path(directory) / "RewyndEngine.exe"
+            engine.write_bytes(b"older-engine")
+            self.assertIn("rewynd-host-play/v1", host_contract_problem([str(engine)]))
+            engine.write_bytes(b"fixture" + "--host-play".encode("utf-16le") + "rewynd-host-play/v1".encode("utf-16le"))
+            self.assertEqual(host_contract_problem([str(engine)]), "")
 
     def test_offline_capability_check_uses_the_real_backend_registry(self):
         with tempfile.TemporaryDirectory() as directory:

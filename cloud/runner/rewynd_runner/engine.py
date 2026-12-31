@@ -183,11 +183,20 @@ class EngineLauncher:
         except KeyError as exc:
             raise EngineError(f"Unknown Engine placeholder {exc}; use {sorted(values)}") from exc
 
-    def build_command(self, session: Dict[str, Any]) -> List[str]:
+    def build_command(self, session: Dict[str, Any], plan: Optional[Dict[str, Any]] = None) -> List[str]:
         if not self.config.engine_command:
             raise EngineError("No Engine command configured; refusing to substitute a browser demo")
         command = [self.render(part, session) for part in self.config.engine_command]
         command.extend(self.render(part, session) for part in self.config.engine_args)
+        if self.config.game_driver == "wpf-host":
+            if not plan or not plan.get("host_build") or not plan.get("host_result") or not isinstance(plan.get("build"), int) or plan["build"] <= 0:
+                raise EngineError("The exact Engine host build and result path are required")
+            command.extend([
+                "--host-play",
+                f"--host-build={plan['host_build']}",
+                f"--host-changelist={plan['build']}",
+                f"--host-result={plan['host_result']}",
+            ])
         return command
 
     def environment(self, session: Dict[str, Any], plan: Optional[Dict[str, Any]] = None) -> Dict[str, str]:
@@ -249,7 +258,10 @@ class EngineLauncher:
         ready_file = str(plan.get("ready_file") or "")
         if ready_file:
             Path(ready_file).unlink(missing_ok=True)
-        command = self.build_command(session)
+        host_result = str(plan.get("host_result") or "")
+        if host_result:
+            Path(host_result).unlink(missing_ok=True)
+        command = self.build_command(session, plan)
         cwd = self.working_directory(session)
         env = self.environment(session, plan)
         log_path = Path(self.values(session)["session_dir"]) / "engine.log"

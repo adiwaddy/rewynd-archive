@@ -142,32 +142,74 @@ if ($VerifySettings.bots.forcePlayerAIs -ne $true -or [int]$VerifySettings.bots.
 }
 Write-Step 'Local backend ready; bots configured for one human + 50 bots'
 
-$Baseline = @{}
-foreach ($Process in (Client-Processes)) { $Baseline[[int]$Process.ProcessId] = $true }
-$Button = $null
-$Deadline = (Get-Date).AddSeconds(90)
-while ($null -eq $Button -and (Get-Date) -lt $Deadline) {
-    $Button = Find-PlayButton
-    if ($null -eq $Button) { Start-Sleep -Milliseconds 400 }
-}
-if ($null -eq $Button) { throw "Could not find the stock launcher PlayButton; sign in and select a working build first" }
-$WaitEnabled = (Get-Date).AddSeconds(60)
-while (-not $Button.Current.IsEnabled -and (Get-Date) -lt $WaitEnabled) { Start-Sleep -Milliseconds 300 }
-if (-not $Button.Current.IsEnabled) { throw "The real launcher Play button stayed disabled" }
-$InvokePattern = $Button.GetCurrentPattern([System.Windows.Automation.Pattern]::InvokePattern)
-if ($null -eq $InvokePattern) { throw "The real Play button has no UI Automation Invoke pattern" }
-$InvokePattern.Invoke()
-Write-Step 'Invoked the real launcher Play button'
-
 $Game = $null
-$Deadline = (Get-Date).AddSeconds(180)
-while ($null -eq $Game -and (Get-Date) -lt $Deadline) {
-    $Candidates = @(Client-Processes | Where-Object { -not $Baseline.ContainsKey([int]$_.ProcessId) })
-    if ($Candidates.Count -gt 1) { throw "More than one new game client appeared; desktop isolation failed" }
-    if ($Candidates.Count -eq 1) { $Game = $Candidates[0] }
-    if ($null -eq $Game) { Start-Sleep -Milliseconds 400 }
+$GamePid = 0
+if (-not [string]::IsNullOrWhiteSpace([string]$Plan.host_result)) {
+    $HostState = $null
+    $Deadline = (Get-Date).AddSeconds(180)
+    while ($null -eq $HostState -and (Get-Date) -lt $Deadline) {
+        if (Test-Path -LiteralPath ([string]$Plan.host_result)) {
+            try {
+                $HostDocument = Get-Content -LiteralPath ([string]$Plan.host_result) -Raw | ConvertFrom-Json
+            } catch {
+                $HostDocument = $null
+            }
+            if ($null -ne $HostDocument) {
+                if ($HostDocument.protocol -ne 'rewynd-host-play/v1') { throw "The Engine background host returned an unknown result contract" }
+                if ([string]$HostDocument.changelist -ne [string]$Plan.build) { throw "The Engine background host selected a different changelist" }
+                if ([string]$HostDocument.root -ine [string]$Plan.host_build) { throw "The Engine background host selected a different build root" }
+                if ($HostDocument.state -eq 'failed') { throw "The Engine background host failed: $($HostDocument.error)" }
+                if ($HostDocument.state -eq 'exited') { throw "The Engine background host exited before process handoff: $($HostDocument.error)" }
+                if ($HostDocument.state -eq 'started') { $HostState = $HostDocument; break }
+                if (@('validating', 'starting-backend', 'starting-game') -notcontains [string]$HostDocument.state) {
+                    throw "The Engine background host returned an unknown state"
+                }
+            }
+        }
+        if ($null -eq (Get-Process -Id $LauncherProcessId -ErrorAction SilentlyContinue)) {
+            throw "The Engine background host exited before writing a process handoff"
+        }
+        Start-Sleep -Milliseconds 400
+    }
+    if ($null -eq $HostState) { throw "The Engine background host did not start the selected real game client" }
+    $GamePid = [int]$HostState.processId
+    if ($GamePid -le 0) { throw "The Engine background host returned no real client PID" }
+    $Deadline = (Get-Date).AddSeconds(30)
+    while ($null -eq $Game -and (Get-Date) -lt $Deadline) {
+        $Candidates = @(Client-Processes | Where-Object { [int]$_.ProcessId -eq $GamePid })
+        if ($Candidates.Count -gt 1) { throw "The Engine background host client identity is ambiguous" }
+        if ($Candidates.Count -eq 1) { $Game = $Candidates[0] }
+        if ($null -eq $Game) { Start-Sleep -Milliseconds 400 }
+    }
+    if ($null -eq $Game) { throw "The Engine background host client is not the selected real executable" }
+    Write-Step 'Accepted the exact Engine background host handoff'
+} else {
+    $Baseline = @{}
+    foreach ($Process in (Client-Processes)) { $Baseline[[int]$Process.ProcessId] = $true }
+    $Button = $null
+    $Deadline = (Get-Date).AddSeconds(90)
+    while ($null -eq $Button -and (Get-Date) -lt $Deadline) {
+        $Button = Find-PlayButton
+        if ($null -eq $Button) { Start-Sleep -Milliseconds 400 }
+    }
+    if ($null -eq $Button) { throw "Could not find the stock launcher PlayButton; sign in and select a working build first" }
+    $WaitEnabled = (Get-Date).AddSeconds(60)
+    while (-not $Button.Current.IsEnabled -and (Get-Date) -lt $WaitEnabled) { Start-Sleep -Milliseconds 300 }
+    if (-not $Button.Current.IsEnabled) { throw "The real launcher Play button stayed disabled" }
+    $InvokePattern = $Button.GetCurrentPattern([System.Windows.Automation.Pattern]::InvokePattern)
+    if ($null -eq $InvokePattern) { throw "The real Play button has no UI Automation Invoke pattern" }
+    $InvokePattern.Invoke()
+    Write-Step 'Invoked the real launcher Play button'
+
+    $Deadline = (Get-Date).AddSeconds(180)
+    while ($null -eq $Game -and (Get-Date) -lt $Deadline) {
+        $Candidates = @(Client-Processes | Where-Object { -not $Baseline.ContainsKey([int]$_.ProcessId) })
+        if ($Candidates.Count -gt 1) { throw "More than one new game client appeared; desktop isolation failed" }
+        if ($Candidates.Count -eq 1) { $Game = $Candidates[0] }
+        if ($null -eq $Game) { Start-Sleep -Milliseconds 400 }
+    }
+    if ($null -eq $Game) { throw "Play returned without starting the selected real game client" }
 }
-if ($null -eq $Game) { throw "Play returned without starting the selected real game client" }
 $GamePid = [int]$Game.ProcessId
 Write-Step "Real game client started (PID $GamePid)"
 

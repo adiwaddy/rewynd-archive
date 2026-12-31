@@ -11,7 +11,7 @@ The browser loads Selkies' actual client: WebRTC carries desktop H.264 and Opus 
 ## Session flow
 
 1. `cloud_allocate_session` authenticates the Supabase user, registers the installation's SHA-256 device hash, reserves daily/Plus time, and atomically assigns a queued session. Migration `0002_cloud_session_security.sql` returns a random owner capability once; only its SHA-256 hash is stored. Migration `0003_cloud_entitlements.sql` makes those reservations durable.
-2. The runner changes `queued -> claimed -> starting`. In `wpf-ui` mode it saves/restores the Engine settings, resolves the requested era's explicitly configured path to exactly one current WPF `Library` record with a positive changelist, selects its `BuildPath`, starts the real Engine, sets the requested mode/name, and invokes the existing Play button through Windows UI Automation.
+2. The runner changes `queued -> claimed -> starting`. In `wpf-host` mode it saves/restores the Engine settings, resolves the requested era's explicitly configured path to exactly one current WPF `Library` record with a positive changelist, selects its `BuildPath`, and passes that exact root/changelist plus a per-session result file to the Engine's `--host-play` handoff. The background host starts the real client without a second launcher window or UI Automation. Legacy `wpf-ui` mode retains the stock Play-button path.
 3. `Start-RewyndSession.ps1` queries `/rewynd/api/capabilities/:build` and requires the requested era plus Battle Royale, matchmaking and bots before Play. For the exact 12.61 and 14.60 full-season packages it also binds The Device/Galactus and their event-only playlists into the plan, verifies the same package identity plus `/admin/api/launcher/events` cards/playlists before Play, and records that binding in readiness. This is event-support evidence, not event playback evidence. It configures one human + 50 bots in the local backend, finds the real client process, and waits for a responsive client window plus the named player's backend-online signal. It also requires `/admin/api/sessions` to show that player alone in exactly one real match with the requested `build` and `playlistName`, with no second online human. It writes a session-id/nonce/build/playlist-bound readiness document. `live` is impossible without that evidence.
 4. The runner provisions one controller token through Selkies `POST /api/tokens`, sets `game_ready_at`, `client_seen_at`, and `stream_url=https://host/#token=...`, then changes the row to `live`.
 5. The browser presents its owner capability on every poll, heartbeat, and cancellation. Heartbeats keep the browser-liveness timestamp fresh. Browser timeout, cancellation, process exit, TTL expiry, or failure revokes the token and stops the verified launcher/client process tree. The runner also caps TTL by the reservation's seconds.
@@ -21,7 +21,7 @@ The Supabase service-role/secret key and Selkies master token **never enter the 
 
 ## Host requirements
 
-- Windows 10/11 **x64** for `wpf-ui`, a GPU capable of running Rewynd, and a working display.
+- Windows 10/11 **x64** for `wpf-host` (or legacy `wpf-ui`), a GPU capable of running Rewynd, and a working display.
 - A real signed-in, unlocked interactive desktop. Selkies uses Windows.Graphics.Capture, WASAPI, and `SendInput`; it cannot capture an RDP/session-0 service desktop. Keep the user signed in and the host awake.
 - Desktop audio output. A machine without one needs a virtual sound device such as VB-CABLE.
 - The real Rewynd Engine package kept together (including data/backend files). Do not point at the web build.
@@ -51,7 +51,7 @@ SUPABASE_SERVICE_ROLE_KEY=server-only-secret-key
 PUBLIC_STREAM_URL=https://stream.example.com
 REWYND_WEB_ORIGINS=https://rewynd.example.com
 REWYND_ENGINE_PATH=C:\Rewynd\package\RewyndEngine.exe
-REWYND_GAME_DRIVER=wpf-ui
+REWYND_GAME_DRIVER=wpf-host
 REWYND_ENGINE_SETTINGS_FILE=C:\Users\YOUR_USER\AppData\Local\RewyndFN\settings.json
 REWYND_ERA_BUILD_MAP_JSON={"1":"C:\\Rewynd\\builds\\1.8"}
 ```
@@ -69,7 +69,7 @@ scripts\run.ps1
 
 ## Real-game launch and readiness
 
-The packaged Engine has no supported cloud auto-play/season command-line API. This runner does not invent flags or modify the WPF UI. `wpf-ui` uses the existing settings file, stock Play button, and loopback admin API. Settings are restored after normal cleanup or verified restart recovery.
+`wpf-host` requires an Engine that implements the `rewynd-host-play/v1` background handoff. The runner supplies `--host-play`, `--host-build=<exact Library Root>`, `--host-changelist=<same positive CL>`, and `--host-result=<session path>`; the result must reach `started` with the same root/changelist and a real client PID. `started` is process evidence only, never match readiness. Legacy `wpf-ui` uses the existing settings file and stock Play button. Both modes use the loopback admin API and restore settings after normal cleanup or verified restart recovery.
 
 Default WPF settings are:
 
@@ -84,13 +84,13 @@ Useful timeouts and paths:
 REWYND_ENGINE_READY_TIMEOUT_SECONDS=180
 REWYND_ENGINE_STOP_TIMEOUT_SECONDS=10
 REWYND_BROWSER_TIMEOUT_SECONDS=75
-# wpf-ui supplies this default automatically:
+# wpf-host and wpf-ui supply this default automatically:
 REWYND_ENGINE_READY_FILE={session_dir}/game-ready.json
 # Optional only when a real helper implements the same evidence contract:
 # REWYND_ENGINE_READY_URL=http://127.0.0.1:7777/ready
 ```
 
-Readiness responses are JSON and must contain `ready: true`, the exact `session_id`, the per-launch `ready_nonce`, exact `player_name`, `era`, `mode`, `playlist`, a live real-client `game_pid`, `backend_online: true`, `match_online: true`, `human_count: 1`, and `bot_count: 50`. When the plan has an exact `build` (always the case for `wpf-ui`), the readiness response must echo that changelist too. The WPF helper derives the match/human evidence from `/admin/api/overview` and `/admin/api/sessions`; other drivers must prove the same contract rather than manufacturing constants. HTTP pollers must return the nonce; the runner never fills it in from its own plan. See `%LOCALAPPDATA%\RewyndCloudRunner\sessions\<id>\engine.log`, `game-driver.log`, `game-plan.json`, and `active.json` for diagnostics.
+Readiness responses are JSON and must contain `ready: true`, the exact `session_id`, the per-launch `ready_nonce`, exact `player_name`, `era`, `mode`, `playlist`, a live real-client `game_pid`, `backend_online: true`, `match_online: true`, `human_count: 1`, and `bot_count: 50`. When the plan has an exact `build` (always the case for `wpf-host` and `wpf-ui`), the readiness response must echo that changelist too. The WPF helper derives the match/human evidence from `/admin/api/overview` and `/admin/api/sessions`; other drivers must prove the same contract rather than manufacturing constants. HTTP pollers must return the nonce; the runner never fills it in from its own plan. See `%LOCALAPPDATA%\RewyndCloudRunner\sessions\<id>\engine.log`, `game-driver.log`, `game-plan.json`, and `active.json` for diagnostics.
 
 ### External/Wine driver
 
@@ -103,7 +103,7 @@ REWYND_GAME_LAUNCH_COMMAND_JSON=["/opt/rewynd/launch-real-game","--plan={plan_pa
 REWYND_ENGINE_READY_FILE={session_dir}/game-ready.json
 ```
 
-On Linux use a real GPU/X11 or Wayland desktop and a Windows build known to work under Wine/Proton. The stock WPF UI Automation helper is Windows-only; do not describe `wpf-ui` as working on macOS or Wine.
+On Linux use a real GPU/X11 or Wayland desktop and a Windows build known to work under Wine/Proton. Both stock WPF drivers are Windows-only; do not describe `wpf-host` or `wpf-ui` as working on macOS or Wine.
 
 ## HTTPS, WebRTC, TURN, and restrictive networks
 

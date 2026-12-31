@@ -37,7 +37,7 @@ class SupabaseBroker:
                 "runner": "rewynd-selkies",
                 "capture": "real-desktop",
                 "transports": ["webrtc", "websockets-h264"],
-                **({"eras": sorted(self.config.era_build_map)} if self.config.game_driver == "wpf-ui" else {}),
+                **({"eras": sorted(self.config.era_build_map)} if self.config.game_driver in ("wpf-ui", "wpf-host") else {}),
             },
         }
         headers = dict(self.headers)

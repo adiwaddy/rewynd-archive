@@ -134,6 +134,31 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
         finally:
             await process.stop(3)
 
+    async def test_wpf_host_command_uses_exact_engine_handoff(self):
+        config = config_for(
+            self.root,
+            REWYND_GAME_DRIVER="wpf-host",
+            REWYND_ENGINE_SETTINGS_FILE=str(self.root / "settings.json"),
+            REWYND_ERA_BUILD_MAP_JSON=json.dumps({"12": str(self.root / "build12")}),
+        )
+        launcher = EngineLauncher(config)
+        plan = {
+            "build": 12353830,
+            "host_build": str(self.root / "build12"),
+            "host_result": str(self.root / "sessions" / "host-play.json"),
+        }
+        command = launcher.build_command(session(), plan)
+        self.assertEqual(command[-4:], [
+            "--host-play",
+            f"--host-build={plan['host_build']}",
+            "--host-changelist=12353830",
+            f"--host-result={plan['host_result']}",
+        ])
+        with self.assertRaises(EngineError):
+            launcher.build_command(session(), {**plan, "host_build": ""})
+        with self.assertRaises(EngineError):
+            launcher.build_command(session(), {**plan, "build": 0})
+
     async def test_unknown_placeholder_is_rejected(self):
         config = config_for(
             self.root,

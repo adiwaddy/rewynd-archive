@@ -1,8 +1,8 @@
 """Real-game launch/readiness contracts for the stock Rewynd Engine.
 
-The WPF package has no cloud command-line API. ``wpf-ui`` therefore uses the
-existing settings, Play button and loopback backend. It never invents season
-flags and never treats a launcher process as proof that a game launched.
+``wpf-host`` uses the Engine's exact background host handoff; legacy ``wpf-ui``
+uses the existing Play button. Both use the loopback backend and never treat a
+launcher process as proof that a game launched.
 """
 
 from __future__ import annotations
@@ -109,25 +109,31 @@ class GameDriver:
     def prepare(self, session: Dict[str, Any]) -> Dict[str, Any]:
         if self.config.game_driver == "disabled":
             raise GameError(
-                "Real-game launching is not configured; set REWYND_GAME_DRIVER=wpf-ui or external"
+                "Real-game launching is not configured; set REWYND_GAME_DRIVER=wpf-host, wpf-ui or external"
             )
         session_dir = self.session_dir(session)
         session_dir.mkdir(parents=True, exist_ok=True)
         nonce = secrets.token_urlsafe(32)
         client_path = ""
         backup_path = ""
+        host_build = ""
+        host_result = ""
         build = session.get("build")
         mode = str(session.get("mode", "battle-royale")).lower()
         if mode not in MODE_PLAYLISTS:
             raise GameError(f"Unsupported game mode {mode}; refusing to ignore it")
-        if self.config.game_driver == "wpf-ui":
+        if self.config.game_driver in ("wpf-ui", "wpf-host"):
             if os.name != "nt":
-                raise GameError("wpf-ui requires Windows PowerShell UI Automation; use external for Wine")
+                requirement = "Windows PowerShell UI Automation" if self.config.game_driver == "wpf-ui" else "Windows and the Engine background host contract"
+                raise GameError(f"{self.config.game_driver} requires {requirement}; use external for Wine")
             try:
                 build_root = self.config.era_build_map[int(session.get("era", 14))]
             except (KeyError, ValueError, TypeError) as exc:
                 raise GameError(f"No build is configured for era {session.get('era')}; refusing to ignore era") from exc
             client_path, backup_path, build = self._prepare_wpf_settings(session, build_root, mode)
+            if self.config.game_driver == "wpf-host":
+                host_build = build_root
+                host_result = str(session_dir / "host-play.json")
         ready_file = ""
         if self.config.engine_ready_file:
             ready_file = self.config.engine_ready_file.format(
@@ -149,6 +155,8 @@ class GameDriver:
             "season_package": season_package_for_build(build),
             "backend_url": self.config.engine_backend_url,
             "client_path": client_path,
+            "host_build": host_build,
+            "host_result": host_result,
             "bot_count": 50,
             "ready_file": ready_file,
             "settings_backup": backup_path,
@@ -204,7 +212,7 @@ class GameDriver:
 
     def start(self, process: Any, session: Dict[str, Any], plan: Dict[str, Any]) -> Optional[subprocess.Popen]:
         """Start the external helper, if configured, after the real launcher starts."""
-        if self.config.game_driver == "wpf-ui":
+        if self.config.game_driver in ("wpf-ui", "wpf-host"):
             script = Path(__file__).resolve().parent.parent / "scripts" / "Start-RewyndSession.ps1"
             command = [
                 "powershell.exe",

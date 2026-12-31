@@ -9,7 +9,7 @@
     "sync:cosmetics": "node scripts/sync-cosmetics.cjs",
     "start": "node scripts/sync-cosmetics.cjs && electron .",
     "preview": "node scripts/sync-cosmetics.cjs && electron . --preview",
-    "test": "node --test engine/graphics.test.cjs engine/launch-process.test.cjs engine/host-backend.test.cjs engine/host-locker.test.cjs engine/native-locker.test.cjs engine/host-play.test.cjs engine/host-events.test.cjs engine/season-registration.test.cjs engine/season-package-status.test.cjs engine/seasons.test.cjs engine/package-integrity.test.cjs engine/install-mac.test.cjs engine/archive-download.test.cjs engine/wpf-ui.test.cjs engine/test-retrac-engine.cjs",
+    "test": "node --test engine/graphics.test.cjs engine/launch-process.test.cjs engine/host-backend.test.cjs engine/host-locker.test.cjs engine/native-locker.test.cjs engine/windows-bootstrap.test.cjs engine/host-play.test.cjs engine/host-events.test.cjs engine/season-registration.test.cjs engine/season-package-status.test.cjs engine/seasons.test.cjs engine/package-integrity.test.cjs engine/install-mac.test.cjs engine/archive-download.test.cjs engine/wpf-ui.test.cjs engine/test-retrac-engine.cjs",
     "dist": "npm run dist:mac && npm run dist:win",
     "predist:mac": "node scripts/sync-cosmetics.cjs && node --check main.cjs",
     "dist:mac": "electron-builder --mac dmg --arm64 --x64",

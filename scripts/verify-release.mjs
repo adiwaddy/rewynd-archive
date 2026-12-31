@@ -111,6 +111,8 @@ for (const [name, expected] of sums) {
 // The Mac setup script is attached to the release and pins the Engine ZIP hash.
 const installScriptPath = path.join(root, 'public', 'downloads', 'install-mac.sh');
 const installScript = await readFile(installScriptPath, 'utf8');
+const bundledInstallScript = await readFile(path.join(root, 'launcher', 'engine', 'install-mac.sh'), 'utf8');
+if (bundledInstallScript !== installScript) fail('public and bundled install-mac.sh files differ');
 const engineName = `Rewynd-Engine-${packageJson.version}.zip`;
 const pinnedSha = /^PACKAGE_SHA="\$\{REWYND_ENGINE_SHA:-([0-9a-f]{64})\}"$/m.exec(installScript)?.[1]?.toLowerCase();
 if (!pinnedSha) fail('Could not find PACKAGE_SHA in public/downloads/install-mac.sh');
@@ -121,6 +123,22 @@ else if (sums.has(engineName) && pinnedSha !== sums.get(engineName)) {
 }
 const installInfo = await stat(installScriptPath);
 const installDigest = await sha256(installScriptPath);
+
+// The Windows one-click setup has an independent immutable pin. Keep it in
+// lockstep with the exact archive rather than downloading a changed release.
+const launcherMain = await readFile(path.join(root, 'launcher', 'main.cjs'), 'utf8');
+const windowsSha = /^const ENGINE_PACKAGE_SHA = '([0-9a-f]{64})';$/m.exec(launcherMain)?.[1]?.toLowerCase();
+const windowsBytes = Number(/^const ENGINE_DOWNLOAD_BYTES = (\d+);$/m.exec(launcherMain)?.[1]);
+if (!windowsSha) fail('Could not find ENGINE_PACKAGE_SHA in launcher/main.cjs');
+else if (sums.has(engineName) && windowsSha !== sums.get(engineName)) {
+  fail(`launcher/main.cjs ENGINE_PACKAGE_SHA differs from ${engineName}: main=${windowsSha} manifest=${sums.get(engineName)}`);
+} else {
+  console.log(`[release] main Windows setup pins ${engineName} ${windowsSha}`);
+}
+const engineLocal = local.get(engineName);
+if (engineLocal && windowsBytes !== engineLocal.size) {
+  fail(`launcher/main.cjs ENGINE_DOWNLOAD_BYTES differs from ${engineName}: main=${windowsBytes} archive=${engineLocal.size}`);
+}
 
 if (checkRemote) {
   let assets;

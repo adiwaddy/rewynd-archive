@@ -227,19 +227,27 @@
     $('settings-host-title').textContent = engine.installed ? `Rewynd host ${engine.version || ''}` : 'Set up the game host';
     $('settings-host-copy').textContent = engine.installed
       ? 'The real game host is installed. It handles accounts, builds, events and gameplay behind this combined interface.'
-      : engine.platform === 'win32'
-        ? 'Download the Engine ZIP, then extract its contents into %LOCALAPPDATA%\\Rewynd\\Engine\\package. That folder opens for you. Return here and click Play when it finishes.'
-        : 'One-time setup installs the local game host. Your selected season then continues in the same flow.';
-    $('host-open').textContent = engine.installed ? 'Play selected season' : engine.platform === 'win32' ? 'Download game host' : 'Set up game host';
+      : 'One-time setup downloads and verifies the local game host. Your selected season then continues in the same flow.';
+    $('host-open').textContent = engine.installed ? 'Play selected season' : 'Set up game host';
     $('host-open').disabled = working;
     $('host-verify').disabled = !engine.installed || working;
     $('host-cancel').hidden = !working;
     $('host-progress').hidden = !working;
     const progress = engineProgress;
-    $('host-progress-label').textContent = engine.verifying && progress?.totalFiles
+    const fileProgress = progress?.totalFiles > 0;
+    const byteProgress = Number(progress?.totalBytes) > 0;
+    const filePercent = fileProgress ? Math.min(100, (progress.checkedFiles || 0) / progress.totalFiles * 100) : null;
+    const bytePercent = byteProgress ? Math.min(100, (Number(progress.completedBytes) || 0) / Number(progress.totalBytes) * 100) : null;
+    $('host-progress-label').textContent = fileProgress
       ? `${progress.checkedFiles || 0} of ${progress.totalFiles} signed files`
-      : engine.installing ? 'Installing or repairing the game host…' : 'Checking host files…';
-    $('host-progress-fill').style.width = `${engine.verifying && progress?.totalFiles ? Math.min(100, (progress.checkedFiles || 0) / progress.totalFiles * 100) : 8}%`;
+      : progress?.stage === 'downloading'
+        ? byteProgress
+          ? `${bytes(progress.completedBytes)} of ${bytes(progress.totalBytes)} · ${Math.floor(bytePercent)}%`
+          : `${bytes(progress.completedBytes)} downloaded · total pending`
+        : progress?.stage === 'extracting'
+          ? byteProgress ? `Extracting · ${bytes(progress.completedBytes)} of ${bytes(progress.totalBytes)}` : 'Extracting the verified game host…'
+          : engine.installing ? 'Installing or repairing the game host…' : 'Checking host files…';
+    $('host-progress-fill').style.width = `${filePercent ?? bytePercent ?? 8}%`;
     $('graphics-preset').value = appState.graphicsPreset || 'smooth';
     $('storage-copy').textContent = `${bytes(library.cache?.logicalBytes)} of reusable season data. Installed seasons stay in place.`;
   }
@@ -559,7 +567,7 @@
     api.onEngineLog(() => {});
     api.onEngineDone(async (result) => {
       await refreshEngine();
-      toast(result.ok ? 'Game host ready. Continuing your season…' : result.cancelled ? 'Game host task stopped.' : 'Game host setup needs attention.');
+      toast(result.ok ? 'Game host ready. Continuing your season…' : result.cancelled ? 'Game host paused. Verified progress is saved.' : result.error || result.message || 'Game host setup needs attention.');
       if (result.ok && pendingSeasonInstall !== null) {
         selectedEra = pendingSeasonInstall;
         pendingSeasonInstall = null;

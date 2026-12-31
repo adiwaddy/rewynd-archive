@@ -14,6 +14,7 @@ const { readBuildCatalog } = require('./engine/archive-download.cjs');
 const { hostPlayArguments, hostPlayResultPaths, selectHostBuild, waitForHostResult } = require('./engine/host-play.cjs');
 const { readHostEvents, writeHostEvents } = require('./engine/host-events.cjs');
 const { resolveHostBackend } = require('./engine/host-backend.cjs');
+const { downloadEngineArchive, installEngineArchive, writeEngineVersion } = require('./engine/windows-bootstrap.cjs');
 const { registerSeasonBuild } = require('./engine/season-registration.cjs');
 const { inspectSeasonPackage, writeFileAtomic } = require('./engine/season-package-status.cjs');
 const {
@@ -28,6 +29,7 @@ const {
 
 const ENGINE_VERSION = '1.1.0';
 const ENGINE_DOWNLOAD_BYTES = 337712147;
+const ENGINE_PACKAGE_SHA = '33f69958f75cd20fb348db1a3581631f45c4a1148a33be56629778277332ef05';
 const ENGINE_INSTALLED_BYTES = 2064758695;
 const PREVIEW = process.argv.includes('--preview');
 const SMOKE = process.argv.includes('--smoke');
@@ -479,6 +481,7 @@ async function openGame(eraId) {
 
 let engineInstalling = false;
 let engineChild = null;
+let engineSetupController = null;
 let engineCancelRequested = false;
 let engineVerifying = false;
 let engineVerificationController = null;
@@ -600,7 +603,7 @@ async function getEngineStatus() {
     installedBytes: ENGINE_INSTALLED_BYTES,
     scriptAvailable: fs.existsSync(engineScriptPath()),
     downloadUrl: `https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Engine-${ENGINE_VERSION}.zip`,
-    installMethod: process.platform === 'darwin' ? 'one-click' : process.platform === 'win32' ? 'guided' : 'unavailable',
+    installMethod: process.platform === 'darwin' || process.platform === 'win32' ? 'one-click' : 'unavailable',
     integrity,
     verification: engineLastVerification,
     seasons: seasons.map((season) => ({ ...season, eraId: buildEraId(season) })),
@@ -652,14 +655,73 @@ async function verifyEngine({ action = 'verify', notify = true } = {}) {
   }
 }
 
-async function installEngine() {
-  if (process.platform !== 'darwin') {
-    const status = getEngineStatus();
-    fs.mkdirSync(status.packageRoot, { recursive: true });
-    shell.openExternal('https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Engine-1.1.0.zip');
-    shell.openPath(status.packageRoot).catch(() => undefined);
-    return { ok: true, openedDownload: true, requiresManualSetup: true };
+async function installWindowsEngine() {
+  if (engineInstalling || engineVerifying) return { ok: true, already: true };
+  const before = await getEngineStatus();
+  if (before.running) return { ok: false, error: 'Close Rewynd Engine before installing or repairing it.' };
+  if (before.versionStatus === 'newer') {
+    return { ok: false, error: `This PC already has Rewynd Engine ${before.version}. The ${ENGINE_VERSION} package will not replace a newer install.` };
   }
+  const action = before.installed ? 'repair' : 'install';
+  engineInstalling = true;
+  engineCancelRequested = false;
+  engineLastVerification = null;
+  const controller = new AbortController();
+  engineSetupController = controller;
+  broadcast('engine:status', await getEngineStatus());
+  broadcast('engine:log', { line: before.installed ? '$ Verifying and repairing Rewynd Engine. Builds, settings and career data are kept.' : '$ Installing Rewynd Engine on this PC…', tone: 'info' });
+  broadcast('engine:progress', { action, stage: 'preparing', completedBytes: 0, totalBytes: ENGINE_DOWNLOAD_BYTES });
+  (async () => {
+    let result;
+    try {
+      const download = await downloadEngineArchive({
+        url: process.env.REWYND_ENGINE_URL || `https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Engine-${ENGINE_VERSION}.zip`,
+        expectedSha256: process.env.REWYND_ENGINE_SHA || ENGINE_PACKAGE_SHA,
+        expectedBytes: ENGINE_DOWNLOAD_BYTES,
+        cachePath: path.join(before.dataDir, 'downloads', `Rewynd-Engine-${ENGINE_VERSION}.zip`),
+        signal: controller.signal,
+        onProgress: (progress) => broadcast('engine:progress', { action, ...progress }),
+      });
+      const installed = await installEngineArchive({
+        archivePath: download.archivePath,
+        packageRoot: before.packageRoot,
+        installedBytes: ENGINE_INSTALLED_BYTES,
+        signal: controller.signal,
+        onProgress: (progress) => broadcast('engine:progress', { action, ...progress }),
+      });
+      writeEngineVersion(path.join(before.dataDir, 'version'), ENGINE_VERSION);
+      engineLastVerification = { ...installed.verification, action, checkedAt: new Date().toISOString() };
+      const status = await getEngineStatus();
+      if (!status.installed || !status.ready || status.versionStatus !== 'current') throw new Error('The installed Engine did not pass its final signed-file and version checks.');
+      result = { ok: true, action, verification: engineLastVerification };
+      broadcast('engine:log', { line: `✓ Rewynd Engine ${ENGINE_VERSION} is verified and ready.`, tone: 'ok' });
+    } catch (error) {
+      const cancelled = error?.name === 'AbortError' || engineCancelRequested;
+      result = {
+        ok: false,
+        action,
+        cancelled,
+        error: cancelled ? 'Engine setup paused. Verified downloads are kept for a safe resume.' : String(error?.message || error),
+      };
+      broadcast('engine:log', { line: result.error, tone: cancelled ? 'out' : 'err' });
+    } finally {
+      engineInstalling = false;
+      engineSetupController = null;
+      engineCancelRequested = false;
+      broadcast('engine:status', await getEngineStatus());
+      broadcast('engine:done', result);
+    }
+  })().catch((error) => {
+    engineInstalling = false;
+    engineSetupController = null;
+    broadcast('engine:done', { ok: false, action, error: String(error?.message || error) });
+  });
+  return { ok: true, started: true, action };
+}
+
+async function installEngine() {
+  if (process.platform === 'win32') return installWindowsEngine();
+  if (process.platform !== 'darwin') return { ok: false, error: 'Rewynd Engine setup requires macOS or Windows.' };
   if (engineInstalling || engineVerifying) return { ok: true, already: true };
   const before = await getEngineStatus();
   if (before.running) return { ok: false, error: 'Close Rewynd Engine before installing or repairing it.' };
@@ -722,6 +784,11 @@ async function installEngine() {
 }
 
 function cancelEngineWork() {
+  if (engineSetupController) {
+    engineCancelRequested = true;
+    engineSetupController.abort();
+    return { ok: true, action: 'install' };
+  }
   if (engineChild) {
     engineCancelRequested = true;
     try { process.kill(-engineChild.pid, 'SIGINT'); }

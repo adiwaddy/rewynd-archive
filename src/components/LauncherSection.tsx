@@ -1,5 +1,5 @@
 import {
-  Apple, Check, Download, HardDrive, Laptop, Monitor, ShieldCheck, Sparkles, Terminal, WifiOff, Zap,
+  Apple, Check, Download, HardDrive, Laptop, Monitor, ShieldCheck, Sparkles, Terminal, Zap,
 } from 'lucide-react';
 
 const RELEASE = 'https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0';
@@ -15,9 +15,9 @@ const DOWNLOADS = {
 
 const FEATURES = [
   'Native Apple silicon & Intel builds, plus Windows 10/11',
-  'The whole browser arena bundled for offline play',
+  'Real Engine play from the desktop library',
   'One-click Rewynd Engine install for macOS — no terminal',
-  'A console-grade library, locker, career card and Focus Mode',
+  'A console-grade library, locker and Focus Mode',
 ];
 
 export default function LauncherSection() {
@@ -27,8 +27,8 @@ export default function LauncherSection() {
         <span className="kicker lime">04 / The launcher</span>
         <h2>The full game.<br /><em>On your desktop.</em></h2>
         <p className="launcher-lead">
-          Rewynd Launcher turns your Mac or PC into a console-style drop zone. It keeps every era in one library, launches
-          the arena offline in a click, and installs the complete Rewynd Engine on macOS straight from the Engine tab.
+          Rewynd Launcher turns your Mac or PC into a console-style drop zone. It keeps every era in one library, opens
+          the real Engine from desktop Play, and installs the complete Rewynd Engine on macOS from the Engine tab.
         </p>
         <ul className="launcher-features">
           {FEATURES.map((feature) => (
@@ -104,7 +104,7 @@ export default function LauncherSection() {
           </div>
           <img src="./launcher-locker.png" alt="Rewynd Launcher locker with all fifteen era outfits unlocked" loading="lazy" />
         </div>
-        <div className="launcher-tag tag-offline"><WifiOff size={14} /><span><strong>Plays offline</strong><em>zero connection needed</em></span></div>
+        <div className="launcher-tag tag-offline"><Zap size={14} /><span><strong>Real Engine</strong><em>desktop Play</em></span></div>
         <div className="launcher-tag tag-native"><Zap size={14} /><span><strong>One-click engine</strong><em>Rewynd Engine for Mac</em></span></div>
       </div>
     </section>

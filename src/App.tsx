@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Download, Focus, Menu, Play, RotateCcw, ShieldCheck, Sparkles, Swords, Trophy, X, Zap,
+  ArrowRight, ChevronLeft, ChevronRight, Download, Focus, Menu, Play, RotateCcw, ShieldCheck, Sparkles, X, Zap,
 } from 'lucide-react';
 import { Brand, BrandMark } from './components/Brand';
 import CloudPlay, { CloudBadge } from './components/CloudPlay';
 import EraStage from './components/EraStage';
 import FaqSection from './components/FaqSection';
 import FocusDoc from './components/FocusDoc';
-import GameShell from './components/GameShell';
-import InsideSection from './components/InsideSection';
 import LauncherSection from './components/LauncherSection';
 import { DEFAULT_ERA_ID, ERAS, getEra } from './data/eras';
-import { DEFAULT_PROFILE, formatNumber, loadProfile, saveProfile, type Profile } from './lib/profile';
+import { loadProfile, saveProfile, type Profile } from './lib/profile';
 
 function initialEraFromUrl(): number {
   try {
@@ -36,8 +34,7 @@ function shouldAutoplay(): boolean {
   }
 }
 
-/* The desktop launcher passes its local preferences into the arena so the
-   callsign, sound, Focus Mode and chosen outfit stay in sync. */
+/* Preserve callsign and other local preferences supplied by direct links. */
 function loadInitialProfile(): Profile {
   const profile = loadProfile();
   let changed = false;
@@ -80,7 +77,7 @@ function loadInitialProfile(): Profile {
 }
 
 const MARQUEE_ITEMS = [
-  'No install', '15 eras', 'Focus Mode', 'Mac + Windows', 'Plays offline', 'Bot lobbies', 'One more drop', 'Built for the browser',
+  'No install', '15 eras', 'Focus Mode', 'Mac + Windows', 'Real cloud Engine', 'GPU streamed', 'One more drop', 'Chrome ready',
 ];
 
 const MODES = [
@@ -89,7 +86,7 @@ const MODES = [
   { name: '50 v 50', tag: 'Two teams · one island', art: 'fifty', era: 11 },
   { name: 'Galactus', tag: 'Season finale event', art: 'galactus', era: 13 },
   { name: 'Classic', tag: 'The original drop', art: 'classic', era: 0 },
-  { name: 'Cyclone', tag: 'High-mobility arena', art: 'cyclone', era: 6 },
+  { name: 'Cyclone', tag: 'High-mobility mode', art: 'cyclone', era: 6 },
   { name: 'Disco Domination', tag: 'Capture the dance floors', art: 'disco', era: 12 },
   { name: 'The Combine', tag: 'Warm up · hit the range', art: 'combine', era: 3 },
 ];
@@ -99,17 +96,15 @@ const HERO_MODES = ['solo', 'siphon', 'fifty', 'galactus'];
 export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowIndex: () => void; startCloudOnOpen?: boolean }) {
   const initialEra = useMemo(() => initialEraFromUrl(), []);
   const [eraId, setEraId] = useState(initialEra);
-  const [gameEraId, setGameEraId] = useState<number | null>(() => (shouldAutoplay() ? initialEra : null));
+  const [cloudRequest, setCloudRequest] = useState(() => (shouldAutoplay() || startCloudOnOpen ? 1 : 0));
   const [focusOpen, setFocusOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [profile, setProfile] = useState<Profile>(() => loadInitialProfile());
-  const [soundOn, setSoundOn] = useState<boolean>(() => loadInitialProfile().sound);
   const railRef = useRef<HTMLDivElement>(null);
 
   const era = getEra(eraId);
-  const gameEra = gameEraId !== null ? getEra(gameEraId) : null;
 
-  /* Keep career cards in sync whenever a match ends or settings change. */
+  /* Keep the local callsign and preferences in sync when profile settings change. */
   useEffect(() => {
     const onProfile = (event: Event) => {
       const detail = (event as CustomEvent<Profile>).detail;
@@ -119,13 +114,13 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
     return () => window.removeEventListener('rewynd:profile', onProfile);
   }, []);
 
-  /* Lock page scroll behind the arena and Focus Mode. */
+  /* Lock page scroll behind Focus Mode. */
   useEffect(() => {
-    document.body.classList.toggle('no-scroll', gameEraId !== null || focusOpen);
+    document.body.classList.toggle('no-scroll', focusOpen);
     return () => document.body.classList.remove('no-scroll');
-  }, [gameEraId, focusOpen]);
+  }, [focusOpen]);
 
-  /* Global Focus Mode hotkey. Inside a match, Esc is handled by GameShell. */
+  /* Global Focus Mode hotkey. */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Backquote') {
@@ -137,16 +132,16 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [focusOpen, gameEraId]);
+  }, [focusOpen]);
 
   useEffect(() => {
     if (!focusOpen) return;
     setMenuOpen(false);
   }, [focusOpen]);
 
-  const startGame = useCallback((id: number) => {
+  const startCloud = useCallback((id: number) => {
     setEraId(id);
-    setGameEraId(id);
+    setCloudRequest((request) => request + 1);
     setFocusOpen(false);
     setMenuOpen(false);
     try {
@@ -160,50 +155,6 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
     }
   }, []);
 
-  const exitGame = useCallback(() => {
-    setGameEraId(null);
-    setFocusOpen(false);
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('play');
-      url.searchParams.delete('autoplay');
-      window.history.replaceState(null, '', url);
-    } catch {
-      /* ignore */
-    }
-    window.setTimeout(() => {
-      document.getElementById('eras')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 60);
-  }, []);
-
-  const changeGameEra = useCallback((id: number) => {
-    const next = Math.max(0, Math.min(ERAS.length - 1, id));
-    setEraId(next);
-    setGameEraId(next);
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.set('era', String(next));
-      window.history.replaceState(null, '', url);
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
-  const toggleMute = useCallback(() => {
-    setSoundOn((prev) => {
-      const next = !prev;
-      const latest = loadProfile();
-      saveProfile({ ...latest, sound: next });
-      return next;
-    });
-  }, []);
-
-  const resetCareer = useCallback(() => {
-    if (!window.confirm('Reset all Rewynd career progress on this device?')) return;
-    saveProfile({ ...DEFAULT_PROFILE, sound: soundOn });
-    setProfile(loadProfile());
-  }, [soundOn]);
-
   const scrollRail = (dir: number) => {
     railRef.current?.scrollBy({ left: dir * 460, behavior: 'smooth' });
   };
@@ -211,13 +162,6 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
   const selectEra = (id: number) => {
     setEraId(id);
   };
-
-  const scrollToErasAndSelect = (id: number) => {
-    setEraId(id);
-    window.setTimeout(() => document.getElementById('eras')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 40);
-  };
-
-  const roomLabel = `${era.bots - 1} rivals`;
 
   return (
     <>
@@ -227,10 +171,10 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
         <div className="header-inner">
           <Brand />
           <nav className={`site-nav ${menuOpen ? 'open' : ''}`} aria-label="Primary">
-            <a href="#play" onClick={() => setMenuOpen(false)}>Play</a>
+            <button type="button" className="nav-focus" onClick={() => { setMenuOpen(false); startCloud(eraId); }}>Play</button>
             <a href="#eras" onClick={() => setMenuOpen(false)}>Eras</a>
             <a href="#launcher" onClick={() => setMenuOpen(false)}>Launcher</a>
-            <a href="#career" onClick={() => setMenuOpen(false)}>Career</a>
+            <a href="#modes" onClick={() => setMenuOpen(false)}>Modes</a>
             <a href="#faq" onClick={() => setMenuOpen(false)}>FAQ</a>
             <button type="button" className="nav-focus" onClick={() => { setMenuOpen(false); onShowIndex(); }}>Index</button>
             <button type="button" className="nav-focus" onClick={() => { setMenuOpen(false); setFocusOpen(true); }}>
@@ -238,7 +182,7 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
             </button>
           </nav>
           <div className="header-actions">
-            <button type="button" className="btn btn-lime btn-small header-play" onClick={() => startGame(eraId)}>
+            <button type="button" className="btn btn-lime btn-small header-play" onClick={() => startCloud(eraId)}>
               <Play size={14} fill="currentColor" /> Play free
             </button>
             <button
@@ -276,26 +220,21 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
               <p className="hero-tagline">{era.subtitle}</p>
               <p className="hero-sub">
                 Start a real cloud session to play the full Rewynd Engine in Chrome, streamed from a remote GPU.
-                When cloud play is unavailable, a separate offline browser arena is ready as a fallback.
+                No install and no separate web build — the live Engine session is the play experience.
               </p>
               <CloudPlay
                 eraId={eraId}
                 eraName={era.name}
                 playerName={profile.callsign}
-                onFallback={() => startGame(eraId)}
-                autoStart={startCloudOnOpen}
+                launchRequest={cloudRequest}
               />
-              <div className="hero-actions hero-offline-actions">
-                <button type="button" className="btn btn-outline btn-lg" onClick={() => startGame(eraId)}>
-                  <Play size={17} fill="currentColor" />
-                  <span>Play offline arena</span>
-                </button>
+              <div className="hero-actions hero-secondary-actions">
                 <a className="btn btn-ghost-dark btn-lg" href="#launcher">
                   <Download size={17} /> Get the launcher
                 </a>
               </div>
               <div className="hero-proof">
-                <div><strong>5 sec</strong><span>to first drop</span></div>
+                <div><strong>LIVE</strong><span>full Engine stream</span></div>
                 <div><strong>15</strong><span>playable eras</span></div>
                 <div><strong>0</strong><span>accounts needed</span></div>
                 <div><strong>100%</strong><span>free, forever</span></div>
@@ -307,7 +246,7 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
                 <span>ERA {String(era.id + 1).padStart(2, '0')} / {ERAS.length}</span>
                 <strong>{era.build}</strong>
               </div>
-              <button type="button" className="hero-feature-tile" onClick={() => startGame(eraId)}>
+              <button type="button" className="hero-feature-tile" onClick={() => startCloud(eraId)}>
                 <img src="./art/modes/solo.jpg" alt="" />
                 <span className="hero-feature-shade" aria-hidden="true" />
                 <span className="hero-feature-copy">
@@ -319,7 +258,7 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
               </button>
               <div className="hero-mode-strip" aria-label="Featured modes">
                 {HERO_MODES.map((art) => (
-                  <button key={art} type="button" onClick={() => startGame(eraId)} aria-label={`Play ${era.name}`}>
+                  <button key={art} type="button" onClick={() => startCloud(eraId)} aria-label={`Play ${era.name}`}>
                     <img src={`./art/modes/${art}.jpg`} alt="" />
                   </button>
                 ))}
@@ -327,7 +266,7 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
             </div>
           </div>
           <div className="hero-live-strip">
-            <button type="button" onClick={() => startGame(eraId)}><strong className="good">PLAY</strong><span>drop into {era.name}</span></button>
+            <button type="button" onClick={() => startCloud(eraId)}><strong className="good">PLAY</strong><span>drop into {era.name}</span></button>
             <a href="#eras"><strong>{ERAS.length}</strong><span>eras to choose</span></a>
             <a href="#modes"><strong>{MODES.length}</strong><span>featured modes</span></a>
             <a href="#launcher"><strong>MAC + WIN</strong><span>desktop launcher</span></a>
@@ -361,14 +300,14 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
             </div>
             <div className="section-head-copy">
               <p>
-                Every mode opens straight into the arena with its own pacing, loot rhythm and signature twist. Pick a tile
-                and the island starts loading.
+                Every mode starts a real Engine cloud session with its own pacing, loot rhythm and signature twist.
+                Pick a tile and CloudPlay allocates the remote session.
               </p>
             </div>
           </div>
           <div className="modes-grid">
             {MODES.map((mode) => (
-              <button key={mode.name} type="button" className="mode-card" onClick={() => startGame(mode.era)}>
+              <button key={mode.name} type="button" className="mode-card" onClick={() => startCloud(mode.era)}>
                 <img src={`./art/modes/${mode.art}.jpg`} alt="" loading="lazy" />
                 <span className="mode-card-shade" aria-hidden="true" />
                 <span className="mode-card-copy">
@@ -447,8 +386,8 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
               </div>
 
               <div className="era-actions">
-                <button type="button" className="btn btn-lime btn-lg" onClick={() => startGame(era.id)}>
-                  <Play size={17} fill="currentColor" /> Play {era.name} now
+                <button type="button" className="btn btn-lime btn-lg" onClick={() => startCloud(era.id)}>
+                  <Play size={17} fill="currentColor" /> Stream {era.name}
                 </button>
                 <button
                   type="button"
@@ -472,14 +411,6 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
           </div>
         </section>
 
-        <InsideSection
-          profile={profile}
-          onPlay={() => startGame(eraId)}
-          onFocus={() => setFocusOpen(true)}
-          onSelectEra={scrollToErasAndSelect}
-          onResetCareer={resetCareer}
-        />
-
         <LauncherSection />
 
         <FaqSection onFocus={() => setFocusOpen(true)} />
@@ -492,16 +423,16 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
           </div>
           <span className="kicker">06 / Your move</span>
           <h2>Ready to go <em>back?</em></h2>
-          <p>Pick an era. Five seconds. No install. The storm is already forming.</p>
+          <p>Pick an era. Start CloudPlay. No install — just the full Engine, streamed live.</p>
           <div className="final-cta-actions">
-            <button type="button" className="btn btn-lime btn-xl" onClick={() => startGame(eraId)}>
-              <Play size={19} fill="currentColor" /> Play {era.name} now <ArrowRight size={18} />
+            <button type="button" className="btn btn-lime btn-xl" onClick={() => startCloud(eraId)}>
+              <Play size={19} fill="currentColor" /> Stream {era.name} <ArrowRight size={18} />
             </button>
             <a className="btn btn-outline btn-xl" href="#eras"><RotateCcw size={17} /> Browse all 15 eras</a>
           </div>
           <div className="final-cta-meta">
             <span><ShieldCheck size={14} /> No account</span>
-            <span><Zap size={14} /> Instant load</span>
+            <span><Zap size={14} /> Live GPU stream</span>
             <span><Focus size={14} /> Focus Mode included</span>
           </div>
         </section>
@@ -516,8 +447,8 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
           <div className="footer-cols">
             <div>
               <span>Play</span>
-              <button type="button" onClick={() => startGame(14)}>Nexus Rising</button>
-              <button type="button" onClick={() => startGame(0)}>First Light</button>
+              <button type="button" onClick={() => startCloud(14)}>Nexus Rising</button>
+              <button type="button" onClick={() => startCloud(0)}>First Light</button>
               <a href="#eras">All eras</a>
             </div>
             <div>
@@ -527,8 +458,8 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
               <a href="https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Setup-1.1.0.exe" download>Windows installer</a>
             </div>
             <div>
-              <span>Archive</span>
-              <a href="#career">Career</a>
+              <span>Study</span>
+              <a href="#faq">Network guide</a>
               <a href="#faq">FAQ</a>
               <button type="button" onClick={() => setFocusOpen(true)}>Focus Mode <kbd>~</kbd></button>
             </div>
@@ -542,19 +473,6 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
           </span>
         </div>
       </footer>
-
-      {gameEra && (
-        <GameShell
-          key={gameEra.id}
-          era={gameEra}
-          focusOpen={focusOpen}
-          setFocusOpen={setFocusOpen}
-          onExit={exitGame}
-          onChangeEra={changeGameEra}
-          soundOn={soundOn}
-          onToggleMute={toggleMute}
-        />
-      )}
 
       {focusOpen && <FocusDoc onClose={() => setFocusOpen(false)} />}
     </>

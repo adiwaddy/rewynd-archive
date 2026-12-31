@@ -1,6 +1,6 @@
 # Rewynd
 
-**Press play on the past.** Rewynd is a browser battle royale and interactive archive covering fifteen eras — from the very first landing through Chapter 2 Season 4 — plus a native desktop launcher for macOS and Windows.
+**Press play on the past.** Rewynd streams the real Engine into Chrome through CloudPlay, with fifteen era selectors and a native desktop launcher for macOS and Windows.
 
 - Live site: <https://adiwaddy.github.io/rewynd-archive/>
 - Downloads: [GitHub Releases v1.1.0](https://github.com/adiwaddy/rewynd-archive/releases/tag/v1.1.0)
@@ -9,9 +9,9 @@
 
 | Piece | Location | Notes |
 | --- | --- | --- |
-| Marketing site + browser game | `src/` | Vite + React + TypeScript + Three.js |
+| Study workspace + CloudPlay site | `src/` | Vite + React + TypeScript; real Engine only, no lightweight web arena |
 | Public assets | `public/` | PWA icons, 15 island maps, 15 era outfits, service worker, previews |
-| Desktop launcher | `launcher/` | Electron 45, frameless UI, bundles the built arena, macOS + Windows targets |
+| Desktop launcher | `launcher/` | Electron desktop UI and real Engine launch/install integration |
 | Deployment workflow | `.github/workflows/deploy.yml` | Builds and deploys `dist/` to GitHub Pages |
 | Release binaries | GitHub Releases | `.dmg`, `.exe`, `.zip` (too large for Pages) |
 
@@ -23,19 +23,17 @@
 - Unlock continues to real Engine CloudPlay; direct launcher/session links remain supported.
 - No claim of authentication, guaranteed school-network access or filter circumvention.
 
-**Browser arena**
-- Fifteen hand-tuned eras (ids `0–14`), each with its own palette, sky, loot rhythm, storm speed, bot count and signature perk.
-- Third-person drop, 24-player bot lobbies, six storm phases, chests, pickups, three weapon classes with four rarities, harvesting, building and breaking walls.
-- Each era uses its season's island map in the hero art, era card and the live in-game minimap.
-- Locker of fifteen era outfits, career card with ranks and points, local-only profile.
-- **Focus Mode** (`~` / backtick): swaps the arena for an academic study note, pauses on tab blur and reopens the note when you return. `Esc` closes it.
-- PWA: service worker caches the app shell and content as it is used; offline availability depends on cached content and browser policy.
+**Real Engine CloudPlay**
+- Fifteen era selectors (ids `0–14`) feed real cloud-session allocation.
+- The full Rewynd Engine runs on an assigned remote GPU and streams into Chrome; there is no browser-arena fallback.
+- Session allocation, polling/realtime updates, live iframe streaming, cancellation and retry remain in `CloudPlay.tsx`.
+- **Focus Mode** (`~` / backtick): opens an academic study note without presenting itself as a cloud-session controller. `Esc` closes it.
+- PWA: service worker caches the app shell and loaded content; offline study access depends on cached content and browser policy. Live play always needs the cloud service.
 
 **Desktop launcher**
 - Home, Eras, Locker, Downloads, News and Settings tabs.
-- Bundles the complete arena (≈6 MB) and serves it from `http://127.0.0.1:41731` — works on a plane, no sign-in, no external requests.
-- Passes callsign, sound, Focus Mode and equipped outfit into the game so both stay in sync.
-- Stores its state and a copy of the latest career card in `rewynd-launcher.json` under the OS app-data folder.
+- Desktop Play targets the real Engine; the macOS Engine tab manages the local Engine installation.
+- Stores launcher state in `rewynd-launcher.json` under the OS app-data folder.
 - Native macOS builds (Apple silicon + Intel) and Windows builds (NSIS installer + portable zip).
 
 ## Local development
@@ -53,12 +51,10 @@ npm run preview      # serve dist/ at http://127.0.0.1:4173
 
 ```bash
 npm --prefix launcher install
-npm --prefix launcher start     # syncs dist/ → launcher/game, then opens Electron
-npm --prefix launcher run preview   # captures launcher UI screenshots into public/
-cd launcher && npx electron . --smoke   # opens the bundled arena and prints a smoke report
+npm --prefix launcher start     # opens Electron
+npm --prefix launcher run preview   # captures launcher UI screenshots
+cd launcher && npx electron . --smoke   # runs the launcher smoke checks
 ```
-
-`launcher:start` copies `dist/` into `launcher/game`; run `npm run build` first after site changes.
 
 ## Building installers
 
@@ -90,23 +86,21 @@ https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/SHA256SUMS.t
 
 ```
 src/
-  App.tsx                  unlocked page composition, hotkeys, URL params, career state
+  App.tsx                  unlocked page composition and cloud launch requests
   components/AccessRoot.tsx study workspace, local notes/tasks, unlock and lazy loading
-  components/              hero, era stage, locker, launcher section, game shell, Focus Mode
-  data/eras.ts             the 15 eras and their tuning
-  game/engine.ts           Three.js battle royale engine
-  game/audio.ts            WebAudio synth score + effects
-  lib/profile.ts           local profile + match rewards
-  styles.css               site, HUD, Focus Mode and responsive styles
+  components/CloudPlay.tsx  real cloud allocation, session lifecycle and stream UI
+  components/              era stage, launcher section, Focus Mode and shared UI
+  data/eras.ts             era selectors and remote season metadata
+  lib/profile.ts           local callsign and saved preferences
+  styles.css               site, cloud player, study workspace and responsive styles
 public/
   maps/era-{0..14}.jpg     season island maps
   skins/era-{0..14}.webp   era outfits
   icons/, sw.js, manifest, previews, robots.txt
 launcher/
-  main.cjs                 Electron main process + local vault server + IPC
+  main.cjs                 Electron main process + local services + IPC
   preload.cjs              contextBridge API
-  renderer/                launcher UI (HTML/CSS/JS) and bundled era/map/skin data
-  scripts/sync-game.cjs    copies dist/ into launcher/game
+  renderer/                launcher UI (HTML/CSS/JS) and local catalog data
 .github/workflows/deploy.yml
 ```
 
@@ -118,7 +112,7 @@ launcher/
 
 ## Season packs (no rebuild)
 
-Seasons are remote data. Publish a new folder under `public/seasons/<slug>/` and list it in `public/seasons/manifest.json`; the website, launcher and browser arena fetch the manifest on next open and append the era automatically. No site build, launcher build or installer rebuild is needed.
+Seasons are remote data. Publish a new folder under `public/seasons/<slug>/` and list it in `public/seasons/manifest.json`; the website and desktop launcher read the manifest on next open and append the era selector automatically. Engine builds and streamed content must still exist for any era offered through CloudPlay.
 
 ```bash
 node scripts/add-season.mjs --id 15 --slug neon-tide --name "Neon Tide" \
@@ -126,4 +120,4 @@ node scripts/add-season.mjs --id 15 --slug neon-tide --name "Neon Tide" \
 git add public/seasons && git commit -m "season: neon tide" && git push
 ```
 
-The helper copies the art, writes `era.json`, and updates the manifest. To edit an existing season, change its folder/manifest entry and push. Optional fields (`mapUrl`, `skinUrl`) can point at any hosted CDN/Supabase asset instead of bundled files. For a full engine data pack, drop the matching build data into the engine package and reference it in the season record; new browser/launcher seasons never require repackaging the app.
+The helper copies the art, writes `era.json`, and updates the manifest. To edit an existing season, change its folder/manifest entry and push. Optional fields (`mapUrl`, `skinUrl`) can point at any hosted CDN/Supabase asset instead of bundled files. For a full engine data pack, drop the matching build data into the engine package and reference it in the season record; new site/launcher seasons must still be packaged for the real Engine where required.

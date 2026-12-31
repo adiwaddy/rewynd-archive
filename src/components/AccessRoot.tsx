@@ -260,8 +260,8 @@ export default function AccessRoot() {
                 <p>
                   Unlocking continues to CloudPlay: the full Rewynd Engine runs on an available remote GPU and streams
                   into Chrome. It needs the session service and stream host to be reachable. Network filters vary, so
-                  access is never guaranteed; this page does not circumvent a firewall or filter. A separate offline
-                  arena remains available as a fallback.
+                  access is never guaranteed; this page does not circumvent a firewall or filter. Live Engine play
+                  requires a reachable cloud session.
                 </p>
               </div>
               <div className="access-word-note">

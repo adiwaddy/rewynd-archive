@@ -4506,7 +4506,7 @@ details[open] .faq-chevron {
   gap: 12px 14px;
   margin-top: 26px;
 }
-.hero-offline-actions { margin-top: 16px; }
+.hero-secondary-actions { margin-top: 16px; }
 .btn-cloud {
   background: linear-gradient(135deg, #ff455a 0%, #e6354c 100%);
   color: #fff;

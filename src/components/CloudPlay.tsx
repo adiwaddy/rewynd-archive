@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowUpRight, Check, Cloud, CloudOff, ExternalLink, Gamepad2, LoaderCircle, MonitorPlay, Play, RefreshCw, Server, X,
+  ArrowUpRight, Check, Cloud, CloudOff, ExternalLink, LoaderCircle, RefreshCw, Server, X,
 } from 'lucide-react';
 import {
   allocateCloudSession,
@@ -20,8 +20,7 @@ interface CloudPlayProps {
   eraId: number;
   eraName: string;
   playerName: string;
-  onFallback: () => void;
-  autoStart?: boolean;
+  launchRequest?: number;
 }
 
 const EMPTY_STATUS: CloudStatus = { online: 0, freeSlots: 0, activeSessions: 0, nodes: [] };
@@ -39,14 +38,14 @@ function stepIndex(status: CloudSession['status'] | undefined): number {
   return idx < 0 ? 0 : idx;
 }
 
-export default function CloudPlay({ eraId, eraName, playerName, onFallback, autoStart = false }: CloudPlayProps) {
+export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 0 }: CloudPlayProps) {
   const [status, setStatus] = useState<CloudStatus>(EMPTY_STATUS);
   const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [session, setSession] = useState<CloudSession | null>(null);
   const [message, setMessage] = useState('');
   const sessionRef = useRef<CloudSession | null>(null);
-  const autoStartedRef = useRef(false);
+  const lastLaunchRequestRef = useRef(0);
   sessionRef.current = session;
 
   const refreshStatus = useCallback(async () => {
@@ -150,7 +149,7 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback, auto
           ? 'Every cloud runner is busy right now.'
           : result.reason === 'not-configured'
             ? 'Cloud play is not configured on this build.'
-            : 'The session service could not allocate a cloud session. Check the connection or use the offline arena instead.',
+            : 'The session service could not allocate a cloud session. Check the connection and try again.',
       );
       return;
     }
@@ -158,27 +157,16 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback, auto
     setPhase('waiting');
   }, [eraId, playerName, refreshStatus]);
 
-  /* The unlocked study-workspace action continues straight into real CloudPlay. */
+  /* Study-workspace and site play actions all allocate a real cloud session. */
   useEffect(() => {
-    if (!autoStart || autoStartedRef.current) return;
-    autoStartedRef.current = true;
+    if (!launchRequest || launchRequest === lastLaunchRequestRef.current) return;
+    lastLaunchRequestRef.current = launchRequest;
     void launchCloud();
-  }, [autoStart, launchCloud]);
+  }, [launchRequest, launchCloud]);
 
   const retry = useCallback(() => {
     void launchCloud();
   }, [launchCloud]);
-
-  const playArena = useCallback(() => {
-    const current = sessionRef.current;
-    if (current && ['queued', 'claimed', 'starting', 'live'].includes(current.status)) {
-      void cancelCloudSession(current.id);
-    }
-    setOpen(false);
-    setPhase('idle');
-    setSession(null);
-    onFallback();
-  }, [onFallback]);
 
   const online = status.freeSlots > 0;
   const live = phase === 'live' && isSafeStreamUrl(session?.stream_url);
@@ -199,7 +187,7 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback, auto
             ? 'Cloud not configured'
             : online
               ? `${status.freeSlots} cloud ${status.freeSlots === 1 ? 'slot' : 'slots'} free right now`
-              : 'Cloud unavailable · offline arena ready'}
+              : 'Cloud unavailable · check connection'}
         </span>
       </div>
 
@@ -247,9 +235,6 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback, auto
                       ))}
                     </ol>
                     <div className="cloud-actions">
-                      <button type="button" className="btn btn-ghost-dark btn-lg" onClick={playArena}>
-                        <Gamepad2 size={16} /> Skip · use offline arena
-                      </button>
                       <button type="button" className="btn btn-outline btn-lg" onClick={closeModal}>
                         Cancel
                       </button>
@@ -264,15 +249,13 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback, auto
                     <h3>{phase === 'failed' ? 'Cloud session ended' : 'Cloud play unavailable'}</h3>
                     <p className="cloud-sub">
                       {message ||
-                        'No cloud session is available. A runner may be offline, or this network may not reach the cloud services. The separate offline arena is ready as a fallback.'}
+                        'No cloud session is available. A runner may be offline, or this network may not reach the cloud services. Try again when a runner and the required services are reachable.'}
                     </p>
                     <div className="cloud-actions">
-                      <button type="button" className="btn btn-lime btn-lg" onClick={playArena}>
-                        <Play size={16} fill="currentColor" /> Play {eraName} offline
-                      </button>
                       <button type="button" className="btn btn-outline btn-lg" onClick={retry}>
                         <RefreshCw size={16} /> Try cloud again
                       </button>
+                      <button type="button" className="btn btn-ghost-dark btn-lg" onClick={closeModal}>Close</button>
                     </div>
                   </>
                 )}
@@ -286,9 +269,6 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback, auto
                   <a href={session!.stream_url!} target="_blank" rel="noreferrer">
                     <ExternalLink size={14} /> Open full screen
                   </a>
-                  <button type="button" onClick={playArena}>
-                    <MonitorPlay size={14} /> Switch to offline arena
-                  </button>
                   <button type="button" onClick={closeModal}>End session</button>
                 </span>
               </div>

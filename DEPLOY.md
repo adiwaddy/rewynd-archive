@@ -46,7 +46,7 @@ The GitHub CLI is already authenticated as `adiwaddy`.
 cd "/Users/adrienreza/ar company inc/fn web"
 git init -b main
 git add .
-git commit -m "Rewynd 1.0.0 — archive, browser arena and desktop launcher"
+git commit -m "Rewynd 1.0.0 — archive, real Engine CloudPlay and desktop launcher"
 gh repo create adiwaddy/rewynd-archive --public --source=. --remote=origin --push
 ```
 
@@ -118,15 +118,15 @@ Open the live URL and check:
 - local notes and checklist actions work and persist without an account,
 - **Session access** or **Shift+R** → type `OPEN` → **Unlock web access** loads the full experience and opens CloudPlay,
 - **Index** in the site header returns to the study workspace and clears the saved choice,
-- a direct `?play=1` link still starts the arena for launcher/shared-room compatibility,
-- **Play offline arena** starts a match with the selected era map in the minimap,
-- CloudPlay still allocates a real Engine session when configured, and otherwise offers the offline arena,
-- `~` opens Focus Mode, tabbing away pauses and shows the study note,
+- a direct `?play=1` link opens CloudPlay for launcher/deep-link compatibility,
+- every site play action opens CloudPlay; no button starts a local web arena,
+- CloudPlay still allocates a real Engine session when configured; unavailable sessions offer only retry/close,
+- `~` opens Focus Mode and `Esc` closes it; ending a CloudPlay session remains a separate action,
 - all four download buttons resolve to the release assets,
 - cached content works offline only after it has been loaded in that browser.
 
 Also review `SCHOOL_ACCESS.md`. Cloud play requires configured Supabase access, an available runner and
-reachable stream/WebRTC (and, where needed, TURN) endpoints; the neutral index does not change those
+reachable stream/WebRTC (and, where needed, TURN) endpoints; the study workspace does not change those
 requirements. If the host supports custom headers, send `X-Robots-Tag: noindex, nofollow, noarchive`.
 
 ## 6. Optional mirrors for school access

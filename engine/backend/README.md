@@ -74,6 +74,16 @@ Season 1 retains its native level table, whose maximum level is 99. The effectiv
 
 For example, with `maxSeasonLevel: 10`, XP cannot advance the profile beyond level 10 and excess XP at that cap is cleared. The default configuration does not invent levels beyond the native table. The internal `nextSeasonXp` and `maxSeasonLevel` helpers share this rule with match progression.
 
+## MCP profile transaction durability
+
+Profiles are stored in `accounts/<accountId>/profiles/*.json`. A multi-profile MCP session commits through `writeJsonFiles`: if replacing a later profile fails, already-replaced files are restored from their original bytes. The route-level tests inject a failure on the second profile write and verify all of the following:
+
+- A `SetCosmeticLockerBanner` update touching `athena` and the shared profile leaves both files unchanged on failure, returns the old state on reread, and succeeds on retry and after a full store restart.
+- A malformed late entry in `BulkEquipBattleRoyaleCustomization` does not persist earlier valid entries from the same request.
+- A `PurchaseCatalogEntry` Battle Pass purchase does not debit currency or grant ownership when the second write fails. A retry debits exactly 950 V-Bucks once; a repeated purchase is rejected without changing either profile, and ownership plus the remaining balance survive restart.
+
+No profile schema or storage migration is introduced for this transaction coverage.
+
 ## Ranked and tournament persistence
 
 - Arena Hype is stored per account in `accounts/<accountId>/arena.json`; match IDs are deduplicated and Hype cannot become negative.
@@ -83,6 +93,6 @@ For example, with `maxSeasonLevel: 10`, XP cannot advance the profile beyond lev
 
 ## Verification and parity limits
 
-`npm test` runs the Node test suite for capability routes, party lifecycle/restart recovery, Season 1 progression, Arena persistence, and tournament replay/restart behavior. These are API and in-process persistence tests, not proof of a native-client match.
+`npm test` runs the Node test suite for capability routes, party lifecycle/restart recovery, Season 1 progression, MCP locker/Battle Pass transaction rollback and restart behavior, Arena persistence, and tournament replay/restart behavior. These are route-level and in-process persistence tests, not proof of a native-client match.
 
 This milestone does **not** claim a real-device/native-client end-to-end run, a GPU stream, or complete Retrac/FModS feature parity. Launcher/UI work, client-specific behavior, and future-era support require their own integration and verification.

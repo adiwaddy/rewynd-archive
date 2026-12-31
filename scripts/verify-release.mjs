@@ -108,6 +108,20 @@ for (const [name, expected] of sums) {
   else console.log(`[release] local  ${name.padEnd(32)} ${String(info.size).padStart(11)} bytes ${digest}`);
 }
 
+// The Mac setup script is attached to the release and pins the Engine ZIP hash.
+const installScriptPath = path.join(root, 'public', 'downloads', 'install-mac.sh');
+const installScript = await readFile(installScriptPath, 'utf8');
+const engineName = `Rewynd-Engine-${packageJson.version}.zip`;
+const pinnedSha = /^PACKAGE_SHA="\$\{REWYND_ENGINE_SHA:-([0-9a-f]{64})\}"$/m.exec(installScript)?.[1]?.toLowerCase();
+if (!pinnedSha) fail('Could not find PACKAGE_SHA in public/downloads/install-mac.sh');
+else if (sums.has(engineName) && pinnedSha !== sums.get(engineName)) {
+  fail(`install-mac.sh PACKAGE_SHA differs from ${engineName}: script=${pinnedSha} manifest=${sums.get(engineName)}`);
+} else {
+  console.log(`[release] script install-mac.sh pins ${engineName} ${pinnedSha}`);
+}
+const installInfo = await stat(installScriptPath);
+const installDigest = await sha256(installScriptPath);
+
 if (checkRemote) {
   let assets;
   try {
@@ -147,6 +161,14 @@ if (checkRemote) {
       const remoteDigest = String(remoteSums.digest || '').replace(/^sha256:/, '').toLowerCase();
       if (remoteDigest && remoteDigest !== digest) fail('Remote SHA256SUMS.txt differs from local file');
       console.log(`[release] remote SHA256SUMS.txt            ${String(remoteSums.size).padStart(11)} bytes ${digest}`);
+    }
+    const remoteInstall = byName.get('install-mac.sh');
+    if (!remoteInstall) fail('Remote release is missing install-mac.sh');
+    else {
+      const remoteDigest = String(remoteInstall.digest || '').replace(/^sha256:/, '').toLowerCase();
+      if (remoteDigest && remoteDigest !== installDigest) fail('Remote install-mac.sh differs from local file');
+      if (remoteInstall.size !== installInfo.size) fail('Remote install-mac.sh size differs from local file');
+      console.log(`[release] remote install-mac.sh             ${String(remoteInstall.size).padStart(11)} bytes ${installDigest}`);
     }
   }
 }

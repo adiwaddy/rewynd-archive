@@ -17,12 +17,42 @@ import LocalPlay from './LocalPlay';
 
 type Phase = 'idle' | 'checking' | 'allocating' | 'waiting' | 'live' | 'offline' | 'failed';
 
+type StreamTransport = 'webrtc' | 'websockets' | 'webtransport';
+
 interface StreamTelemetry {
   fps: number | null;
   encoder: string | null;
   video: boolean | null;
   audio: boolean | null;
   fullColor: boolean | null;
+  transport: StreamTransport | null;
+  status: string | null;
+  roundTripMs: number | null;
+  role: string | null;
+  audioCodec: string | null;
+}
+
+const EMPTY_TELEMETRY: StreamTelemetry = {
+  fps: null,
+  encoder: null,
+  video: null,
+  audio: null,
+  fullColor: null,
+  transport: null,
+  status: null,
+  roundTripMs: null,
+  role: null,
+  audioCodec: null,
+};
+
+function metric(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+function text(value: unknown, length = 40): string | null {
+  return typeof value === 'string' && value.length > 0 ? value.slice(0, length) : null;
 }
 
 interface CloudPlayProps {
@@ -54,6 +84,7 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
   const [session, setSession] = useState<CloudSession | null>(null);
   const [message, setMessage] = useState('');
   const [streamLoaded, setStreamLoaded] = useState(false);
+  const [streamLoadGeneration, setStreamLoadGeneration] = useState(0);
   const [streamNotice, setStreamNotice] = useState('');
   const [telemetry, setTelemetry] = useState<StreamTelemetry | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -149,6 +180,7 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
     setSession(null);
     setMessage('');
     setStreamLoaded(false);
+    setStreamLoadGeneration(0);
     setStreamNotice('');
     setTelemetry(null);
   }, []);
@@ -176,6 +208,7 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
     accessTokenRef.current = '';
     setSession(null);
     setStreamLoaded(false);
+    setStreamLoadGeneration(0);
     setStreamNotice('');
     setTelemetry(null);
     if (previous && previousToken && ['queued', 'claimed', 'starting', 'live'].includes(previous.status)) {
@@ -220,36 +253,106 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
   useEffect(() => {
     if (!live || !session?.stream_url) return;
     const streamOrigin = new URL(session.stream_url).origin;
-    const requestStats = () => {
-      iframeRef.current?.contentWindow?.postMessage({ type: 'getStats' }, streamOrigin);
+    const streamWindow = iframeRef.current?.contentWindow;
+    if (!streamWindow) return;
+    const sameOrigin = window.location.origin === streamOrigin;
+    let active = true;
+    const updateTelemetry = (patch: Partial<StreamTelemetry>) => {
+      setTelemetry((current) => active ? { ...EMPTY_TELEMETRY, ...current, ...patch } : current);
+    };
+    const requestStats = async () => {
+      if (!active) return;
+      streamWindow.postMessage({ type: 'getStats' }, streamOrigin);
+      if (!sameOrigin) return;
+      const collect = (streamWindow as Window & {
+        selkiesCollectTransportDiagnostics?: () => Promise<Record<string, unknown>>;
+      }).selkiesCollectTransportDiagnostics;
+      if (typeof collect !== 'function') return;
+      try {
+        const data = await collect.call(streamWindow);
+        if (!active) return;
+        const transport = data.transport === 'webrtc' || data.transport === 'websockets' || data.transport === 'webtransport'
+          ? data.transport
+          : null;
+        const fps = metric(data.fps);
+        const roundTripMs = metric(data.rtt_ms);
+        const patch: Partial<StreamTelemetry> = {
+          transport,
+          status: text(data.status, 32),
+          fps: fps === null ? null : Math.round(fps),
+          roundTripMs: roundTripMs === null ? null : Math.round(roundTripMs * 10) / 10,
+        };
+        const encoder = text(data.encoder);
+        if (encoder) patch.encoder = encoder;
+        const webrtc = data.webrtc;
+        if (webrtc && typeof webrtc === 'object') {
+          const audioCodec = text((webrtc as Record<string, unknown>).audio_codec, 32);
+          if (audioCodec) patch.audioCodec = audioCodec;
+        }
+        updateTelemetry(patch);
+      } catch {
+        // The client can reload while switching transports; the next poll retries.
+      }
     };
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== streamOrigin || event.source !== iframeRef.current?.contentWindow) return;
-      const message = event.data as { type?: unknown; data?: Record<string, unknown> } | null;
-      if (!message || message.type !== 'stats' || !message.data || typeof message.data !== 'object') return;
-      const data = message.data;
-      const fps = Number(data.clientFps);
-      setTelemetry({
-        fps: Number.isFinite(fps) && fps >= 0 ? Math.round(fps) : null,
-        encoder: typeof data.encoderName === 'string' ? data.encoderName.slice(0, 40) : null,
-        video: typeof data.isVideoPipelineActive === 'boolean' ? data.isVideoPipelineActive : null,
-        audio: typeof data.isAudioPipelineActive === 'boolean' ? data.isAudioPipelineActive : null,
-        fullColor: typeof data.video_fullcolor === 'boolean' ? data.video_fullcolor : null,
-      });
+      if (!active || event.origin !== streamOrigin || event.source !== streamWindow) return;
+      const message = event.data as {
+        type?: unknown;
+        data?: unknown;
+        video?: unknown;
+        audio?: unknown;
+        role?: unknown;
+        mode?: unknown;
+        offer?: unknown;
+        pcm?: unknown;
+      } | null;
+      if (!message || typeof message !== 'object') return;
+      if (message.type === 'stats' && message.data && typeof message.data === 'object') {
+        const data = message.data as Record<string, unknown>;
+        const fps = metric(data.clientFps);
+        updateTelemetry({
+          fps: fps === null ? null : Math.round(fps),
+          encoder: text(data.encoderName),
+          video: typeof data.isVideoPipelineActive === 'boolean' ? data.isVideoPipelineActive : null,
+          audio: typeof data.isAudioPipelineActive === 'boolean' ? data.isAudioPipelineActive : null,
+          fullColor: typeof data.video_fullcolor === 'boolean' ? data.video_fullcolor : null,
+        });
+      } else if (message.type === 'pipelineStatusUpdate') {
+        const patch: Partial<StreamTelemetry> = {};
+        if (typeof message.video === 'boolean') patch.video = message.video;
+        if (typeof message.audio === 'boolean') patch.audio = message.audio;
+        if (Object.keys(patch).length > 0) updateTelemetry(patch);
+      } else if (message.type === 'clientRoleUpdate') {
+        const role = text(message.role, 16);
+        if (role) updateTelemetry({ role });
+      } else if (message.type === 'streamTransport') {
+        const transport = message.mode === 'websockets' || message.mode === 'webtransport' || message.mode === 'webrtc'
+          ? message.mode
+          : null;
+        if (transport) updateTelemetry({ transport });
+      } else if (message.type === 'transportAdvice') {
+        if (message.offer === 'websockets') {
+          setStreamNotice('Selkies reported a WebRTC connection failure and recommends its WebSocket fallback. Use the stream’s connection panel to inspect or switch transport.');
+        } else if (message.offer === null) {
+          setStreamNotice('');
+        }
+      } else if (message.type === 'audioCodingUpdate' && typeof message.pcm === 'boolean') {
+        updateTelemetry({ audioCodec: message.pcm ? 'PCM fallback' : 'Opus' });
+      }
     };
     window.addEventListener('message', onMessage);
-    // Cross-origin Selkies clients deliberately reject dashboard requests. Poll
-    // only when a reverse proxy gives the site and stream the same origin;
-    // otherwise the built-in connection panel can still supply stats messages.
-    const timer = window.location.origin === streamOrigin
-      ? window.setInterval(requestStats, 2000)
-      : null;
-    if (window.location.origin === streamOrigin) requestStats();
+    // `stats` answers arrive on the parent. Other Selkies diagnostics are
+    // posted on the client's own window, which is observable only same-origin.
+    if (sameOrigin && streamLoaded) streamWindow.addEventListener('message', onMessage);
+    const timer = sameOrigin ? window.setInterval(() => void requestStats(), 2000) : null;
+    if (sameOrigin) void requestStats();
     return () => {
+      active = false;
       window.removeEventListener('message', onMessage);
+      if (sameOrigin && streamLoaded) streamWindow.removeEventListener('message', onMessage);
       if (timer !== null) window.clearInterval(timer);
     };
-  }, [live, session?.id, session?.stream_url]);
+  }, [live, session?.id, session?.stream_url, streamLoaded, streamLoadGeneration]);
 
   const toggleFullscreen = useCallback(async () => {
     try {
@@ -295,7 +398,10 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
                   title={`Rewynd Cloud stream — ${eraName}`}
                   allow="fullscreen; autoplay; gamepad; clipboard-write; encrypted-media"
                   allowFullScreen
-                  onLoad={() => setStreamLoaded(true)}
+                  onLoad={() => {
+                    setStreamLoaded(true);
+                    setStreamLoadGeneration((generation) => generation + 1);
+                  }}
                   onError={() => {
                     setPhase('failed');
                     setMessage('The Selkies stream client could not load. Check HTTPS and TCP 443, then retry.');
@@ -372,6 +478,17 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
                         ? 'Selkies client loaded. Use its connection panel for transport and performance details; no browser telemetry sample has been received.'
                         : 'Loading the Selkies client… The host has already verified the real game client.'}
                   </p>
+                  {telemetry && (
+                    <p>
+                      {[
+                        telemetry.transport ? `Transport ${telemetry.transport}` : null,
+                        telemetry.status ? `Connection ${telemetry.status}` : null,
+                        telemetry.roundTripMs !== null ? `RTT ${telemetry.roundTripMs} ms` : null,
+                        telemetry.role ? `Role ${telemetry.role}` : null,
+                        telemetry.audioCodec ? `Audio ${telemetry.audioCodec}` : null,
+                      ].filter(Boolean).join(' · ') || 'Transport and role have not been reported.'}
+                    </p>
+                  )}
                   {streamNotice && <p>{streamNotice}</p>}
                 </details>
               </>

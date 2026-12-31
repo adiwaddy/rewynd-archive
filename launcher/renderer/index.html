@@ -102,6 +102,10 @@
                 <h1 id="home-hero-title">Nexus Rising</h1>
                 <p id="home-hero-sub">The island is never the same twice. Drop in, loot up and outlast the storm.</p>
                 <div class="hero-actions">
+                  <label class="hero-season-picker" for="hero-season">
+                    <span>Season</span>
+                    <select id="hero-season" aria-label="Season to play"></select>
+                  </label>
                   <button type="button" class="btn btn-lime btn-lg" id="hero-play">
                     <svg viewBox="0 0 24 24" class="fill"><path d="M7 4.5v15l12-7.5z" /></svg>
                     <span id="hero-play-label">Drop into Nexus Rising</span>
@@ -119,6 +123,12 @@
             </div>
 
             <div class="mode-rail" aria-label="Featured modes">
+              <button type="button" class="mode-tile battleworld-tile" data-battleworld="1">
+                <img src="./assets/modes/galactus.jpg" alt="" loading="lazy" />
+                <span class="mode-shade" aria-hidden="true"></span>
+                <span class="mode-copy"><em>Chapter 2 · Doomsday</em><strong>Battleworld</strong></span>
+                <span class="mode-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></span>
+              </button>
               <button type="button" class="mode-tile" data-quick="14">
                 <img src="./assets/modes/solo.jpg" alt="" loading="lazy" />
                 <span class="mode-shade" aria-hidden="true"></span>
@@ -161,7 +171,7 @@
                 </div>
                 <div class="engine-banner-meta">
                   <span><strong>macOS 14.6+</strong> Apple silicon</span>
-                  <span><strong>~256 MB</strong> engine download</span>
+                  <span><strong>337.5 MB</strong> verified engine package</span>
                   <span><strong>1.1.0</strong> current build</span>
                 </div>
               </div>
@@ -340,6 +350,8 @@
                 <div class="engine-status-grid">
                   <div><span>Status</span><strong id="engine-status-label">Checking…</strong></div>
                   <div><span>Installed version</span><strong id="engine-version-label">—</strong></div>
+                  <div><span>Signed files</span><strong id="engine-integrity-label">Checking manifest…</strong></div>
+                  <div><span>Package → Engine files</span><strong id="engine-package-label">—</strong></div>
                   <div><span>Mac location</span><strong id="engine-location-label">~/Applications</strong></div>
                   <div><span>Free disk</span><strong id="engine-disk-label">—</strong></div>
                 </div>
@@ -348,8 +360,14 @@
                     <svg viewBox="0 0 24 24"><path d="M12 3v12" /><path d="m7 11 5 5 5-5" /><path d="M4 20h16" /></svg>
                     <span id="engine-install-label">Install Rewynd Engine</span>
                   </button>
+                  <button type="button" class="btn btn-ghost btn-lg" id="engine-verify" disabled>Verify files</button>
                   <button type="button" class="btn btn-ghost btn-lg" id="engine-launch" disabled>Open Rewynd Engine</button>
                   <button type="button" class="btn btn-ghost btn-lg" id="engine-reveal">Show in Finder</button>
+                  <button type="button" class="btn btn-ghost btn-lg" id="engine-cancel" hidden>Stop task</button>
+                </div>
+                <div class="library-progress engine-progress" id="engine-progress" hidden>
+                  <div><i id="engine-progress-fill"></i></div>
+                  <span id="engine-progress-label">Preparing verification…</span>
                 </div>
                 <div class="engine-log-wrap">
                   <div class="engine-log-head">
@@ -365,7 +383,7 @@
                   <h2>Four steps to <em>full engine.</em></h2>
                   <ol class="engine-step-list">
                     <li><span>01</span><div><strong>Wine + DXMT</strong><em>About 260 MB downloaded once into your Application Support folder.</em></div></li>
-                    <li><span>02</span><div><strong>Rewynd Engine 1.1.0</strong><em>Verified with SHA-256 and unpacked into its own Windows prefix.</em></div></li>
+                    <li><span>02</span><div><strong>Rewynd Engine 1.1.0</strong><em>337,510,400-byte signed package. Existing builds, settings and career data stay in place.</em></div></li>
                     <li><span>03</span><div><strong>Open the engine</strong><em>Rewynd Engine appears in your Applications folder — no admin password.</em></div></li>
                     <li><span>04</span><div><strong>Play</strong><em>Sign in when asked, grab a season build in the library and press play.</em></div></li>
                   </ol>
@@ -409,6 +427,40 @@
               </div>
               <p>Your launcher manages the actual game client, local services and season data. Desktop installers are also available for your other machines.</p>
             </div>
+            <article class="panel season-library" id="season-library">
+              <div class="season-library-head">
+                <div>
+                  <span class="eyebrow lime">Season library</span>
+                  <h2>Chapter 2 · Season 4</h2>
+                  <p>Verified 14.60 game files, with resumable downloads and storage shared across future seasons.</p>
+                </div>
+                <span class="pill" id="library-state">Not installed</span>
+              </div>
+              <div class="season-library-facts">
+                <div><span>Download</span><strong>61.9 GB maximum</strong></div>
+                <div><span>Installed</span><strong>69.9 GB before cache sharing</strong></div>
+                <div><span>Materialization</span><strong>APFS copy-on-write</strong></div>
+              </div>
+              <div class="library-progress" id="library-progress" hidden>
+                <div><i id="library-progress-fill"></i></div>
+                <span id="library-progress-label">Preparing…</span>
+              </div>
+              <div class="season-library-actions">
+                <button type="button" class="btn btn-lime" id="library-install">Download & install</button>
+                <button type="button" class="btn btn-ghost" id="library-plan">Check storage</button>
+                <button type="button" class="btn btn-ghost" id="library-cancel" hidden>Pause download</button>
+                <button type="button" class="btn btn-ghost" id="library-reveal" hidden>Show in Finder</button>
+              </div>
+              <p class="library-message" id="library-message">Check the live plan first. Nothing large downloads until you choose Download & install.</p>
+              <div class="library-cache">
+                <div>
+                  <strong>Reusable season data</strong>
+                  <span id="library-cache-stats">Shared cache is empty.</span>
+                </div>
+                <button type="button" class="text-btn" id="library-cache-cleanup">Clean temporary files</button>
+                <button type="button" class="text-btn danger" id="library-cache-clear">Clear reusable data…</button>
+              </div>
+            </article>
             <div class="download-layout">
               <article class="panel vault-panel">
                 <div class="vault-panel-top">
@@ -455,7 +507,7 @@
                   </button>
                   <button type="button" class="dl-row" data-download="engineZip">
                     <span class="dl-os">ENG</span>
-                    <span><strong>Rewynd Engine package</strong><em>Rewynd-Engine-1.1.0.zip · 256 MB</em></span>
+                    <span><strong>Rewynd Engine package</strong><em>Rewynd-Engine-1.1.0.zip · 337.5 MB</em></span>
                     <span class="dl-go">Download</span>
                   </button>
                 </div>

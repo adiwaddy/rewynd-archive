@@ -21,7 +21,7 @@ LIBS_URL="https://github.com/Sikarugir-App/Template/releases/download/v1.0/Templ
 LIBS_SHA="39f8d3ee1bfbb6f106cddef7a6106159b49d4ac5427e7f138f1284e7091a81f5"
 LIBS_NAME="Template-1.0.31.app"
 PACKAGE_URL="${REWYND_ENGINE_URL:-https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Engine-1.1.0.zip}"
-PACKAGE_SHA="${REWYND_ENGINE_SHA:-759dc299c7735d4f9d5175c85ea3c8e839f0637252a15cdf775b527c130bbbbb}"
+PACKAGE_SHA="${REWYND_ENGINE_SHA:-53eb492eb9788a2e8c06b321c73b4fadb55b2b115bb6daa5283a4ff2f718b0e9}"
 SITE="https://adiwaddy.github.io/rewynd-archive/"
 
 APP="$HOME/Applications/Rewynd Engine.app"
@@ -29,11 +29,19 @@ HOME_DIR="$HOME/Library/Application Support/Rewynd/Engine"
 PREFIX="$HOME_DIR/prefix"
 RUNTIME="$HOME_DIR/runtime"
 GAME_DIR="$PREFIX/drive_c/Rewynd"
+PACKAGE_CACHE="${REWYND_ENGINE_CACHE:-$HOME_DIR/downloads/Rewynd-Engine-1.1.0.zip}"
 WORK=""
+
+case "${1:-}" in
+    ""|--repair|--remove) ;;
+    *) printf 'Usage: bash install-mac.sh [--repair|--remove]\n' >&2; exit 1 ;;
+esac
 
 say()  { printf '\033[1m%s\033[0m\n' "$*"; }
 fail() { printf '\n\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
 trap '[ -n "$WORK" ] && rm -rf "$WORK"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 ask() {
     local answer=""
@@ -45,16 +53,61 @@ ask() {
     [[ "$answer" =~ ^[Yy] ]]
 }
 
-running() { pgrep -f "$RUNTIME/wine/bin/" >/dev/null 2>&1; }
+running() { pgrep -if 'RewyndEngine\.exe' >/dev/null 2>&1; }
 
 fetch() { # url, file, expected SHA-256 (or "-" to skip check)
     local quiet="--no-progress-meter"
     [ -t 1 ] && [ "${REWYND_PROGRESS:-1}" = "1" ] && quiet="--progress-bar"
-    curl -fL --retry 3 --connect-timeout 20 $quiet -o "$2" "$1" || fail "The download didn't finish: $1"
+    curl -fL --retry 3 --connect-timeout 20 --continue-at - $quiet -o "$2" "$1" || fail "The download didn't finish: $1"
     if [ "$3" != "-" ]; then
         local sum; sum="$(shasum -a 256 "$2" | cut -d' ' -f1)"
         [ "$sum" = "$3" ] || fail "This file is not the one Rewynd expects, so nothing was installed: $(basename "$1")"
     fi
+}
+
+fetch_package() {
+    mkdir -p "$(dirname "$PACKAGE_CACHE")"
+    local sum=""
+    [ -f "$PACKAGE_CACHE" ] && sum="$(shasum -a 256 "$PACKAGE_CACHE" | cut -d' ' -f1)"
+    if [ "$sum" = "$PACKAGE_SHA" ]; then
+        say "2/3  Reusing the verified Rewynd Engine package"
+        cp -f "$PACKAGE_CACHE" "$WORK/Rewynd-Engine.zip"
+        return
+    fi
+    if [ -n "${REWYND_ENGINE_PACKAGE:-}" ]; then
+        cp "$REWYND_ENGINE_PACKAGE" "$PACKAGE_CACHE.partial"
+    else
+        if [ ! -f "$PACKAGE_CACHE.partial" ] || [ "$(shasum -a 256 "$PACKAGE_CACHE.partial" 2>/dev/null | cut -d' ' -f1)" != "$PACKAGE_SHA" ]; then
+            [ -f "$PACKAGE_CACHE.partial" ] && say "2/3  Resuming the Rewynd Engine download"
+            fetch "$PACKAGE_URL" "$PACKAGE_CACHE.partial" "$PACKAGE_SHA"
+        fi
+    fi
+    sum="$(shasum -a 256 "$PACKAGE_CACHE.partial" | cut -d' ' -f1)"
+    [ "$sum" = "$PACKAGE_SHA" ] || fail "The Engine package checksum does not match. The partial download is kept; run again to resume or replace it."
+    mv -f "$PACKAGE_CACHE.partial" "$PACKAGE_CACHE"
+    cp -f "$PACKAGE_CACHE" "$WORK/Rewynd-Engine.zip"
+}
+
+verify_manifest() { # extracted package directory
+    local root="$1"
+    openssl base64 -d -A -in "$root/integrity.json.sig" -out "$WORK/integrity.raw" || fail "The signed Engine file list cannot be read."
+    local hex; hex="$(xxd -p -c 256 "$WORK/integrity.raw")"
+    [ "${#hex}" -eq 128 ] || fail "The signed Engine file list has an invalid signature."
+    local r="${hex:0:64}" s="${hex:64:64}"
+    r="$(printf '%s' "$r" | sed 's/^00*//')"; s="$(printf '%s' "$s" | sed 's/^00*//')"
+    [ -n "$r" ] && [ -n "$s" ] || fail "The signed Engine file list has an invalid signature."
+    [ $((${#r} % 2)) -eq 0 ] || r="0$r"
+    [ $((${#s} % 2)) -eq 0 ] || s="0$s"
+    case "${r:0:1}" in [89abcdef]) r="00$r" ;; esac
+    case "${s:0:1}" in [89abcdef]) s="00$s" ;; esac
+    local sequence_length=$(( (${#r} + ${#s}) / 2 + 4 ))
+    printf '30%02x02%02x%s02%02x%s' "$sequence_length" $((${#r} / 2)) "$r" $((${#s} / 2)) "$s" | xxd -r -p >"$WORK/integrity.der"
+    cat >"$WORK/release-key.pem" <<'KEY'
+-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE/4RUaf18XmFmst4JSPPv7syT7KuBnzWCSSuTbOTzRD+zZiH/QH4qo1c30oCCm4Vj+g661Fizaa80hwfxSiQm9g==
+-----END PUBLIC KEY-----
+KEY
+    openssl dgst -sha256 -verify "$WORK/release-key.pem" -signature "$WORK/integrity.der" "$root/integrity.json" >/dev/null 2>&1 || fail "The Engine file list signature is invalid. No files were replaced."
 }
 
 if [ "${1:-}" = "--remove" ]; then
@@ -106,12 +159,12 @@ else
 fi
 
 # --- Rewynd Engine package ---
-say "2/3  Downloading Rewynd Engine"
-if [ -n "${REWYND_ENGINE_PACKAGE:-}" ]; then
-    cp "$REWYND_ENGINE_PACKAGE" "$WORK/Rewynd-Engine.zip"
-else
-    fetch "$PACKAGE_URL" "$WORK/Rewynd-Engine.zip" "$PACKAGE_SHA"
+CURRENT_VERSION="$(cat "$HOME_DIR/version" 2>/dev/null || true)"
+if [ -n "$CURRENT_VERSION" ] && awk -v a="$CURRENT_VERSION" -v b="1.1.0" 'BEGIN { split(a, x, /[.-]/); split(b, y, /[.-]/); for (i = 1; i <= 3; i++) { if ((x[i] + 0) > (y[i] + 0)) exit 0; if ((x[i] + 0) < (y[i] + 0)) exit 1 } exit 1 }'; then
+    fail "This Mac already has Rewynd Engine $CURRENT_VERSION. The 1.1.0 package will not replace a newer install."
 fi
+say "2/3  Preparing the 337,427,857-byte Rewynd Engine package"
+fetch_package
 
 # --- The app ---
 say "3/3  Setting it up (a minute or two the first time)"
@@ -139,6 +192,30 @@ if [ ! -f "$PREFIX/rewynd-ready" ]; then
     "$HOME_DIR/run.sh" reg add 'HKCU\Software\Wine\WineDbg' /v ShowCrashDialog /t REG_DWORD /d 0 /f >>"$HOME_DIR/setup.log" 2>&1
     touch "$PREFIX/rewynd-ready"
 fi
+
+# Keep Windows pixels and font metrics consistent on Retina Macs. The launcher
+# is PerMonitorV2-aware, so 192 DPI makes one WPF unit two actual pixels while
+# RetinaMode supplies the high-resolution backing surface (no bitmap upscale).
+RETINA="${REWYND_RETINA:-auto}"
+if [ "$RETINA" = "auto" ]; then
+    if system_profiler SPDisplaysDataType 2>/dev/null | grep -qi 'Retina'; then
+        RETINA=1
+    else
+        RETINA=0
+    fi
+fi
+if [ "$RETINA" = "1" ]; then
+    RETINA_MODE=y
+    SCREEN_DPI=192
+else
+    RETINA_MODE=n
+    SCREEN_DPI=96
+fi
+"$HOME_DIR/run.sh" reg add 'HKCU\Software\Wine\Mac Driver' /v RetinaMode /t REG_SZ /d "$RETINA_MODE" /f >>"$HOME_DIR/setup.log" 2>&1
+"$HOME_DIR/run.sh" reg add 'HKCU\Control Panel\Desktop' /v LogPixels /t REG_DWORD /d "$SCREEN_DPI" /f >>"$HOME_DIR/setup.log" 2>&1
+"$HOME_DIR/run.sh" reg add 'HKCU\Software\Wine\Fonts' /v LogPixels /t REG_DWORD /d "$SCREEN_DPI" /f >>"$HOME_DIR/setup.log" 2>&1
+"$HOME_DIR/run.sh" reg add 'HKCU\Control Panel\Desktop' /v FontSmoothing /t REG_SZ /d 2 /f >>"$HOME_DIR/setup.log" 2>&1
+"$HOME_DIR/run.sh" reg add 'HKCU\Control Panel\Desktop' /v FontSmoothingType /t REG_DWORD /d 2 /f >>"$HOME_DIR/setup.log" 2>&1
 
 ln -sfn /System/Library "$PREFIX/dosdevices/y:"
 ln -sfn /Library/Fonts "$PREFIX/dosdevices/x:"
@@ -186,10 +263,16 @@ fi
 mkdir -p "$WORK/package"
 unzip -q -o "$WORK/Rewynd-Engine.zip" -d "$WORK/package" 2>/dev/null || [ $? -eq 1 ] || fail "The Rewynd Engine package didn't unpack."
 chmod -R u+rwX "$WORK/package"
-[ -f "$WORK/package/RewyndEngine.exe" ] && [ -d "$WORK/package/backend" ] || fail "The Rewynd Engine package is incomplete."
+[ -f "$WORK/package/RewyndEngine.exe" ] && [ -f "$WORK/package/ReTilted-Public.exe" ] && [ -f "$WORK/package/integrity.json" ] && [ -f "$WORK/package/integrity.json.sig" ] && [ -d "$WORK/package/backend" ] || fail "The Rewynd Engine package is incomplete."
+verify_manifest "$WORK/package"
 mkdir -p "$GAME_DIR"
-rm -rf "$GAME_DIR"/*
+# Overlay only package files. Builds, profiles, settings, career data and other
+# user-created files in this folder are deliberately kept during repair.
 ditto "$WORK/package" "$GAME_DIR"
+cmp -s "$WORK/package/ReTilted-Public.exe" "$GAME_DIR/ReTilted-Public.exe" || fail "The launcher executable did not copy intact. Your existing files were kept."
+cmp -s "$WORK/package/RewyndEngine.exe" "$GAME_DIR/RewyndEngine.exe" || fail "The Engine executable did not copy intact. Your existing files were kept."
+cmp -s "$WORK/package/integrity.json" "$GAME_DIR/integrity.json" || fail "The installed file list did not copy intact."
+cmp -s "$WORK/package/integrity.json.sig" "$GAME_DIR/integrity.json.sig" || fail "The installed file-list signature did not copy intact."
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
@@ -202,7 +285,7 @@ if [ ! -x "$HERE/run.sh" ]; then
 fi
 cd "$HERE/prefix/drive_c/Rewynd" || exit 1
 export WINEDEBUG="${WINEDEBUG:--all,err+all}"
-"$HERE/run.sh" 'C:\Rewynd\RewyndEngine.exe' >"$HERE/engine.log" 2>&1
+"$HERE/run.sh" 'C:\Rewynd\RewyndEngine.exe' "$@" >"$HERE/engine.log" 2>&1
 CODE=$?
 printf '%s exit %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$CODE" >>"$HERE/engine-exit.log"
 if [ "$CODE" -eq 134 ] || [ "$CODE" -eq 139 ]; then

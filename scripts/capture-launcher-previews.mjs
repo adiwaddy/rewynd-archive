@@ -62,7 +62,7 @@ window.rewynd = {
   getProfile: async () => ({callsign:'Drifter-01',drops:128,wins:7,kills:342,points:1820}),
   isGameOpen: async () => false,
   play: async () => ({ok:true,focused:true}),
-  engineStatus: async () => ({platform:'darwin',arch:'arm64',supported:true,installed:true,installing:false,running:false,version:'1.1.0',expectedVersion:'1.1.0',appPath:'',appExists:true,dataDir:'',freeGb:120,scriptAvailable:true}),
+  engineStatus: async () => ({platform:'darwin',arch:'arm64',supported:true,installed:true,ready:true,installing:false,verifying:false,running:false,version:'1.1.0',versionStatus:'current',expectedVersion:'1.1.0',appPath:'',appExists:true,dataDir:'',freeGb:120,freeBytes:128849018880,downloadBytes:337427857,installedBytes:2064664988,scriptAvailable:true,integrity:{state:'signed',signed:true,fileCount:4487,message:'Signed file list verified. 4,487 files can be checked on demand.'},verification:{ok:true,state:'verified',checkedFiles:4487,totalFiles:4487}}),
   getGraphicsPresets: async () => ({preset:'smooth',presets:[{id:'smooth',label:'Smooth Mac',detail:'Balanced for Apple silicon',recommended:true},{id:'quality',label:'Performance',detail:'Higher visual detail'}]}),
   setGraphicsPreset: async (preset) => ({preset}),
   getLibraryStatus: async () => ({installed:true,job:{active:false},cache:{chunkObjects:412,fileObjects:182,logicalBytes:18000000000,allocatedBytes:17200000000}}),
@@ -71,10 +71,10 @@ window.rewynd = {
   onLibraryStatus: () => () => {}, onLibraryProgress: () => () => {}, onLibraryDone: () => () => {},
   getCosmetics: async () => fetch('./cosmetics.json').then((r) => r.json()),
   refreshCosmetics: async () => ({...await fetch('./cosmetics.json').then((r) => r.json()), source:'bundled'}),
-  installEngine: async () => ({ok:true}), launchEngine: async () => ({ok:true}), revealEngine: async () => ({ok:true}),
+  installEngine: async () => ({ok:true}), verifyEngine: async () => ({ok:true,state:'verified'}), cancelEngineWork: async () => ({ok:true}), launchEngine: async () => ({ok:true}), revealEngine: async () => ({ok:true}),
   openExternal: async () => true, minimize: async()=>{}, toggleMaximize: async()=>{}, close: async()=>{},
   onStateChanged: () => () => {}, onProfile: () => () => {}, onCosmeticsUpdated: () => () => {}, onGameClosed: () => () => {},
-  onEngineStatus: () => () => {}, onEngineLog: () => () => {}, onEngineDone: () => () => {},
+  onEngineStatus: () => () => {}, onEngineLog: () => () => {}, onEngineProgress: () => () => {}, onEngineDone: () => () => {},
 };
 `;
 

@@ -20,8 +20,8 @@ const {
 } = require('./engine/retrac-engine.cjs');
 
 const ENGINE_VERSION = '1.1.0';
-const ENGINE_DOWNLOAD_BYTES = 337510400;
-const ENGINE_INSTALLED_BYTES = 2064768420;
+const ENGINE_DOWNLOAD_BYTES = 337427857;
+const ENGINE_INSTALLED_BYTES = 2064664988;
 const PREVIEW = process.argv.includes('--preview');
 const SMOKE = process.argv.includes('--smoke');
 const DEFAULT_STATE = {

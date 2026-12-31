@@ -2,14 +2,14 @@
   "name": "rewynd-launcher",
   "version": "1.1.0",
   "private": true,
-  "description": "Rewynd desktop launcher \u2014 real Engine setup, seasons, locker and local play for macOS and Windows",
+  "description": "Rewynd desktop launcher — real Engine setup, seasons, locker and local play for macOS and Windows",
   "author": "Rewynd",
   "main": "main.cjs",
   "scripts": {
     "sync:cosmetics": "node scripts/sync-cosmetics.cjs",
     "start": "node scripts/sync-cosmetics.cjs && electron .",
     "preview": "node scripts/sync-cosmetics.cjs && electron . --preview",
-    "test": "node --test engine/graphics.test.cjs engine/launch-process.test.cjs engine/test-retrac-engine.cjs",
+    "test": "node --test engine/graphics.test.cjs engine/launch-process.test.cjs engine/seasons.test.cjs engine/package-integrity.test.cjs engine/install-mac.test.cjs engine/archive-download.test.cjs engine/wpf-ui.test.cjs engine/test-retrac-engine.cjs",
     "dist": "npm run dist:mac && npm run dist:win",
     "predist:mac": "node scripts/sync-cosmetics.cjs && node --check main.cjs",
     "dist:mac": "electron-builder --mac dmg --arm64 --x64",
@@ -23,11 +23,19 @@
   "build": {
     "appId": "com.rewynd.launcher",
     "productName": "Rewynd",
-    "copyright": "Copyright \u00a9 2026 Rewynd",
+    "copyright": "Copyright © 2026 Rewynd",
     "asar": true,
     "compression": "maximum",
     "npmRebuild": false,
     "buildDependenciesFromSource": false,
+    "protocols": [
+      {
+        "name": "Rewynd Local Play",
+        "schemes": [
+          "rewynd"
+        ]
+      }
+    ],
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -38,6 +46,23 @@
       "renderer/**/*",
       "engine/**/*",
       "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../local-bridge",
+        "to": "local-bridge",
+        "filter": [
+          "**/*",
+          "!test.cjs"
+        ]
+      },
+      {
+        "from": "node_modules/7zip-bin",
+        "to": "7zip-bin",
+        "filter": [
+          "**/*"
+        ]
+      }
     ],
     "mac": {
       "category": "public.app-category.games",
@@ -57,7 +82,7 @@
         }
       ],
       "extendInfo": {
-        "NSHumanReadableCopyright": "Copyright \u00a9 2026 Rewynd",
+        "NSHumanReadableCopyright": "Copyright © 2026 Rewynd",
         "LSApplicationCategoryType": "public.app-category.games"
       }
     },
@@ -109,5 +134,8 @@
     "asarUnpack": [
       "engine/**"
     ]
+  },
+  "dependencies": {
+    "7zip-bin": "^5.2.0"
   }
 }

@@ -566,7 +566,9 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 .hero-stat span { font-family: var(--mono); font-size: 0.52rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Featured mode rail */
-.mode-rail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.mode-rail { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.battleworld-tile { border-color: rgba(163, 255, 125, 0.42); }
+.battleworld-tile .mode-copy em { color: #b8ff9c; }
 .mode-tile {
   position: relative;
   display: block;
@@ -881,3 +883,41 @@ input[type='text'], select { border-radius: 9px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* One-step Season → Play control */
+.hero-season-picker { display: flex; flex-direction: column; justify-content: center; min-width: 230px; padding: 8px 11px; border: 1px solid rgba(255,255,255,.13); border-radius: 11px; background: rgba(11,16,24,.82); }
+.hero-season-picker > span { color: var(--muted); font-size: .62rem; }
+.hero-season-picker select { width: 100%; min-width: 0; margin-top: 2px; padding: 0; border: 0; background: transparent; color: #fff; font-size: .78rem; box-shadow: none; }
+
+/* Season library and shared storage */
+.season-library { padding: 22px; margin-bottom: 16px; background: linear-gradient(135deg, rgba(10,132,255,.07), transparent 55%), var(--panel); }
+.season-library-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.season-library-head h2 { margin-top: 5px; font-size: 1.45rem; font-weight: 750; letter-spacing: -.03em; }
+.season-library-head p { margin-top: 7px; max-width: 64ch; color: var(--muted); font-size: .8rem; line-height: 1.55; }
+.season-library-facts { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-top: 16px; }
+.season-library-facts div { padding: 11px 12px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255,255,255,.028); }
+.season-library-facts span { display: block; color: var(--muted); font-size: .68rem; }
+.season-library-facts strong { display: block; margin-top: 4px; font-size: .78rem; }
+.season-library-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.season-library-actions [hidden], .library-progress[hidden] { display: none; }
+.library-progress { margin-top: 15px; }
+.library-progress > div { height: 7px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.07); }
+.library-progress i { display: block; width: 0; height: 100%; border-radius: inherit; background: #0a84ff; transition: width .2s ease; }
+.library-progress > span { display: block; margin-top: 6px; color: var(--muted); font-size: .7rem; }
+.library-message { margin-top: 12px; color: var(--muted); font-size: .72rem; line-height: 1.5; }
+.library-cache { display: flex; align-items: center; gap: 12px 18px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.library-cache > div { flex: 1; min-width: 180px; }
+.library-cache strong { display: block; font-size: .76rem; }
+.library-cache span { display: block; margin-top: 3px; color: var(--muted); font-size: .7rem; }
+.library-cache .text-btn { font-size: .7rem; white-space: nowrap; }
+.library-cache .danger { color: #ff9caa; }
+@media (max-width: 900px) {
+  .season-library-facts { grid-template-columns: 1fr; }
+  .library-cache { align-items: flex-start; flex-direction: column; }
+  .library-cache .text-btn { white-space: normal; }
+}
+
+/* Engine verification and non-destructive repair */
+.engine-actions [hidden], .engine-progress[hidden] { display: none; }
+.engine-progress { margin-top: 12px; }
+.engine-progress > span { line-height: 1.5; }

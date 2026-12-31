@@ -59,18 +59,16 @@ def wpf_build_record(settings: Dict[str, Any], build_root: str) -> Dict[str, Any
         return os.path.normcase(os.path.abspath(os.path.normpath(value)))
 
     target = path_key(build_root)
-    records = settings.get("Builds")
+    records = settings.get("Library")
     matches = [
-        record for record in records if isinstance(record, dict) and path_key(record.get("Path")) == target
+        record for record in records if isinstance(record, dict) and path_key(record.get("Root")) == target
     ] if isinstance(records, list) else []
     if len(matches) != 1:
-        raise GameError("The mapped build must have exactly one matching WPF Builds record with a changelist")
+        raise GameError("The mapped build must have exactly one matching WPF Library record with a changelist")
     record = matches[0]
     changelist = record.get("Changelist")
     if isinstance(changelist, bool) or not isinstance(changelist, int) or changelist <= 0:
-        raise GameError("The mapped WPF build record needs a positive integer Changelist")
-    if not isinstance(record.get("Name"), str) or not record["Name"].strip():
-        raise GameError("The mapped WPF build record needs a valid Name")
+        raise GameError("The mapped WPF Library record needs a positive integer Changelist")
     return record
 
 
@@ -158,7 +156,6 @@ class GameDriver:
         if not isinstance(profile_key, str):
             profile_key = str(settings.get("ActiveUserId", ""))
         settings["BuildPath"] = str(root)
-        settings["SelectedBuild"] = build_record["Name"]
         settings["PlayerName"] = player_name
         settings["AccountName"] = player_name
         settings["HostServer"] = True

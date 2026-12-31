@@ -74,8 +74,7 @@ class GameDriverTests(unittest.TestCase):
         settings_path = self.root / "settings.json"
         original = {
             "ActiveUserId": "account",
-            "SelectedBuild": "Old Season",
-            "Builds": [{"Name": "Chapter 2 Season 2", "Path": str(build), "Changelist": 12353830}],
+            "Library": [{"Root": str(build), "Version": "12.40", "Changelist": 12353830}],
             "SelectedSlots": {"account": "account:one"},
             "PlayerNames": {"account:one": "Old Name"},
             "PlayerName": "Old Name",
@@ -90,7 +89,7 @@ class GameDriverTests(unittest.TestCase):
         self.assertEqual(changelist, 12353830)
         changed = json.loads(settings_path.read_text(encoding="utf-8"))
         self.assertEqual(changed["BuildPath"], str(build))
-        self.assertEqual(changed["SelectedBuild"], "Chapter 2 Season 2")
+        self.assertEqual(changed["Library"], original["Library"])
         self.assertEqual(changed["PlayerName"], "Cloud Player")
         self.assertEqual(changed["AccountName"], "Cloud Player")
         self.assertEqual(changed["PlayerNames"]["account:one"], "Cloud Player")
@@ -117,7 +116,7 @@ class GameDriverTests(unittest.TestCase):
         client.parent.mkdir(parents=True)
         client.write_bytes(b"fixture")
         settings_path = self.root / "settings.json"
-        original = {"SelectedBuild": "Other", "Builds": [{"Name": "Other", "Path": "other-root", "Changelist": 3724489}]}
+        original = {"Library": [{"Root": "other-root", "Version": "1.8", "Changelist": 3724489}]}
         settings_path.write_text(json.dumps(original), encoding="utf-8")
         before = settings_path.read_bytes()
         with self.assertRaises(GameError):

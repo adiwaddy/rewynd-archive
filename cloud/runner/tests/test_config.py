@@ -59,7 +59,7 @@ class ConfigTests(unittest.TestCase):
             client.parent.mkdir(parents=True)
             client.write_bytes(b"fixture")
             settings = root / "settings.json"
-            settings.write_text(json.dumps({"Builds": []}), encoding="utf-8")
+            settings.write_text(json.dumps({"Library": []}), encoding="utf-8")
             config = config_for(
                 root,
                 REWYND_ENGINE_PATH=str(engine),
@@ -69,10 +69,10 @@ class ConfigTests(unittest.TestCase):
                 SELKIES_MANAGED="false",
             )
             problems = validate_host(config)
-            self.assertTrue(any("matching WPF Builds record" in problem for problem in problems))
-            settings.write_text(json.dumps({"Builds": [{"Name": "Season 12", "Path": str(build), "Changelist": 12353830}]}), encoding="utf-8")
+            self.assertTrue(any("matching WPF Library record" in problem for problem in problems))
+            settings.write_text(json.dumps({"Library": [{"Root": str(build), "Version": "12.40", "Changelist": 12353830}]}), encoding="utf-8")
             problems = validate_host(config)
-            self.assertFalse(any("matching WPF Builds record" in problem for problem in problems))
+            self.assertFalse(any("matching WPF Library record" in problem for problem in problems))
 
     def test_json_command_and_arguments(self):
         with tempfile.TemporaryDirectory() as directory:

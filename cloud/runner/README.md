@@ -11,7 +11,7 @@ The browser loads Selkies' actual client: WebRTC carries desktop H.264 and Opus 
 ## Session flow
 
 1. `cloud_allocate_session` atomically assigns a queued session. Migration `0002_cloud_session_security.sql` returns a random owner capability once; only its SHA-256 hash is stored.
-2. The runner changes `queued -> claimed -> starting`. In `wpf-ui` mode it saves/restores the Engine settings, resolves the requested era's explicitly configured path to exactly one WPF `Builds` record with a positive changelist, selects that record, starts the real Engine, sets the requested mode/name, and invokes the existing Play button through Windows UI Automation.
+2. The runner changes `queued -> claimed -> starting`. In `wpf-ui` mode it saves/restores the Engine settings, resolves the requested era's explicitly configured path to exactly one current WPF `Library` record with a positive changelist, selects its `BuildPath`, starts the real Engine, sets the requested mode/name, and invokes the existing Play button through Windows UI Automation.
 3. `Start-RewyndSession.ps1` queries `/rewynd/api/capabilities/:build` and requires the requested era plus Battle Royale, matchmaking and bots before Play. It configures one human + 50 bots in the local backend, finds the real client process, and waits for a responsive client window plus the named player's backend-online signal. It also requires `/admin/api/sessions` to show that player alone in exactly one real match with the requested `build` and `playlistName`, with no second online human. It writes a session-id/nonce/build/playlist-bound readiness document. `live` is impossible without that evidence.
 4. The runner provisions one controller token through Selkies `POST /api/tokens`, sets `game_ready_at`, `client_seen_at`, and `stream_url=https://host/#token=...`, then changes the row to `live`.
 5. The browser presents its owner capability on every poll, heartbeat, and cancellation. Heartbeats keep the browser-liveness timestamp fresh. Browser timeout, cancellation, process exit, TTL expiry, or failure revokes the token and stops the verified launcher/client process tree.
@@ -56,7 +56,7 @@ REWYND_ENGINE_SETTINGS_FILE=C:\Users\YOUR_USER\AppData\Local\RewyndFN\settings.j
 REWYND_ERA_BUILD_MAP_JSON={"1":"C:\\Rewynd\\builds\\1.8"}
 ```
 
-Each mapped build must contain `FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe` (or the Win32 equivalent) and exactly one matching WPF `Builds` record with a valid `Name`, `Path`, and positive integer `Changelist`. Add only eras that have actually been installed and tested on that host. Node metadata advertises that list so allocation does not choose a node missing the requested era.
+Each mapped build must contain `FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe` (or the Win32 equivalent) and exactly one matching current WPF `Library` record with the same `Root` and a positive integer `Changelist`. Add only eras that have actually been installed and tested on that host. Node metadata advertises that list so allocation does not choose a node missing the requested era.
 
 Then run:
 

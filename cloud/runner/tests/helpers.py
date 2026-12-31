@@ -23,6 +23,8 @@ def config_for(tmp: Path, **overrides: Any) -> Config:
         "REWYND_NODE_ID": NODE_ID,
         "SELKIES_MASTER_TOKEN": "a-master-token-that-is-long-enough",
         "REWYND_ENGINE_PATH": r"C:\Rewynd\RewyndEngine.exe",
+        "REWYND_GAME_DRIVER": "external",
+        "REWYND_ENGINE_READY_FILE": "{session_dir}/game-ready.json",
         "SELKIES_MANAGED": "false",
         "REWYND_POLL_SECONDS": "0.2",
     }

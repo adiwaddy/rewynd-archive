@@ -37,6 +37,7 @@ class SupabaseBroker:
                 "runner": "rewynd-selkies",
                 "capture": "real-desktop",
                 "transports": ["webrtc", "websockets-h264"],
+                **({"eras": sorted(self.config.era_build_map)} if self.config.game_driver == "wpf-ui" else {}),
             },
         }
         headers = dict(self.headers)
@@ -102,7 +103,7 @@ class SupabaseBroker:
     async def get_session(self, session_id: str) -> Optional[Dict[str, Any]]:
         response = await self.http.get(
             f"{self.base}/cloud_sessions",
-            params={"select": "id,node_id,status,expires_at,error", "id": f"eq.{session_id}", "limit": 1},
+            params={"select": "id,node_id,status,expires_at,error,client_seen_at", "id": f"eq.{session_id}", "limit": 1},
             headers=self.headers,
         )
         rows = response.json() or []
@@ -135,6 +136,8 @@ class SupabaseBroker:
                 "status": "live",
                 "stream_url": stream_url,
                 "started_at": iso_now(),
+                "game_ready_at": iso_now(),
+                "client_seen_at": iso_now(),
                 "expires_at": expires.isoformat().replace("+00:00", "Z"),
                 "error": None,
             },

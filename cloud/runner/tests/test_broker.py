@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -30,6 +31,17 @@ class BrokerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(kwargs["body"]["endpoint"], "https://stream.example.com")
         self.assertIn("service_role" if False else "Authorization", kwargs["headers"])
         self.assertNotIn("master_token", str(kwargs["body"]))
+
+    async def test_wpf_node_advertises_only_explicit_era_builds(self):
+        config = config_for(
+            Path(self.temp.name),
+            REWYND_GAME_DRIVER="wpf-ui",
+            REWYND_ENGINE_SETTINGS_FILE=str(Path(self.temp.name) / "settings.json"),
+            REWYND_ERA_BUILD_MAP_JSON=json.dumps({"12": "C:\\Builds\\12"}),
+        )
+        http = MockHttp([{"id": NODE_ID}])
+        await SupabaseBroker(config, http).register_node()
+        self.assertEqual(http.calls[0][2]["body"]["meta"]["eras"], [12])
 
     async def test_next_queued_and_atomic_claim(self):
         claimed = session()
@@ -69,6 +81,8 @@ class BrokerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(http.calls[1][2]["params"]["status"], "eq.starting")
         self.assertEqual(http.calls[1][2]["body"]["status"], "live")
         self.assertIn("started_at", http.calls[1][2]["body"])
+        self.assertIn("game_ready_at", http.calls[1][2]["body"])
+        self.assertIn("client_seen_at", http.calls[1][2]["body"])
         self.assertEqual(http.calls[2][2]["params"]["status"], "eq.live")
         self.assertEqual(http.calls[3][2]["body"]["status"], "ended")
 

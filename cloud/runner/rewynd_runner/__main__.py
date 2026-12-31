@@ -11,6 +11,7 @@ import sys
 from .config import load_config
 from .runner import Runner
 from .util import ConfigError, sanitize_log_text
+from .validation import require_valid_host
 
 
 def parse_args() -> argparse.Namespace:
@@ -21,8 +22,9 @@ def parse_args() -> argparse.Namespace:
 
 async def async_main(check: bool) -> int:
     config = load_config()
+    require_valid_host(config)
     if check:
-        print("Configuration OK (no processes launched)")
+        print("Host preflight OK (no processes launched; no GPU/match test claimed)")
         print(f"Node: {config.node_id}")
         print(f"Stream endpoint: {config.public_stream_url}")
         print(f"Engine executable: {config.engine_command[0] if config.engine_command else '(not configured)'}")

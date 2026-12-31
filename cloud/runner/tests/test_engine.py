@@ -9,7 +9,7 @@ from pathlib import Path
 
 from rewynd_runner.engine import EngineError, EngineLauncher
 
-from tests.helpers import SESSION_ID, config_for, session
+from tests.helpers import MockHttp, SESSION_ID, config_for, session
 
 
 class EngineTests(unittest.IsolatedAsyncioTestCase):
@@ -42,8 +42,12 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
         ready = self.root / "engine-ready.txt"
         # This is a local process fixture, not a game simulation or a game-launch claim.
         script = (
-            "import pathlib,time; "
-            f"pathlib.Path({str(ready)!r}).write_text('ready'); "
+            "import pathlib,time,json,os; "
+            f"pathlib.Path({str(ready)!r}).write_text(json.dumps(dict("
+            "ready=True,session_id=os.environ['REWYND_SESSION_ID'],"
+            "ready_nonce=os.environ['REWYND_GAME_READY_NONCE'],"
+            "player_name=os.environ['REWYND_PLAYER_NAME'],"
+            "game_pid=os.getpid(),backend_online=True,bot_count=50))); "
             "time.sleep(60)"
         )
         config = config_for(
@@ -63,12 +67,56 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(process.poll())
         self.assertTrue((self.root / "sessions" / SESSION_ID / "engine.log").exists())
 
+    async def test_restart_recovery_stops_verified_previous_process_tree(self):
+        config = config_for(
+            self.root,
+            REWYND_ENGINE_PATH=None,
+            REWYND_ENGINE_COMMAND_JSON=json.dumps([sys.executable, "-c", "import time; time.sleep(60)"]),
+        )
+        launcher = EngineLauncher(config)
+        previous = await launcher.launch(session())
+        self.assertIsNone(previous.poll())
+        self.assertTrue(previous.active_path.is_file())
+        await launcher.recover()
+        for _ in range(20):
+            if previous.poll() is not None:
+                break
+            await asyncio.sleep(0.1)
+        self.assertIsNotNone(previous.poll())
+        self.assertFalse(previous.active_path.exists())
+        await previous.stop(1)
+
+    async def test_http_readiness_must_echo_launch_nonce(self):
+        config = config_for(
+            self.root,
+            REWYND_ENGINE_PATH=None,
+            REWYND_ENGINE_COMMAND_JSON=json.dumps([sys.executable, "-c", "import time; time.sleep(60)"]),
+            REWYND_ENGINE_READY_FILE=None,
+            REWYND_ENGINE_READY_URL="http://127.0.0.1:7777/ready",
+        )
+        http = MockHttp()
+        launcher = EngineLauncher(config, http)
+        process = await launcher.launch(session())
+        try:
+            http.responses.append({
+                "ready": True,
+                "session_id": SESSION_ID,
+                "player_name": "Cloud Player",
+                "game_pid": process.process.pid,
+                "backend_online": True,
+                "bot_count": 50,
+            })
+            with self.assertRaises(EngineError) as caught:
+                await launcher.wait_ready(process, session())
+            self.assertIn("ready_nonce", str(caught.exception))
+        finally:
+            await process.stop(3)
+
     async def test_process_exiting_before_ready_fails(self):
         config = config_for(
             self.root,
             REWYND_ENGINE_PATH=None,
             REWYND_ENGINE_COMMAND_JSON=json.dumps([sys.executable, "-c", "raise SystemExit(7)"]),
-            REWYND_ENGINE_LIVE_DELAY_SECONDS="10",
         )
         launcher = EngineLauncher(config)
         process = await launcher.launch(session())

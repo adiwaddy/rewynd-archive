@@ -69,6 +69,28 @@ def json_list(name: str, value: str) -> list:
     return result
 
 
+def json_string_map(name: str, value: str) -> Dict[str, str]:
+    try:
+        result = json.loads(value or "{}")
+    except json.JSONDecodeError as exc:
+        raise ConfigError(f"{name} must be a JSON object of string values") from exc
+    if not isinstance(result, dict) or not all(isinstance(key, str) and isinstance(item, str) for key, item in result.items()):
+        raise ConfigError(f"{name} must be a JSON object of string values")
+    return result
+
+
+def normalize_loopback_url(name: str, value: str) -> str:
+    """Validate a local HTTP endpoint; cloud hosts must not expose admin APIs."""
+    parsed = urlparse(value.strip())
+    if parsed.scheme != "http" or not parsed.netloc:
+        raise ConfigError(f"{name} must be an http:// loopback URL")
+    if parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+        raise ConfigError(f"{name} must stay on loopback (127.0.0.1 or localhost)")
+    if parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.path not in ("", "/"):
+        raise ConfigError(f"{name} must not contain credentials, a path, query or fragment")
+    return urlunparse((parsed.scheme, parsed.netloc, "", "", "", "")).rstrip("/")
+
+
 def normalize_public_url(value: str) -> str:
     """Return a browser-safe HTTP(S) URL without query or fragment."""
     parsed = urlparse(value.strip())

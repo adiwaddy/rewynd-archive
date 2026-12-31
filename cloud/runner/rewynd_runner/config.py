@@ -15,7 +15,9 @@ from .util import (
     as_float,
     as_int,
     json_list,
+    json_string_map,
     load_or_create_identity,
+    normalize_loopback_url,
     normalize_origins,
     normalize_public_url,
 )
@@ -53,13 +55,19 @@ class Config:
     engine_cwd: Optional[str]
     engine_ready_file: Optional[str]
     engine_ready_url: Optional[str]
-    engine_live_delay: float
     engine_ready_timeout: float
     engine_stop_timeout: float
+    game_driver: str
+    game_launch_command: List[str]
+    engine_settings_file: Optional[str]
+    engine_backend_url: str
+    era_build_map: Dict[int, str]
     session_ttl_seconds: int
     max_session_seconds: int
     poll_seconds: float
     heartbeat_seconds: float
+    browser_timeout_seconds: float
+    selkies_overrides: Dict[str, str]
     log_level: str = "INFO"
 
     @classmethod
@@ -112,13 +120,41 @@ class Config:
 
         ready_file = env.get("REWYND_ENGINE_READY_FILE") or None
         ready_url = env.get("REWYND_ENGINE_READY_URL") or None
-        live_delay = as_float("REWYND_ENGINE_LIVE_DELAY_SECONDS", env.get("REWYND_ENGINE_LIVE_DELAY_SECONDS", "2"), 0, 120)
-        ready_timeout = as_float("REWYND_ENGINE_READY_TIMEOUT_SECONDS", env.get("REWYND_ENGINE_READY_TIMEOUT_SECONDS", "90"), 1, 900)
+        game_driver = env.get("REWYND_GAME_DRIVER", "disabled").strip().lower()
+        if game_driver not in ("disabled", "wpf-ui", "external"):
+            raise ConfigError("REWYND_GAME_DRIVER must be disabled, wpf-ui or external")
+        game_launch_command = json_list(
+            "REWYND_GAME_LAUNCH_COMMAND_JSON", env.get("REWYND_GAME_LAUNCH_COMMAND_JSON", "[]")
+        )
+        engine_settings_file = env.get("REWYND_ENGINE_SETTINGS_FILE") or None
+        engine_backend_url = normalize_loopback_url(
+            "REWYND_ENGINE_BACKEND_URL", env.get("REWYND_ENGINE_BACKEND_URL", "http://127.0.0.1:8640")
+        )
+        raw_build_map = json_string_map("REWYND_ERA_BUILD_MAP_JSON", env.get("REWYND_ERA_BUILD_MAP_JSON", "{}"))
+        era_build_map: Dict[int, str] = {}
+        for raw_era, build_path in raw_build_map.items():
+            try:
+                era = int(raw_era)
+            except ValueError as exc:
+                raise ConfigError("REWYND_ERA_BUILD_MAP_JSON keys must be era integers") from exc
+            if era < 0 or era > 20 or not build_path.strip():
+                raise ConfigError("REWYND_ERA_BUILD_MAP_JSON must map era integers 0-20 to build paths")
+            era_build_map[era] = build_path
+        if game_driver == "wpf-ui":
+            if not engine_settings_file or not era_build_map:
+                raise ConfigError(
+                    "wpf-ui requires REWYND_ENGINE_SETTINGS_FILE and an explicit REWYND_ERA_BUILD_MAP_JSON"
+                )
+            ready_file = ready_file or "{session_dir}/game-ready.json"
+        ready_timeout = as_float("REWYND_ENGINE_READY_TIMEOUT_SECONDS", env.get("REWYND_ENGINE_READY_TIMEOUT_SECONDS", "180"), 1, 900)
         stop_timeout = as_float("REWYND_ENGINE_STOP_TIMEOUT_SECONDS", env.get("REWYND_ENGINE_STOP_TIMEOUT_SECONDS", "10"), 1, 120)
         poll_seconds = as_float("REWYND_POLL_SECONDS", env.get("REWYND_POLL_SECONDS", "1"), 0.2, 30)
         heartbeat_seconds = as_float("REWYND_HEARTBEAT_SECONDS", env.get("REWYND_HEARTBEAT_SECONDS", "10"), 2, 20)
         session_ttl = as_int("REWYND_SESSION_TTL_SECONDS", env.get("REWYND_SESSION_TTL_SECONDS", "240"), 60, 3600)
         max_session = as_int("REWYND_MAX_SESSION_SECONDS", env.get("REWYND_MAX_SESSION_SECONDS", "1800"), session_ttl, 86400)
+        browser_timeout = as_float(
+            "REWYND_BROWSER_TIMEOUT_SECONDS", env.get("REWYND_BROWSER_TIMEOUT_SECONDS", "75"), 30, 900
+        )
         log_level = env.get("REWYND_LOG_LEVEL", "INFO").upper()
 
         # A malformed UUID is reported on first use by PostgREST; validate early for clarity.
@@ -148,19 +184,30 @@ class Config:
             engine_cwd=env.get("REWYND_ENGINE_CWD") or None,
             engine_ready_file=ready_file,
             engine_ready_url=ready_url,
-            engine_live_delay=live_delay,
             engine_ready_timeout=ready_timeout,
             engine_stop_timeout=stop_timeout,
+            game_driver=game_driver,
+            game_launch_command=game_launch_command,
+            engine_settings_file=engine_settings_file,
+            engine_backend_url=engine_backend_url,
+            era_build_map=era_build_map,
             session_ttl_seconds=session_ttl,
             max_session_seconds=max_session,
             poll_seconds=poll_seconds,
             heartbeat_seconds=heartbeat_seconds,
+            browser_timeout_seconds=browser_timeout,
+            selkies_overrides={key: value for key, value in env.items() if key.startswith("SELKIES_")},
             log_level=log_level,
         )
 
     @property
     def schedulable(self) -> bool:
-        return bool(self.engine_command)
+        """A slot is advertised only with a real-game launch and evidence contract."""
+        return bool(
+            self.engine_command
+            and self.game_driver != "disabled"
+            and (self.engine_ready_file or self.engine_ready_url)
+        )
 
     def stream_url(self, token: str) -> str:
         # Fragment credentials never appear in HTTP request lines, proxy logs or Referer.
@@ -169,6 +216,11 @@ class Config:
     def selkies_environment(self) -> Dict[str, str]:
         """Build a least-privilege Selkies environment while allowing SELKIES_* overrides."""
         result = dict(os.environ)
+        result.update(self.selkies_overrides)
+        # Broker and Engine credentials are never needed by the capture process.
+        for key in list(result):
+            if key.startswith("SUPABASE_") or key.startswith("REWYND_"):
+                result.pop(key, None)
         defaults = {
             "SELKIES_MODE": "webrtc",
             "SELKIES_ENABLE_DUAL_MODE": "true",  # WebRTC <-> WebSocket/H.264 fallback.
@@ -177,11 +229,18 @@ class Config:
             "SELKIES_RATE_CONTROL_MODE": "cbr",
             "SELKIES_VIDEO_BITRATE": "16000,100-16000",
             "SELKIES_VIDEO_FULLCOLOR": "true",
+            "SELKIES_VIDEO_STREAMING_MODE": "true",
+            "SELKIES_AUDIO_ENABLED": "true",
             "SELKIES_AUDIO_BITRATE": "128000",
             "SELKIES_AUDIO_REDUNDANCY": "true",
             "SELKIES_AUDIO_FRAME_DURATION_MS": "10",
             "SELKIES_CONGESTION_CONTROL": "true",
             "SELKIES_WEBRTC_PACER": "true",
+            "SELKIES_ENABLE_WEBRTC_STATISTICS": "true",
+            "SELKIES_WEBRTC_STATISTICS_DIR": str(self.state_dir / "selkies" / "stats"),
+            "SELKIES_UI_SHOW_CONNECTION_INDICATOR": "true",
+            "SELKIES_UI_SIDEBAR_SHOW_GAMING_MODE": "true",
+            "SELKIES_UI_SIDEBAR_SHOW_FULLSCREEN": "true",
             "SELKIES_ENABLE_BASIC_AUTH": "false",
             "SELKIES_MASTER_TOKEN": self.master_token,
             "SELKIES_ALLOWED_ORIGINS": self.web_origins,

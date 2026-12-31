@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 from rewynd_runner.config import Config
 from rewynd_runner.util import ConfigError, env_with_file
+from rewynd_runner.validation import validate_host
 
 from tests.helpers import config_for
 
@@ -21,6 +23,31 @@ class ConfigTests(unittest.TestCase):
             self.assertNotIn("?token=", url)
             self.assertEqual(config.session_ttl_seconds, 240)
             self.assertEqual(config.max_session_seconds, 1800)
+
+    def test_launcher_process_alive_is_not_a_readiness_contract(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = config_for(Path(directory), REWYND_GAME_DRIVER="disabled")
+            self.assertFalse(config.schedulable)
+            self.assertIsNone(config.engine_ready_url)
+            self.assertTrue(config.engine_command)
+
+    def test_host_preflight_checks_real_executable_and_launch_contract(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = config_for(
+                Path(directory),
+                REWYND_ENGINE_PATH=None,
+                REWYND_ENGINE_COMMAND_JSON=json.dumps([sys.executable]),
+                SELKIES_MANAGED="false",
+            )
+            self.assertEqual(validate_host(config), [])
+            broken = config_for(
+                Path(directory),
+                REWYND_GAME_DRIVER="disabled",
+                REWYND_ENGINE_PATH=None,
+                REWYND_ENGINE_COMMAND_JSON=json.dumps([sys.executable]),
+                SELKIES_MANAGED="false",
+            )
+            self.assertTrue(any("launching/readiness" in problem for problem in validate_host(broken)))
 
     def test_json_command_and_arguments(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -43,17 +70,18 @@ class ConfigTests(unittest.TestCase):
     def test_selkies_security_defaults_and_overrides(self):
         with tempfile.TemporaryDirectory() as directory:
             config = config_for(Path(directory), SELKIES_FRAMERATE="30")
-            # Config does not inherit a mutable test mapping, so put an override in os.environ.
-            self.assertEqual(config.selkies_environment()["SELKIES_FRAMERATE"], "60,8-60")
+            self.assertEqual(config.selkies_environment()["SELKIES_FRAMERATE"], "30")
             env = config.selkies_environment()
             self.assertEqual(env["SELKIES_MODE"], "webrtc")
             self.assertEqual(env["SELKIES_ENABLE_DUAL_MODE"], "true")
             self.assertEqual(env["SELKIES_ENCODER"], "h264enc")
-            self.assertEqual(env["SELKIES_FRAMERATE"], "60,8-60")
+            self.assertEqual(env["SELKIES_FRAMERATE"], "30")
             self.assertEqual(env["SELKIES_VIDEO_BITRATE"], "16000,100-16000")
             self.assertEqual(env["SELKIES_VIDEO_FULLCOLOR"], "true")
             self.assertEqual(env["SELKIES_AUDIO_BITRATE"], "128000")
             self.assertEqual(env["SELKIES_AUDIO_REDUNDANCY"], "true")
+            self.assertEqual(env["SELKIES_VIDEO_STREAMING_MODE"], "true")
+            self.assertNotIn("SUPABASE_SERVICE_ROLE_KEY", env)
             self.assertEqual(env["SELKIES_ENABLE_BASIC_AUTH"], "false")
             self.assertEqual(env["SELKIES_FILE_TRANSFERS"], "none")
             self.assertEqual(env["SELKIES_FRAME_ANCESTORS"], "https://rewynd.example.com")

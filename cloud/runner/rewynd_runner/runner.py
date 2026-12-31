@@ -40,13 +40,18 @@ class Runner:
 
     async def start(self) -> None:
         if not self.config.schedulable:
-            raise ConfigError("No Engine command configured; this node must not advertise capacity")
+            raise ConfigError(
+                "Real-game launch/readiness is not configured; this node must not advertise capacity"
+            )
         self.instance_lock.acquire()
-        await self.broker.register_node()
+        # A crashed predecessor can leave the interactive desktop and game alive.
+        # Recover it before allocating another session or starting the replacement UI.
+        await self.engine.recover()
         await self.streamer.start()
         stale = await self.broker.fail_stale_sessions()
         if stale:
             log.warning("Closed %d stale session(s) from the previous runner", stale)
+        await self.broker.register_node()
         log.info("Node %s online at %s", self.config.node_id, self.config.public_stream_url)
 
     async def run(self) -> None:
@@ -126,6 +131,10 @@ class Runner:
                     return
                 if parse_time(row["expires_at"]) <= utcnow():
                     await self.broker.mark_ended(session_id, "Session time limit reached")
+                    return
+                client_seen_at = row.get("client_seen_at")
+                if not client_seen_at or (utcnow() - parse_time(client_seen_at)).total_seconds() > self.config.browser_timeout_seconds:
+                    await self.broker.mark_ended(session_id, "Browser connection timed out")
                     return
                 now = asyncio.get_running_loop().time()
                 if now - last_heartbeat >= self.config.heartbeat_seconds:

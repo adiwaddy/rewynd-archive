@@ -54,6 +54,8 @@ export interface AllocationResult {
   ok: boolean;
   reason?: 'no_nodes' | 'busy' | string;
   status?: CloudStatus;
+  /** Raw bearer capability returned once; never read back from a table row. */
+  access_token?: string;
   session?: CloudSession;
   node?: { id: string; name: string; region: string; version: string };
 }
@@ -96,10 +98,13 @@ export async function allocateCloudSession(
   }
 }
 
-export async function getCloudSession(id: string): Promise<CloudSession | null> {
-  if (!supabase) return null;
+export async function getCloudSession(id: string, accessToken: string): Promise<CloudSession | null> {
+  if (!supabase || !accessToken) return null;
   try {
-    const { data, error } = await supabase.rpc('cloud_session_get', { p_id: id });
+    const { data, error } = await supabase.rpc('cloud_session_get', {
+      p_id: id,
+      p_access_token: accessToken,
+    });
     if (error) throw error;
     return (data as CloudSession | null) ?? null;
   } catch {
@@ -107,10 +112,27 @@ export async function getCloudSession(id: string): Promise<CloudSession | null> 
   }
 }
 
-export async function endCloudSession(id: string): Promise<boolean> {
-  if (!supabase) return false;
+export async function heartbeatCloudSession(id: string, accessToken: string): Promise<boolean> {
+  if (!supabase || !accessToken) return false;
   try {
-    const { data, error } = await supabase.rpc('cloud_end_session', { p_id: id });
+    const { data, error } = await supabase.rpc('cloud_session_heartbeat', {
+      p_id: id,
+      p_access_token: accessToken,
+    });
+    if (error) throw error;
+    return data === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function endCloudSession(id: string, accessToken: string): Promise<boolean> {
+  if (!supabase || !accessToken) return false;
+  try {
+    const { data, error } = await supabase.rpc('cloud_end_session', {
+      p_id: id,
+      p_access_token: accessToken,
+    });
     if (error) throw error;
     return Boolean(data);
   } catch {
@@ -118,31 +140,18 @@ export async function endCloudSession(id: string): Promise<boolean> {
   }
 }
 
-export async function cancelCloudSession(id: string): Promise<boolean> {
-  if (!supabase) return false;
+export async function cancelCloudSession(id: string, accessToken: string): Promise<boolean> {
+  if (!supabase || !accessToken) return false;
   try {
-    const { data, error } = await supabase.rpc('cloud_cancel_session', { p_id: id });
+    const { data, error } = await supabase.rpc('cloud_cancel_session', {
+      p_id: id,
+      p_access_token: accessToken,
+    });
     if (error) throw error;
     return Boolean(data);
   } catch {
     return false;
   }
-}
-
-/** Realtime nudge: calls `onChange` whenever this session row updates. */
-export function watchCloudSession(id: string, onChange: () => void): () => void {
-  if (!supabase) return () => {};
-  const channel = supabase
-    .channel(`cloud-session-${id}`)
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'cloud_sessions', filter: `id=eq.${id}` },
-      () => onChange(),
-    )
-    .subscribe();
-  return () => {
-    void supabase.removeChannel(channel);
-  };
 }
 
 export function isSafeStreamUrl(value: string | null | undefined): value is string {

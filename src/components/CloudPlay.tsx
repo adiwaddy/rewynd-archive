@@ -8,8 +8,8 @@ import {
   cloudConfigured,
   fetchCloudStatus,
   getCloudSession,
+  heartbeatCloudSession,
   isSafeStreamUrl,
-  watchCloudSession,
   type CloudSession,
   type CloudStatus,
 } from '../lib/cloud';
@@ -46,6 +46,8 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
   const [message, setMessage] = useState('');
   const sessionRef = useRef<CloudSession | null>(null);
   const lastLaunchRequestRef = useRef(0);
+  const accessTokenRef = useRef('');
+  const launchGenerationRef = useRef(0);
   sessionRef.current = session;
 
   const refreshStatus = useCallback(async () => {
@@ -70,9 +72,9 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
     return () => document.body.classList.remove('no-scroll');
   }, [open]);
 
-  const refreshSession = useCallback(async (id: string) => {
-    const next = await getCloudSession(id);
-    if (!next) return;
+  const refreshSession = useCallback(async (id: string, accessToken: string) => {
+    const next = await getCloudSession(id, accessToken);
+    if (!next || accessTokenRef.current !== accessToken || sessionRef.current?.id !== id) return;
     setSession(next);
     if (next.status === 'live') {
       if (isSafeStreamUrl(next.stream_url)) {
@@ -95,23 +97,39 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
     if (!open || !session?.id) return;
     if (session.status === 'ended' || session.status === 'failed') return;
     const id = session.id;
+    const accessToken = accessTokenRef.current;
+    if (!accessToken) return;
+    void refreshSession(id, accessToken);
     const timer = window.setInterval(() => {
-      void refreshSession(id);
+      void refreshSession(id, accessToken);
     }, 1500);
-    const unsubscribe = watchCloudSession(id, () => {
-      void refreshSession(id);
-    });
-    return () => {
-      window.clearInterval(timer);
-      unsubscribe();
+    return () => window.clearInterval(timer);
+  }, [open, session?.id, session?.status, refreshSession]);
+
+  /* A live process is not enough: prove that the browser is still present. */
+  useEffect(() => {
+    if (!open || !session?.id) return;
+    if (!['queued', 'claimed', 'starting', 'live'].includes(session.status)) return;
+    const id = session.id;
+    const accessToken = accessTokenRef.current;
+    if (!accessToken) return;
+    const beat = async () => {
+      const ok = await heartbeatCloudSession(id, accessToken);
+      if (!ok && accessTokenRef.current === accessToken) void refreshSession(id, accessToken);
     };
+    void beat();
+    const timer = window.setInterval(beat, 10000);
+    return () => window.clearInterval(timer);
   }, [open, session?.id, session?.status, refreshSession]);
 
   const closeModal = useCallback(() => {
+    launchGenerationRef.current += 1;
     const current = sessionRef.current;
-    if (current && ['queued', 'claimed', 'starting', 'live'].includes(current.status)) {
-      void cancelCloudSession(current.id);
+    const accessToken = accessTokenRef.current;
+    if (current && accessToken && ['queued', 'claimed', 'starting', 'live'].includes(current.status)) {
+      void cancelCloudSession(current.id, accessToken);
     }
+    accessTokenRef.current = '';
     setOpen(false);
     setPhase('idle');
     setSession(null);
@@ -131,28 +149,42 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
   }, [open, closeModal]);
 
   const launchCloud = useCallback(async () => {
+    const generation = launchGenerationRef.current + 1;
+    launchGenerationRef.current = generation;
     setOpen(true);
-    setSession(null);
     setMessage('');
     setPhase('checking');
+    const previous = sessionRef.current;
+    const previousToken = accessTokenRef.current;
+    accessTokenRef.current = '';
+    setSession(null);
+    if (previous && previousToken && ['queued', 'claimed', 'starting', 'live'].includes(previous.status)) {
+      await cancelCloudSession(previous.id, previousToken);
+      if (generation !== launchGenerationRef.current) return;
+    }
     const latest = await refreshStatus();
+    if (generation !== launchGenerationRef.current) return;
     if (latest.freeSlots <= 0) {
       setPhase('offline');
       return;
     }
     setPhase('allocating');
     const result = await allocateCloudSession(eraId, playerName);
-    if (!result.ok || !result.session) {
+    if (generation !== launchGenerationRef.current) return;
+    if (!result.ok || !result.session || !result.access_token) {
       setPhase('offline');
       setMessage(
         result.reason === 'busy'
           ? 'Every cloud runner is busy right now.'
           : result.reason === 'not-configured'
             ? 'Cloud play is not configured on this build.'
-            : 'The session service could not allocate a cloud session. Check the connection and try again.',
+            : result.ok && !result.access_token
+              ? 'The cloud service needs its session-security migration. Please ask the host to update it.'
+              : 'The session service could not allocate a cloud session. Check the connection and try again.',
       );
       return;
     }
+    accessTokenRef.current = result.access_token;
     setSession(result.session);
     setPhase('waiting');
   }, [eraId, playerName, refreshStatus]);

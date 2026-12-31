@@ -45,8 +45,8 @@ class FakeBroker:
         if self.states:
             state = self.states.pop(0)
             if state is not None:
-                return {"id": session_id, "expires_at": iso_now(), **state}
-        return {"id": session_id, "status": "live", "expires_at": iso_now()}
+                return {"id": session_id, "expires_at": iso_now(), "client_seen_at": iso_now(), **state}
+        return {"id": session_id, "status": "live", "expires_at": iso_now(), "client_seen_at": iso_now()}
 
     async def extend_live(self, session_id, maximum):
         self.calls.append("extend")
@@ -97,6 +97,9 @@ class FakeEngine:
         self.launch_error = launch_error
         self.calls = []
 
+    async def recover(self):
+        self.calls.append("recover")
+
     async def launch(self, row):
         self.calls.append("launch")
         if self.launch_error:
@@ -119,9 +122,11 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
         broker = FakeBroker()
         broker.stale_count = 2
         streamer = FakeStreamer()
-        runner = Runner(config_for(self.root), broker, streamer, FakeEngine())
+        engine = FakeEngine()
+        runner = Runner(config_for(self.root), broker, streamer, engine)
         await runner.start()
-        self.assertEqual(broker.calls, ["register", "stale"])
+        self.assertEqual(engine.calls, ["recover"])
+        self.assertEqual(broker.calls, ["stale", "register"])
         self.assertEqual(streamer.calls, ["start"])
         await runner.close()
         self.assertEqual(streamer.calls[-2:], ["revoke", "close"])
@@ -171,6 +176,32 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
         await runner.run_session(session())
         self.assertIn("extend", broker.calls)
         self.assertIn(("ended", "Session time limit reached"), broker.calls)
+        self.assertTrue(process.stopped)
+
+    async def test_browser_heartbeat_timeout_ends_and_cleans_session(self):
+        process = FakeProcess([None])
+        broker = FakeBroker([{
+            "status": "live",
+            "expires_at": (utcnow() + timedelta(minutes=1)).isoformat(),
+            "client_seen_at": (utcnow() - timedelta(minutes=2)).isoformat(),
+        }])
+        streamer = FakeStreamer()
+        runner = Runner(config_for(self.root), broker, streamer, FakeEngine(process))
+        await runner.run_session(session())
+        self.assertIn(("ended", "Browser connection timed out"), broker.calls)
+        self.assertEqual(streamer.calls[-1], "revoke")
+        self.assertTrue(process.stopped)
+
+    async def test_missing_browser_heartbeat_fails_closed(self):
+        process = FakeProcess([None])
+        broker = FakeBroker([{
+            "status": "live",
+            "client_seen_at": None,
+            "expires_at": (utcnow() + timedelta(minutes=1)).isoformat(),
+        }])
+        runner = Runner(config_for(self.root), broker, FakeStreamer(), FakeEngine(process))
+        await runner.run_session(session())
+        self.assertIn(("ended", "Browser connection timed out"), broker.calls)
         self.assertTrue(process.stopped)
 
     async def test_launch_failure_is_reported_and_never_marked_live(self):

@@ -1,32 +1,31 @@
 # Rewynd real-Engine cloud runner
 
-A one-slot Windows/Wine GPU worker for the existing `cloud_nodes` / `cloud_sessions` schema. It launches the **actual `RewyndEngine.exe`**, then publishes a private Selkies URL in `cloud_sessions.stream_url`.
+A one-slot Windows GPU worker (with an explicit external-driver option for Wine) for the `cloud_nodes` / `cloud_sessions` control plane. It starts the **real `RewyndEngine.exe`**, automates the stock launcher where configured, and publishes a private Selkies URL only after real-game evidence exists.
 
-The browser page is Selkies' real client: WebRTC carries desktop H.264 and Opus audio, keyboard/mouse go over its authenticated data channel, and its dual-mode client can fall back to H.264/Opus over WebSockets when WebRTC is unavailable. The site iframe is only the container for that client; it is not being presented as a WebRTC implementation itself.
+The browser loads Selkies' actual client: WebRTC carries desktop H.264 and Opus audio with keyboard/mouse input, and its dual-mode client can use H.264/Opus over WebSockets when WebRTC is unavailable. The iframe is only the container. There is no Three.js/browser arena, prerecorded footage, VNC substitution, synthetic audio, or launcher-process-only readiness.
 
-No Three.js/browser demo, prerecorded frames, VNC page, synthetic audio, or fake readiness is involved.
+## Session flow
 
-## Flow
+1. `cloud_allocate_session` atomically assigns a queued session. Migration `0002_cloud_session_security.sql` returns a random owner capability once; only its SHA-256 hash is stored.
+2. The runner changes `queued -> claimed -> starting`. In `wpf-ui` mode it saves/restores the Engine settings, selects the requested era's explicitly configured build, starts the real Engine, sets the requested mode/name, and invokes the existing Play button through Windows UI Automation.
+3. `Start-RewyndSession.ps1` configures one human + 50 bots in the local backend, finds the real client process, and waits for a responsive client window plus the named player's backend-online signal. It writes a session-id/nonce-bound readiness document. `live` is impossible without that evidence.
+4. The runner provisions one controller token through Selkies `POST /api/tokens`, sets `game_ready_at`, `client_seen_at`, and `stream_url=https://host/#token=...`, then changes the row to `live`.
+5. The browser presents its owner capability on every poll, heartbeat, and cancellation. Heartbeats keep the browser-liveness timestamp fresh. Browser timeout, cancellation, process exit, TTL expiry, or failure revokes the token and stops the verified launcher/client process tree.
+6. Restart recovery validates persisted process creation identities before killing leftovers, restores the settings backup, closes stale rows, clears Selkies tokens, and only then advertises capacity.
 
-1. `cloud_allocate_session` assigns a queued session to this node.
-2. The runner atomically changes `queued -> claimed`, then `claimed -> starting`.
-3. It starts the configured Engine executable and waits for a ready file/HTTP check, or for the process-alive delay.
-4. It provisions a one-session controller token through Selkies `POST /api/tokens`, changes the row to `live`, and sets `stream_url=https://host/#token=...`.
-5. Node heartbeats and live-session TTL updates continue. Browser cancellation, process exit, expiry, or failure revokes the token, stops the Engine process tree, and updates `ended`/`failed`.
-6. On restart, stale `claimed`/`starting`/`live` rows are failed so they do not leak capacity.
-
-The Supabase service-role/secret key and Selkies master token **never enter the database or browser**. A browser gets only its random session token in the URL fragment, which is not sent in request lines or Referer headers. The token table is empty between sessions.
+The Supabase service-role/secret key and Selkies master token **never enter the browser, database, Engine, or capture-process command line**. A browser gets a random session capability and Selkies token; anonymous table reads and `cloud_sessions` realtime publication are removed by migration 0002. The token table is empty between sessions.
 
 ## Host requirements
 
-- Windows 10/11 **x64**, a GPU capable of running Rewynd, and a working display.
-- A real signed-in, unlocked Windows desktop. Selkies uses Windows.Graphics.Capture, WASAPI, and `SendInput`; it cannot capture an RDP/session-0 service desktop. Keep the user signed in and the host awake.
+- Windows 10/11 **x64** for `wpf-ui`, a GPU capable of running Rewynd, and a working display.
+- A real signed-in, unlocked interactive desktop. Selkies uses Windows.Graphics.Capture, WASAPI, and `SendInput`; it cannot capture an RDP/session-0 service desktop. Keep the user signed in and the host awake.
 - Desktop audio output. A machine without one needs a virtual sound device such as VB-CABLE.
-- The real Rewynd Engine package kept together (including its data/backend files). Do not point at the web build.
-- Python 3.9+ and the migration in `supabase/migrations/0001_rewynd_cloud.sql` already applied.
-- A Supabase **service_role/secret** key stored only on this host.
+- The real Rewynd Engine package kept together (including data/backend files). Do not point at the web build.
+- An Engine account/build setup that already works manually. Complete sign-in and download/setup before running the node.
+- Every advertised era mapped to its own real game build. Unsupported eras fail instead of silently selecting another season.
+- Python 3.9+, a server-only Supabase service-role/secret key, and **both** `supabase/migrations/0001_rewynd_cloud.sql` and `0002_cloud_session_security.sql` applied.
 
-Windows support is currently experimental in Selkies. The setup script pins verified pre-release `5747784` (2026-12-31), which has the Windows capture/audio/input implementation and secure token API; stable 2.3.2 does **not** have Windows support.
+Windows support is currently experimental in Selkies. `scripts/setup.ps1` pins verified pre-release `5747784` (2026-12-31), which contains Windows capture/audio/input and the secure token API; stable 2.3.2 does not provide the same Windows implementation.
 
 ## Windows setup
 
@@ -38,9 +37,9 @@ Set-ExecutionPolicy -Scope Process Bypass
 scripts\setup.ps1
 ```
 
-This creates `.venv`, installs the dependency-free runner, downloads the Windows Selkies executable, and verifies its SHA-256 against the GitHub release asset. To use an MSI/system installation instead, use `-SkipDownload` and set `SELKIES_EXECUTABLE`.
+This creates `.venv`, installs the dependency-free runner, downloads the Windows Selkies executable, and verifies its SHA-256 against the GitHub release asset. To use an existing installation, use `-SkipDownload` and set `SELKIES_EXECUTABLE`.
 
-Edit `.env`:
+Edit `.env` (created from `.env.example`):
 
 ```dotenv
 SUPABASE_URL=https://YOUR_PROJECT.supabase.co
@@ -48,74 +47,96 @@ SUPABASE_SERVICE_ROLE_KEY=server-only-secret-key
 PUBLIC_STREAM_URL=https://stream.example.com
 REWYND_WEB_ORIGINS=https://rewynd.example.com
 REWYND_ENGINE_PATH=C:\Rewynd\package\RewyndEngine.exe
+REWYND_GAME_DRIVER=wpf-ui
+REWYND_ENGINE_SETTINGS_FILE=C:\Users\YOUR_USER\AppData\Local\RewyndFN\settings.json
+REWYND_ERA_BUILD_MAP_JSON={"1":"C:\\Rewynd\\builds\\1.8"}
 ```
 
-Then:
+Each mapped build must contain `FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe` (or the Win32 equivalent). Add only eras that have actually been installed and tested on that host. Node metadata advertises that list so allocation does not choose a node missing the requested era.
+
+Then run:
 
 ```powershell
-scripts\run.ps1 -Check   # validates configuration without starting processes
+scripts\run.ps1 -Check
 scripts\run.ps1
 ```
 
-The site already accepts the resulting `stream_url`; no frontend or schema change is required. `REWYND_WEB_ORIGINS` must exactly match the website origin. For GitHub Pages, that is `https://adiwaddy.github.io` (no `/rewynd-archive` path). Add comma-separated origins for any production mirror and local development.
+`-Check` validates the Engine/Selkies executables, WPF helper, settings file, explicit era builds, and readiness contract without starting processes or printing secrets. It is a preflight, **not** a GPU/match test. `REWYND_WEB_ORIGINS` must exactly match the website origin. For GitHub Pages it is `https://adiwaddy.github.io` (no `/rewynd-archive` path). Add comma-separated production mirror/development origins as needed.
 
-### Engine launch and readiness
+## Real-game launch and readiness
 
-`REWYND_ENGINE_PATH` starts the executable with no shell. `REWYND_ENGINE_ARGS_JSON` is a JSON string array, not shell text. Alternatively, `REWYND_ENGINE_COMMAND_JSON` replaces the executable and its base arguments. Values can include `{session_id}`, `{era}`, `{mode}`, `{player_name}`, and `{session_dir}`; the same values are also provided as `REWYND_*` process environment variables.
+The packaged Engine has no supported cloud auto-play/season command-line API. This runner does not invent flags or modify the WPF UI. `wpf-ui` uses the existing settings file, stock Play button, and loopback admin API. Settings are restored after normal cleanup or verified restart recovery.
 
-The packaged Engine currently documents running `RewyndEngine.exe`, signing in/downloading a build, and pressing Play. The runner does **not** invent unsupported season flags or claim to automate that UI. On first use, complete Engine sign-in/build setup in the streamed desktop. If the deployed Engine build has auto-play arguments or a readiness signal, configure them explicitly:
+Default WPF settings are:
+
+- requested `era`, `mode`, and `player_name` preserved for that session;
+- one human + 50 bots;
+- host server on, fullscreen client, 60 FPS cap;
+- playlists `battle-royale`/`solo` -> `Playlist_DefaultSolo`, `duos` -> `Playlist_DefaultDuo`, `squads` -> `Playlist_DefaultSquad`.
+
+Useful timeouts and paths:
 
 ```dotenv
-REWYND_ENGINE_ARGS_JSON=["--era={era}","--player={player_name}"]
-# Prefer one of these when available:
-REWYND_ENGINE_READY_FILE=C:\Rewynd\sessions\{session_id}\ready.txt
-REWYND_ENGINE_READY_URL=http://127.0.0.1:7777/ready
+REWYND_ENGINE_READY_TIMEOUT_SECONDS=180
+REWYND_ENGINE_STOP_TIMEOUT_SECONDS=10
+REWYND_BROWSER_TIMEOUT_SECONDS=75
+# wpf-ui supplies this default automatically:
+REWYND_ENGINE_READY_FILE={session_dir}/game-ready.json
+# Optional only when a real helper implements the same evidence contract:
+# REWYND_ENGINE_READY_URL=http://127.0.0.1:7777/ready
 ```
 
-Without an explicit readiness signal, `live` means the real process stayed alive for `REWYND_ENGINE_LIVE_DELAY_SECONDS` (default 2). Startup arguments containing unsupported flags are only examples: remove them if your Engine build does not support them. Logs are under `%LOCALAPPDATA%\RewyndCloudRunner\sessions\<id>\engine.log`; Selkies logs are in the same state directory.
+Readiness responses are JSON and must contain `ready: true`, the exact `session_id`, the per-launch `ready_nonce`, exact `player_name`, a live real-client `game_pid`, `backend_online: true`, and `bot_count: 50`. HTTP pollers must return the nonce; the runner never fills it in from its own plan. See `%LOCALAPPDATA%\RewyndCloudRunner\sessions\<id>\engine.log`, `game-driver.log`, `game-plan.json`, and `active.json` for diagnostics.
 
-## HTTPS, WebRTC and fallback
+### External/Wine driver
 
-Recommended deployment: Caddy on the host (see `Caddyfile.example`) forwarding to `127.0.0.1:8080`. Set `PUBLIC_STREAM_URL` to the HTTPS origin and leave `SELKIES_URL` local. For a direct public listener, use `SELKIES_PUBLIC=true`, `SELKIES_ENABLE_HTTPS=true`, and valid certificate settings instead.
+`external` is an integration contract, not a lightweight-game fallback. It starts the configured Engine and then `REWYND_GAME_LAUNCH_COMMAND_JSON`, if supplied. Command entries support `{plan_path}`, `{launcher_pid}`, `{session_id}`, `{session_dir}`, `{era}`, `{mode}`, `{player_name}`, and `{ready_nonce}`. The plan contains the build/match expectations. The external helper must launch the actual game and emit the full evidence document; merely exiting successfully or keeping the launcher alive does nothing.
+
+```dotenv
+REWYND_GAME_DRIVER=external
+REWYND_ENGINE_COMMAND_JSON=["wine","/opt/rewynd/package/RewyndEngine.exe"]
+REWYND_GAME_LAUNCH_COMMAND_JSON=["/opt/rewynd/launch-real-game","--plan={plan_path}"]
+REWYND_ENGINE_READY_FILE={session_dir}/game-ready.json
+```
+
+On Linux use a real GPU/X11 or Wayland desktop and a Windows build known to work under Wine/Proton. The stock WPF UI Automation helper is Windows-only; do not describe `wpf-ui` as working on macOS or Wine.
+
+## HTTPS, WebRTC, TURN, and restrictive networks
+
+Recommended deployment: Caddy on the host (`Caddyfile.example`) forwarding to `127.0.0.1:8080`. Set `PUBLIC_STREAM_URL` to its HTTPS origin and keep `SELKIES_URL` local. A direct public Selkies HTTPS listener is also possible with valid certificate settings.
 
 Open/forward:
 
-- TCP 443 to Caddy/Selkies (page, WebSocket and WebRTC signaling).
-- UDP 59000 to the host for WebRTC (configured as the shared mux port in `.env.example`).
-- Optionally TCP 59000 to the host for ICE-TCP. It is not forwarded by the HTTP reverse proxy.
+- TCP 443 to Caddy/Selkies for the page, WebSocket transport, and WebRTC signaling;
+- UDP 59000 to the host for WebRTC's shared mux port;
+- optionally TCP 59000 directly to the host for ICE-TCP (not through the HTTP reverse proxy).
 
-Set `SELKIES_WEBRTC_PUBLIC_IP` for static 1:1 NAT. For restrictive NAT/school networks, configure a nearby TURN service using the `SELKIES_TURN_*` variables. Self-hosted coTURN and Selkies' documented TURN containers work; public Open Relay is only a test fallback.
+Set `SELKIES_WEBRTC_PUBLIC_IP` behind static 1:1 NAT. For UDP-blocking or restrictive NAT networks, configure TURN with the documented `SELKIES_TURN_*` settings. Use a trusted TURN service with TCP/TLS support where required; a relay does not guarantee that every school or corporate firewall will permit the site. WebSocket/H.264 fallback uses the HTTPS TCP path and does not need TURN, but network policy can still block it.
 
-Selkies starts in WebRTC with H.264 hardware encoding where the GPU/driver supports it (NVENC or Windows Media Foundation), with software encoding available. The Rewynd defaults target 60 FPS, full-color video, 128 kbps Opus audio and up to 16 Mbps video; congestion control can lower that rate to suit the connection. Set `SELKIES_VIDEO_BITRATE=8000,100-16000` (or another Selkies-supported range) on a constrained school/home link. H.264 also decodes efficiently on a MacBook Air. Its **Streaming Mode** control switches the live client to the WebSocket/H.264 transport if ICE fails; both transports carry real game audio and input. WebSocket uses only the HTTPS TCP path and requires no TURN server.
+Defaults target 60 FPS, full-color H.264, 128 kbps Opus, adaptive congestion control, and video up to 16 Mbps. Hardware encoding is used where Selkies and the GPU/driver support it (NVENC or Windows Media Foundation); software encoding is available. WebRTC statistics and Selkies connection controls are enabled for diagnosis. `SELKIES_VIDEO_BITRATE=8000,100-16000` is an example constrained-link override, not a guarantee of throughput. No Chrome/GPU measurement has been performed by the mocked test suite.
 
-## Linux + Wine
+## Browser and GPU acceptance procedure
 
-Use a real GPU/X11 or Wayland session and a Windows build that is known to work under Wine/Proton:
+No Windows GPU host has been validated by this repository's development checks. Before calling cloud play production-ready or paying for hosting:
 
-```sh
-cd cloud/runner
-chmod +x scripts/setup.sh scripts/run.sh
-scripts/setup.sh
-```
+1. Apply both migrations and run `scripts\run.ps1 -Check` on the intended host.
+2. Start the runner, then request the mapped era from a separate up-to-date Chrome browser. Confirm the requested name/mode and 50 bots in the actual game.
+3. In the local backend, confirm `/admin/api/overview` reports that player online and `/admin/api/sessions` shows the player in the real match. Confirm the readiness file, `game_ready_at`, and browser heartbeats.
+4. Play an actual match through Chrome. Verify live game video, audio, keyboard/mouse input, 60 FPS behavior, fullscreen, WebRTC stats, and WebSocket fallback. Record browser console/network results and Selkies stats; a black iframe or backend-only check is not success.
+5. Close Chrome abruptly and separately use Cancel. Confirm heartbeat timeout/cancellation ends the session, stream tokens are revoked, the game/server process tree exits, and settings are restored.
+6. Restart the runner during a session and confirm verified recovery leaves no game processes or stale live rows.
 
-Install Selkies separately as printed by the script, then set:
-
-```dotenv
-SELKIES_EXECUTABLE=/opt/selkies/selkies
-REWYND_ENGINE_COMMAND_JSON=["wine","/opt/rewynd/package/RewyndEngine.exe"]
-```
-
-The same lifecycle and stream security apply. Do not run a Windows game on macOS through the runner.
+Until those steps are executed, describe the code and mocked tests as implemented but the GPU stream and streamed match as unverified.
 
 ## Configuration/security notes
 
-- One process handles **one** Engine/desktop/session. Scaling requires isolated Windows VMs (or isolated Linux desktop containers), each with its own display, Selkies server and node identity; two Engine processes cannot share one mouse/desktop safely.
-- `SELKIES_MASTER_TOKEN` and `REWYND_NODE_ID` are optional when the runner manages Selkies. A persistent identity is generated in the per-user state directory. Supply both when attaching to an existing server with `SELKIES_MANAGED=false`.
-- Remote command execution, clipboard, file transfer, printing, microphone and webcam are disabled by default. Basic auth is disabled because secure per-session tokens are used.
+- One process handles **one** Engine/desktop/session. Scaling requires isolated Windows VMs or isolated desktop containers with separate displays, Selkies servers, and node identities.
+- `SELKIES_MASTER_TOKEN` and `REWYND_NODE_ID` are optional for managed Selkies; a persistent identity is generated outside the repository. Supply both when attaching to an existing secure server.
+- Remote commands, clipboard, file transfer, printing, microphone, and webcam are disabled by default. Basic auth is disabled in favor of per-session tokens.
 - `PUBLIC_STREAM_URL` must be HTTPS except localhost. Supabase keys must never be prefixed `VITE_` or committed.
 - Limit NTFS access to the state directory and `.env` to the interactive user/SYSTEM/Administrators. Never reuse the anon key or share the master token.
-- Browser-close calls the existing cancel RPC. Abruptly abandoned sessions are bounded by `REWYND_MAX_SESSION_SECONDS` (default 30 minutes) and normal process monitoring.
-- Restarting the runner closes previous live rows and clears all Selkies session tokens. Existing unattached Engine processes are not adopted; run the runner under a supervisor and use the ready file/URL for the strongest recovery semantics.
+- Browser abandonment is bounded by heartbeats, `REWYND_MAX_SESSION_SECONDS` (30 minutes by default), process monitoring, and token revocation. Browser heartbeat timestamps are fail-closed after `live`.
+- `cloud_allocate_session` capacity selection is serialized with a PostgreSQL advisory transaction lock. Session rows cannot be selected anonymously, and RPCs require the raw owner capability issued at allocation.
 
 ## Tests
 
@@ -125,4 +146,4 @@ From `cloud/runner` with Python 3.9+ (no installation needed):
 python3 -m unittest discover -s tests -v
 ```
 
-The suite covers configuration, PostgREST request/claim/lifecycle behavior, per-session token provisioning/revocation, startup/cancel/expiry/failure cleanup, placeholders, and a real child-process readiness/shutdown fixture. Tests use mock HTTP/Selkies objects; they do not claim that Windows Rewynd Engine or GPU capture was launched locally.
+The suite covers configuration/preflight, PostgREST lifecycle requests, owner-capability migration contracts, browser heartbeat expiry, launch/readiness validation, per-session token provisioning/revocation, settings preservation, process-tree restart recovery, and real child-process cleanup fixtures. HTTP/Selkies and most orchestration tests are mocks. These tests do **not** execute the Windows WPF helper, enter a native game match, capture a GPU desktop, or establish a Chrome WebRTC/WebSocket stream.

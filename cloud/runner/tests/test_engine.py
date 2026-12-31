@@ -47,6 +47,8 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
             "ready=True,session_id=os.environ['REWYND_SESSION_ID'],"
             "ready_nonce=os.environ['REWYND_GAME_READY_NONCE'],"
             "player_name=os.environ['REWYND_PLAYER_NAME'],"
+            "era=int(os.environ['REWYND_ERA']),mode=os.environ['REWYND_MODE'],"
+            "playlist=os.environ['REWYND_PLAYLIST'],"
             "game_pid=os.getpid(),backend_online=True,match_online=True,human_count=1,bot_count=50))); "
             "time.sleep(60)"
         )
@@ -102,6 +104,9 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
                 "ready": True,
                 "session_id": SESSION_ID,
                 "player_name": "Cloud Player",
+                "era": 12,
+                "mode": "battle-royale",
+                "playlist": "Playlist_DefaultSolo",
                 "game_pid": process.process.pid,
                 "backend_online": True,
                 "match_online": True,

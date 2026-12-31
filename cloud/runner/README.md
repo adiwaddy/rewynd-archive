@@ -2,13 +2,17 @@
 
 A one-slot Windows GPU worker (with an explicit external-driver option for Wine) for the `cloud_nodes` / `cloud_sessions` control plane. It starts the **real `RewyndEngine.exe`**, automates the stock launcher where configured, and publishes a private Selkies URL only after real-game evidence exists.
 
-The browser loads Selkies' actual client: WebRTC carries desktop H.264 and Opus audio with keyboard/mouse input, and its dual-mode client can use H.264/Opus over WebSockets when WebRTC is unavailable. The iframe is only the container. There is no Three.js/browser arena, prerecorded footage, VNC substitution, synthetic audio, or launcher-process-only readiness.
+The browser loads Selkies' actual client: WebRTC carries desktop H.264 and Opus audio with keyboard/mouse input, and its dual-mode client can use H.264/Opus over WebSockets when WebRTC is unavailable. The iframe is only the container. The real Engine stream never substitutes a Three.js arena, prerecorded footage, VNC substitution, synthetic audio, or launcher-process-only readiness.
+
+## Battleworld browser experience
+
+`?experience=battleworld` is a separately labeled, playable Three.js browser arena with its own weapons, loot, enemies, and boss encounters. It is not a native Engine era and does not allocate a cloud-runner/GPU session. This keeps the 15 real Engine eras and their cloud readiness contract unchanged; cloud play buttons for those eras continue to allocate verified Selkies sessions, while the Battleworld action opens the dedicated browser experience directly.
 
 ## Session flow
 
 1. `cloud_allocate_session` atomically assigns a queued session. Migration `0002_cloud_session_security.sql` returns a random owner capability once; only its SHA-256 hash is stored.
-2. The runner changes `queued -> claimed -> starting`. In `wpf-ui` mode it saves/restores the Engine settings, selects the requested era's explicitly configured build, starts the real Engine, sets the requested mode/name, and invokes the existing Play button through Windows UI Automation.
-3. `Start-RewyndSession.ps1` configures one human + 50 bots in the local backend, finds the real client process, and waits for a responsive client window plus the named player's backend-online signal. It also requires `/admin/api/sessions` to show that player alone in exactly one real match, with no second online human. It writes a session-id/nonce-bound readiness document. `live` is impossible without that evidence.
+2. The runner changes `queued -> claimed -> starting`. In `wpf-ui` mode it saves/restores the Engine settings, resolves the requested era's explicitly configured path to exactly one WPF `Builds` record with a positive changelist, selects that record, starts the real Engine, sets the requested mode/name, and invokes the existing Play button through Windows UI Automation.
+3. `Start-RewyndSession.ps1` queries `/rewynd/api/capabilities/:build` and requires the requested era plus Battle Royale, matchmaking and bots before Play. It configures one human + 50 bots in the local backend, finds the real client process, and waits for a responsive client window plus the named player's backend-online signal. It also requires `/admin/api/sessions` to show that player alone in exactly one real match with the requested `build` and `playlistName`, with no second online human. It writes a session-id/nonce/build/playlist-bound readiness document. `live` is impossible without that evidence.
 4. The runner provisions one controller token through Selkies `POST /api/tokens`, sets `game_ready_at`, `client_seen_at`, and `stream_url=https://host/#token=...`, then changes the row to `live`.
 5. The browser presents its owner capability on every poll, heartbeat, and cancellation. Heartbeats keep the browser-liveness timestamp fresh. Browser timeout, cancellation, process exit, TTL expiry, or failure revokes the token and stops the verified launcher/client process tree.
 6. Restart recovery validates persisted process creation identities before killing leftovers, restores the settings backup, closes stale rows, clears Selkies tokens, and only then advertises capacity.
@@ -52,7 +56,7 @@ REWYND_ENGINE_SETTINGS_FILE=C:\Users\YOUR_USER\AppData\Local\RewyndFN\settings.j
 REWYND_ERA_BUILD_MAP_JSON={"1":"C:\\Rewynd\\builds\\1.8"}
 ```
 
-Each mapped build must contain `FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe` (or the Win32 equivalent). Add only eras that have actually been installed and tested on that host. Node metadata advertises that list so allocation does not choose a node missing the requested era.
+Each mapped build must contain `FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe` (or the Win32 equivalent) and exactly one matching WPF `Builds` record with a valid `Name`, `Path`, and positive integer `Changelist`. Add only eras that have actually been installed and tested on that host. Node metadata advertises that list so allocation does not choose a node missing the requested era.
 
 Then run:
 
@@ -61,7 +65,7 @@ scripts\run.ps1 -Check
 scripts\run.ps1
 ```
 
-`-Check` validates the Engine/Selkies executables, WPF helper, settings file, explicit era builds, and readiness contract without starting processes or printing secrets. It is a preflight, **not** a GPU/match test. `REWYND_WEB_ORIGINS` must exactly match the website origin. For GitHub Pages it is `https://adiwaddy.github.io` (no `/rewynd-archive` path). Add comma-separated production mirror/development origins as needed.
+`-Check` validates the Engine/Selkies executables, WPF helper, settings JSON, exact mapped build records/changelists, and readiness contract without starting processes or printing secrets. It is a preflight, **not** a GPU/match test. `REWYND_WEB_ORIGINS` must exactly match the website origin. For GitHub Pages it is `https://adiwaddy.github.io` (no `/rewynd-archive` path). Add comma-separated production mirror/development origins as needed.
 
 ## Real-game launch and readiness
 
@@ -86,7 +90,7 @@ REWYND_ENGINE_READY_FILE={session_dir}/game-ready.json
 # REWYND_ENGINE_READY_URL=http://127.0.0.1:7777/ready
 ```
 
-Readiness responses are JSON and must contain `ready: true`, the exact `session_id`, the per-launch `ready_nonce`, exact `player_name`, a live real-client `game_pid`, `backend_online: true`, `match_online: true`, `human_count: 1`, and `bot_count: 50`. The WPF helper derives the match/human evidence from `/admin/api/overview` and `/admin/api/sessions`; other drivers must prove the same contract rather than manufacturing constants. HTTP pollers must return the nonce; the runner never fills it in from its own plan. See `%LOCALAPPDATA%\RewyndCloudRunner\sessions\<id>\engine.log`, `game-driver.log`, `game-plan.json`, and `active.json` for diagnostics.
+Readiness responses are JSON and must contain `ready: true`, the exact `session_id`, the per-launch `ready_nonce`, exact `player_name`, `era`, `mode`, `playlist`, a live real-client `game_pid`, `backend_online: true`, `match_online: true`, `human_count: 1`, and `bot_count: 50`. When the plan has an exact `build` (always the case for `wpf-ui`), the readiness response must echo that changelist too. The WPF helper derives the match/human evidence from `/admin/api/overview` and `/admin/api/sessions`; other drivers must prove the same contract rather than manufacturing constants. HTTP pollers must return the nonce; the runner never fills it in from its own plan. See `%LOCALAPPDATA%\RewyndCloudRunner\sessions\<id>\engine.log`, `game-driver.log`, `game-plan.json`, and `active.json` for diagnostics.
 
 ### External/Wine driver
 

@@ -49,6 +49,31 @@ class ConfigTests(unittest.TestCase):
             )
             self.assertTrue(any("launching/readiness" in problem for problem in validate_host(broken)))
 
+    def test_wpf_preflight_requires_an_exact_registered_build_record(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            engine = root / "RewyndEngine.exe"
+            engine.write_bytes(b"fixture")
+            build = root / "build12"
+            client = build / "FortniteGame" / "Binaries" / "Win64" / "FortniteClient-Win64-Shipping.exe"
+            client.parent.mkdir(parents=True)
+            client.write_bytes(b"fixture")
+            settings = root / "settings.json"
+            settings.write_text(json.dumps({"Builds": []}), encoding="utf-8")
+            config = config_for(
+                root,
+                REWYND_ENGINE_PATH=str(engine),
+                REWYND_GAME_DRIVER="wpf-ui",
+                REWYND_ENGINE_SETTINGS_FILE=str(settings),
+                REWYND_ERA_BUILD_MAP_JSON=json.dumps({"12": str(build)}),
+                SELKIES_MANAGED="false",
+            )
+            problems = validate_host(config)
+            self.assertTrue(any("matching WPF Builds record" in problem for problem in problems))
+            settings.write_text(json.dumps({"Builds": [{"Name": "Season 12", "Path": str(build), "Changelist": 12353830}]}), encoding="utf-8")
+            problems = validate_host(config)
+            self.assertFalse(any("matching WPF Builds record" in problem for problem in problems))
+
     def test_json_command_and_arguments(self):
         with tempfile.TemporaryDirectory() as directory:
             config = config_for(

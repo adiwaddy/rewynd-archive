@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 from pathlib import Path
 from typing import List
 
 from .config import Config
+from .game import GameError, wpf_build_record
 from .util import ConfigError
 
 
@@ -49,8 +51,16 @@ def validate_host(config: Config) -> List[str]:
         if os.name != "nt":
             problems.append("wpf-ui requires an interactive Windows desktop and PowerShell UI Automation")
         settings = Path(config.engine_settings_file or "")
+        settings_value = None
         if not settings.is_file():
             problems.append(f"Engine settings file is missing: {settings}")
+        else:
+            try:
+                settings_value = json.loads(settings.read_text(encoding="utf-8-sig"))
+                if not isinstance(settings_value, dict):
+                    problems.append("Engine settings.json must contain an object")
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                problems.append("Engine settings.json is not valid JSON")
         script = Path(__file__).resolve().parent.parent / "scripts" / "Start-RewyndSession.ps1"
         if not script.is_file():
             problems.append(f"WPF launch helper is missing: {script}")
@@ -64,6 +74,11 @@ def validate_host(config: Config) -> List[str]:
                 problems.append(
                     f"Era {era}: real FortniteClient executable not found under {build}"
                 )
+            if isinstance(settings_value, dict):
+                try:
+                    wpf_build_record(settings_value, root)
+                except GameError as exc:
+                    problems.append(f"Era {era}: {exc}")
         if not shutil.which("powershell.exe") and not shutil.which("powershell"):
             problems.append("PowerShell was not found; wpf-ui cannot invoke the stock launcher")
     return problems

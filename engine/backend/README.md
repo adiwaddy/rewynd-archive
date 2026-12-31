@@ -47,6 +47,8 @@ The actual response includes the complete era metadata and every capability flag
 - An unregistered build returns `known: false`, `version: null`, `era: null`, and every capability as `false`. This is separate from the build allow-list decision.
 - Chapter 2 Season 4 (`14.60`) is the latest registered era. Later eras must be implemented and registered before their capabilities are advertised.
 
+The Electron launcher imports the installed backend's `capabilityManifest(...)` directly before selecting a build, so it does not maintain a second support registry. Unregistered builds and unavailable core gameplay capabilities leave `SelectedBuild` unchanged. For the cloud worker, `GET /admin/api/sessions` includes `build` (the session's `hostBuild`) and `playlistName`; these are loopback-admin evidence fields used to bind a ready match to the requested client and mode. They do not replace native-client or live-match verification.
+
 ## Party join confirmation
 
 Party routes remain under `/party/api/v1/:namespace`, including the compatibility namespace used by existing clients.

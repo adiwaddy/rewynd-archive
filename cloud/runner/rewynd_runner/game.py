@@ -51,6 +51,29 @@ def atomic_bytes(path: Path, value: bytes) -> None:
     os.replace(temporary, path)
 
 
+def wpf_build_record(settings: Dict[str, Any], build_root: str) -> Dict[str, Any]:
+    """Resolve the configured root to one exact, registered WPF build record."""
+    def path_key(value: Any) -> str:
+        if not isinstance(value, str) or not value.strip():
+            return ""
+        return os.path.normcase(os.path.abspath(os.path.normpath(value)))
+
+    target = path_key(build_root)
+    records = settings.get("Builds")
+    matches = [
+        record for record in records if isinstance(record, dict) and path_key(record.get("Path")) == target
+    ] if isinstance(records, list) else []
+    if len(matches) != 1:
+        raise GameError("The mapped build must have exactly one matching WPF Builds record with a changelist")
+    record = matches[0]
+    changelist = record.get("Changelist")
+    if isinstance(changelist, bool) or not isinstance(changelist, int) or changelist <= 0:
+        raise GameError("The mapped WPF build record needs a positive integer Changelist")
+    if not isinstance(record.get("Name"), str) or not record["Name"].strip():
+        raise GameError("The mapped WPF build record needs a valid Name")
+    return record
+
+
 class GameDriver:
     def __init__(self, config: Config):
         self.config = config
@@ -71,6 +94,10 @@ class GameDriver:
         nonce = secrets.token_urlsafe(32)
         client_path = ""
         backup_path = ""
+        build = session.get("build")
+        mode = str(session.get("mode", "battle-royale")).lower()
+        if mode not in MODE_PLAYLISTS:
+            raise GameError(f"Unsupported game mode {mode}; refusing to ignore it")
         if self.config.game_driver == "wpf-ui":
             if os.name != "nt":
                 raise GameError("wpf-ui requires Windows PowerShell UI Automation; use external for Wine")
@@ -78,17 +105,14 @@ class GameDriver:
                 build_root = self.config.era_build_map[int(session.get("era", 14))]
             except (KeyError, ValueError, TypeError) as exc:
                 raise GameError(f"No build is configured for era {session.get('era')}; refusing to ignore era") from exc
-            mode = str(session.get("mode", "battle-royale")).lower()
-            if mode not in MODE_PLAYLISTS:
-                raise GameError(f"Unsupported game mode {mode}; refusing to ignore it")
-            client_path, backup_path = self._prepare_wpf_settings(session, build_root, mode)
+            client_path, backup_path, build = self._prepare_wpf_settings(session, build_root, mode)
         ready_file = ""
         if self.config.engine_ready_file:
             ready_file = self.config.engine_ready_file.format(
                 session_id=str(session["id"]),
                 session_dir=str(session_dir),
                 era=str(session.get("era", 14)),
-                mode=str(session.get("mode", "battle-royale")),
+                mode=mode,
                 player_name=str(session.get("player_name", "Player")),
             )
         plan = {
@@ -97,7 +121,9 @@ class GameDriver:
             "ready_nonce": nonce,
             "player_name": str(session.get("player_name", "Player")),
             "era": int(session.get("era", 14)),
-            "mode": str(session.get("mode", "battle-royale")),
+            "mode": mode,
+            "build": build,
+            "playlist": MODE_PLAYLISTS[mode],
             "backend_url": self.config.engine_backend_url,
             "client_path": client_path,
             "bot_count": 50,
@@ -120,6 +146,7 @@ class GameDriver:
             raise GameError("Engine settings.json is not valid JSON") from exc
         if not isinstance(settings, dict):
             raise GameError("Engine settings.json must contain an object")
+        build_record = wpf_build_record(settings, build_root)
         root = Path(build_root)
         win64 = root / "FortniteGame" / "Binaries" / "Win64" / "FortniteClient-Win64-Shipping.exe"
         win32 = root / "FortniteGame" / "Binaries" / "Win32" / "FortniteClient-Win32-Shipping.exe"
@@ -131,6 +158,7 @@ class GameDriver:
         if not isinstance(profile_key, str):
             profile_key = str(settings.get("ActiveUserId", ""))
         settings["BuildPath"] = str(root)
+        settings["SelectedBuild"] = build_record["Name"]
         settings["PlayerName"] = player_name
         settings["AccountName"] = player_name
         settings["HostServer"] = True
@@ -150,7 +178,7 @@ class GameDriver:
         temporary = settings_path.with_name(settings_path.name + ".rewynd-cloud.tmp")
         temporary.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
         os.replace(temporary, settings_path)
-        return str(client_path), str(backup_path)
+        return str(client_path), str(backup_path), build_record["Changelist"]
 
     def start(self, process: Any, session: Dict[str, Any], plan: Dict[str, Any]) -> Optional[subprocess.Popen]:
         """Start the external helper, if configured, after the real launcher starts."""
@@ -198,7 +226,12 @@ class GameDriver:
             "session_id": plan["session_id"],
             "ready_nonce": plan["ready_nonce"],
             "player_name": plan["player_name"],
+            "era": plan["era"],
+            "mode": plan["mode"],
+            "playlist": plan["playlist"],
         }
+        if plan.get("build") is not None:
+            expected["build"] = plan["build"]
         for key, expected_value in expected.items():
             if value.get(key) != expected_value:
                 raise GameError(f"Game readiness {key} does not match this session")

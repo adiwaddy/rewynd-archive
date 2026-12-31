@@ -1,54 +1,62 @@
-# Rewynd desktop launcher
+# Rewynd Launcher
 
-A frameless Electron launcher for macOS and Windows. It manages the **real Rewynd Engine**, local services, seasons, graphics profiles and the outfit locker. There is no bundled browser arena.
+Electron launcher for the **real Rewynd Engine** on macOS and Windows. It installs/opens the actual Windows client and exposes a native-approved local bridge for Chrome. There is no lightweight arena or substitute game.
 
-## Development
+## Run from source
 
 ```sh
-npm install
-npm run build --prefix ..   # only if website work also needs validation
-npm start
+npm install                 # repository root
+npm --prefix launcher install
+npm run build               # repository root: production website in dist/
+npm --prefix launcher start
 ```
 
-- `main.cjs` owns Engine installation/launch, graphics configuration and IPC.
-- `renderer/` contains the Mac-style launcher UI.
-- `engine/graphics.cjs` applies Smooth/Balanced/Quality presets to the actual client config.
-- `engine/retrac-*.cjs` implements verified, resumable, content-addressed season downloads.
-- `scripts/sync-cosmetics.cjs` refreshes the local locker atlas used by development and release builds.
+For browser integration, also run `npm run dev` in the repository root and open `http://127.0.0.1:5173`. See [`../LOCAL_PLAY.md`](../LOCAL_PLAY.md) for the exact local-first flow, security model, compatibility matrix and test commands.
 
-## Real Engine flow
+## What it does
 
-Home/Era/Download Play actions open the real Engine. If it is not installed, the launcher asks the user to install it. On Mac, `engine/install-mac.sh` sets up Wine/DXMT without Terminal or an admin password; the Windows game runs under Wine/DXMT rather than being described as a native Unreal port.
+- Home/Eras/Library controls open the real Engine; they do not open a browser game window.
+- On macOS, **Install Engine** downloads the pinned Wine/Sikarugir, DXMT and Engine packages, verifies their SHA-256 values, and creates `~/Applications/Rewynd Engine.app`. No Terminal or administrator password is required.
+- On Windows, an installed `RewyndEngine.exe` launches directly from its package directory. Engine package setup is currently guided.
+- The Smooth Mac profile targets 60 FPS, disables motion blur, lowers expensive effects and uses one Battle Royale server.
+- Launcher state and cosmetic catalog stay in per-user storage. Engine career, locker, backend and build data remain in the real Engine.
+- The `rewynd://play` protocol starts/focuses the launcher. Native approval binds a Chrome origin to a session token.
+- The bridge listens on `127.0.0.1:41732` and exposes only health, pairing, Engine/season status, install, play and revoke. Bearer + CSRF authentication, exact origins/Host, body/action limits and path-free responses are mandatory.
 
-Before launch the selected graphics profile is written to the real `GameUserSettings.ini`. Smooth Mac targets 60 FPS, disables motion blur and reduces the default local BR server count to one. The profile can be changed in Engine → Comfort & frame rate.
+## Local Chrome flow
 
-## Tests
+1. Start the launcher and website.
+2. Click **Connect local Engine** in Chrome.
+3. Approve the exact origin in the native Rewynd dialog.
+4. Chrome shows installed/running status and detected local builds; choose Install or Play.
+5. If the device cannot run the real client, explicitly choose the real GPU-stream fallback.
+
+The website era choice is validated against the installed build list and applied before the Engine opens; it never becomes arbitrary executable arguments. Missing builds must be installed first. Before changing `SelectedBuild`, the launcher imports the installed backend's own `capabilityManifest(...)` for the exact changelist and requires the matching era plus Battle Royale, matchmaking and bots. Unregistered builds, module-load failures and unsupported capabilities fail closed without changing settings. In the Engine, **Mods → Match → Time of day** controls the island hour; historical event schedules are separate per-event controls.
+
+## Tests and packaging
 
 ```sh
+node --test ../local-bridge/test.cjs
 npm test
-npx electron . --preview
 npx electron . --smoke
+npm run dist:mac            # arm64 + x64 DMG → ./release
+npm run dist:win            # NSIS + portable ZIP → ./release
 ```
 
-- Unit tests cover graphics config updates and the manifest/chunk downloader.
-- Preview captures Home, Eras, Locker, Engine and Downloads.
-- Smoke checks the bridge, navigation, locker search/style/equip flow and graphics presets without starting a substitute game.
-- Cloud runner tests are under `../cloud/runner`.
+- `--smoke` uses an isolated Engine fixture and a random loopback port. It checks navigation/locker/graphics/season state plus deep-link pairing, authenticated path-free status, invalid Play rejection and session revocation; it never starts the real game or writes the normal career profile.
+- `scripts/sync-game.cjs` copies `../dist` into `game/` for legacy bundled assets; it does not make an arena.
+- `local-bridge/` is included through `extraResources`, and `protocols` registers `rewynd://play` in packaged builds.
+- macOS/Windows artifacts are currently unsigned. Users may need Right-click → Open on macOS or More info → Run anyway under SmartScreen. A signed/notarized release is still required before calling the deployed helper signed.
+- Apple silicon Windows packaging may need Rosetta for electron-builder's x64 `makensis` binary.
 
-## Packaging
+## Layout
 
-```sh
-npm run dist:mac
-npm run dist:win
+```text
+main.cjs               Electron lifecycle, real Engine adapter, protocol + local bridge
+preload.cjs            Narrow contextBridge API for launcher UI
+renderer/              Launcher UI and mirrored offline cosmetic assets
+engine/                Installer, graphics profile and shared Retrac downloader
+../local-bridge/       Origin-bound sessions, loopback API, deep links and tests
+scripts/               Website/cosmetic synchronization
+release/               Generated installers (git-ignored)
 ```
-
-Electron Builder packages the launcher and unpacked Engine helpers. Build the current website separately when needed; no website/arena copy is included in the desktop app.
-
-Release outputs belong in `release/` (ignored). Update public SHA-256 checksums and installer assets whenever Engine binaries or launcher files change.
-
-## Current implementation notes
-
-- 3,062-outfit catalog and local render atlas are available offline.
-- Season manifests are hash-verified and downloaded into a shared content-addressed cache. APFS copy-on-write materialization is used where available.
-- A complete 62 GB Chapter 2 Season 4 download is not required for development tests.
-- Third-party manifests/CDNs are not automatically open-source grants. Review `engine/README-RETRAC.md` and project provenance before production use.

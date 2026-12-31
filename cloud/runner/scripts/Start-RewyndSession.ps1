@@ -87,6 +87,15 @@ while ((Get-Date) -lt $Deadline) {
 }
 if (-not $BackendReady) { throw "The local Rewynd backend did not become ready" }
 
+$Capabilities = Invoke-Backend 'GET' "/rewynd/api/capabilities/$($Plan.build)"
+if ($Capabilities.known -ne $true -or [int]$Capabilities.era.season -ne [int]$Plan.era) {
+    throw "The local backend does not register this exact build for the requested era"
+}
+if ($Capabilities.capabilities.battleRoyale -ne $true -or $Capabilities.capabilities.matchmaking -ne $true -or $Capabilities.capabilities.bots -ne $true) {
+    throw "The selected build does not provide the required Battle Royale, matchmaking and bots capabilities"
+}
+Write-Step "Backend capability manifest accepted for CL-$($Plan.build)"
+
 $Current = Invoke-Backend 'GET' '/admin/api/settings'
 $BotLevel = 5
 $FillTeams = $false
@@ -155,6 +164,8 @@ while ((Get-Date) -lt $Deadline) {
         $Online = $OnlinePlayers.Count -eq 1 -and @($OnlinePlayers | Where-Object { $_.displayName -ieq [string]$Plan.player_name }).Count -eq 1
         $Sessions = @(Invoke-Backend 'GET' '/admin/api/sessions')
         $MatchingSessions = @($Sessions | Where-Object {
+            [string]$_.build -eq [string]$Plan.build -and
+            [string]$_.playlistName -eq [string]$Plan.playlist -and
             @($_.players | Where-Object { $_.displayName -ieq [string]$Plan.player_name }).Count -eq 1
         })
         $MatchFound = $MatchingSessions.Count -eq 1 -and @($MatchingSessions[0].players).Count -eq 1
@@ -167,7 +178,7 @@ while ((Get-Date) -lt $Deadline) {
 }
 if (-not $WindowReady) { throw "The real game client never opened a responsive window" }
 if (-not $Online) { throw "The backend must show exactly one online human with this session's player name" }
-if (-not $MatchFound) { throw "The named player did not appear alone in exactly one real backend match" }
+if (-not $MatchFound) { throw "The named player did not appear alone in exactly one backend match with the requested build and playlist" }
 
 $Ready = [ordered]@{
     version = 1
@@ -177,6 +188,8 @@ $Ready = [ordered]@{
     player_name = [string]$Plan.player_name
     era = [int]$Plan.era
     mode = [string]$Plan.mode
+    build = [int]$Plan.build
+    playlist = [string]$Plan.playlist
     game_pid = $GamePid
     game_path = [string]$Plan.client_path
     backend_online = $true

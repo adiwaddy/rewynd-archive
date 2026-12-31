@@ -208,6 +208,9 @@ class EngineLauncher:
         if plan:
             env["REWYND_GAME_READY_NONCE"] = str(plan["ready_nonce"])
             env["REWYND_GAME_READY_FILE"] = str(plan.get("ready_file") or "")
+            env["REWYND_PLAYLIST"] = str(plan["playlist"])
+            if plan.get("build") is not None:
+                env["REWYND_BUILD"] = str(plan["build"])
         return env
 
     def working_directory(self, session: Dict[str, Any]) -> str:

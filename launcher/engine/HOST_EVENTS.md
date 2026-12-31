@@ -5,10 +5,10 @@ Electron can use the existing loopback backend directly; no WPF window and no de
 ```js
 const { readHostEvents, writeHostEvents } = require('./engine/host-events.cjs');
 
-const current = await readHostEvents({ port: settings.BackendPort || 8640, build: selected.Changelist });
+const current = await readHostEvents({ port: hosting.Backend?.Port || settings.BackendPort || 8640, build: selected.Changelist });
 ```
 
-`port` is the current Engine `BackendPort` (the live session measured during this work used 5595). The adapter always calls `http://127.0.0.1`, never a remote server. It validates the response's exact `build`, `events[]`, and `ltms.list[]`. An older Engine response without `ltms.list` returns `engine-event-contract-required`; do not show LTM controls from assumptions or from an era label.
+`port` is the live hosting `Backend.Port`, with the current `BackendPort` as fallback (the live session measured during this work used 5595 while `BackendPort` remained 8640). `host-backend.cjs` can validate/discover that service from `/admin/api/overview`. The adapter always calls `http://127.0.0.1`, never a remote server. It validates the response's exact `build`, `events[]`, and `ltms.list[]`. An older Engine response without `ltms.list` returns `engine-event-contract-required`; do not show LTM controls from assumptions or from an era label.
 
 ## Writes
 
@@ -39,6 +39,6 @@ Other accepted changes are `{ on: boolean }`, event `{ event, mode, startAt? }`,
 
 ## Evidence and limits (Dec 31 2026)
 
-- 6 event-adapter tests plus 6 host-play tests pass. Backend event/route suite passes 39/39, including real Infinity Gauntlet enable/disable on 4.1/4.2 and rejection on 14.60.
-- The adapter was run against the live loopback service on port 5595 for CL 3724489. It correctly returned `engine-event-contract-required`; source/package/installed backend parity still needs ROOT synchronization and a backend restart after the live session.
-- No live event configuration was mutated during validation. These are API/contract tests, not a claim that Thanos, The Device, or Galactus was played in a native match.
+- Event/LTM tests now include global options and 8 event-adapter tests; the full backend suite passes 40/40, including real Infinity Gauntlet enable/disable on 4.1/4.2 and rejection on 14.60.
+- Source, package and installed `admin/routes.js` are byte-identical. A live CL 13498980 read on port 5595 exposed the current `ltms.list` contract and The Device with `canSet:false`, without mutating event configuration.
+- These are API/contract tests, not a claim that Thanos, The Device, or Galactus was played in a native match.

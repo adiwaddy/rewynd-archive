@@ -25,6 +25,13 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 
 ## Workstreams
 
+### LOCAL — Local-first real Engine bridge
+
+- **Owner:** Kimi local-play chat (started Dec 31 2026).
+- **Owns:** `local-bridge/**`, `LOCAL_PLAY.md`, and focused browser bridge files listed here once identified. Integration changes to launcher/downloader/cloud files require coordination in this document.
+- **Status:** Claiming lane; auditing Chrome, launcher, installer and season cache flows.
+- **Next:** implement and test a secure local helper/launcher bridge, honest compatibility guidance and a real-client vertical slice.
+
 ### ROOT — Mac launcher + integration
 
 - **Owner:** main integration chat.
@@ -65,15 +72,16 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 
 - **Owner:** lead support chat (started Dec 31 2026).
 - **Owns:** package/catalog provenance assets, release QA scripts and docs/handoff notes; coordinates with ROOT before touching launcher UI.
-- **Status:** Launcher catalog live-refresh host removed; `test-retrac-engine.cjs` abort assertion fixed and 12/12 engine tests pass.
-- **Next:** mirror outfit art under Rewynd-owned URLs/bundle so the locker never contacts a third-party host; verify release artifacts and refresh checksums after changes.
+- **Status:** Outfit locker is now fully private/offline: 16,365 renders mirrored into 15 local WebP sprite sheets (`public/cosmetics/atlas/`, 61.6 MB) and rendered through the launcher SVG sprite helper. Catalogs share opaque `rw-*` ids, scrub Fortnite/Athena labels and contain no third-party image URLs; `launcher/scripts/sync-cosmetics.cjs` copies catalog+sheets into the renderer before dev/dist. Evidence: `npm run verify:cosmetics` passed (3,062 outfits, 16,365 locators, 15 sheets); `npm run build` passed; headless Chrome launcher check opened Locker (72 cards), preview modal (11 styles), equipped (custom avatar), zero JS errors, only localhost + `adiwaddy.github.io` (remote season manifest) requests. Retrac engine tests now 15/15 with SEASONS agent additions.
+- **Commit:** `badd85e`.
+- **Next:** rebuild v1.1.0 launcher artifacts with the new offline hero/locker assets, refresh `SHA256SUMS.txt`, upload, and verify the live downloads; then audit remaining engine/browser provenance.
 
 ### BUSINESS — Features and monetization
 
-- **Owner:** Business/features chat (extra prompt B).
-- **Owns:** research and actionable feature/monetization plan; code only in explicitly claimed files.
-- **Status:** Not started.
-- **Next:** prioritized features, pricing/unit economics, anti-pay-to-win plan, cloud cost controls and implementation backlog.
+- **Owner:** Kimi business/features chat (started Dec 31 2026).
+- **Owns:** `FEATURE_MONETIZATION.md`; research and actionable feature/monetization plan. Code only in explicitly claimed files.
+- **Status:** Claiming lane; auditing implemented Engine, backend, cloud, launcher and website capabilities before drafting the roadmap.
+- **Next:** map implemented reality to a prioritized feature/pricing backlog, then choose a safe unclaimed vertical slice or provide integration-ready specifications.
 
 ## Integration notes
 

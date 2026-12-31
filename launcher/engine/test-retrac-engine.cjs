@@ -552,11 +552,13 @@ test('14.60 full season package binds exact client and historical content comple
       assert.equal(plan.content.liveEvent.id, 'galactusEvent1460');
       assert.equal(plan.content.ltm.id, 'galactusEvent');
       assert.equal(plan.content.networkBytes, 0);
-      assert.equal(plan.totalBytes, plan.client.downloadBytes + plan.client.installBytes + plan.content.totalBytes);
+      assert.equal(plan.client.assemblyBytes, plan.client.installBytes);
+      assert.equal(plan.totalBytes, plan.client.downloadBytes + plan.client.assemblyBytes + plan.client.installBytes + plan.content.totalBytes);
       const events = [];
       const result = await installFullSeasonPackage({
         plan,
         mirrors: [base],
+        materialize: 'copy',
         concurrency: 2,
         onProgress: (event) => events.push(event),
       });
@@ -569,6 +571,9 @@ test('14.60 full season package binds exact client and historical content comple
       assert.equal(result.marker.buildVersion, fixture.manifest.buildVersion);
       assert.equal(result.marker.content.ltm, 'galactusEvent');
       assert.equal(result.clientResult.materializedBytes, plan.client.installBytes);
+      assert.equal(result.clientResult.materializedCopiedBytes, plan.client.installBytes);
+      assert.ok(events.some((event) => event.event === 'file-materialize-start'));
+      assert.ok(events.some((event) => event.event === 'file-materialize-progress'));
       assert.equal(events.at(-1).type, 'full-season-complete');
       assert.equal(events.at(-1).completedBytes, plan.totalBytes);
       assert.equal(events.at(-1).totalBytes, plan.totalBytes);
@@ -576,6 +581,20 @@ test('14.60 full season package binds exact client and historical content comple
       assert.ok(events.every((event, index) => index === 0 || event.completedBytes >= events[index - 1].completedBytes));
       assert.equal(handler.requests.length, 2);
       assert.equal((await fsp.stat(path.join(plan.client.outputDir, fixture.manifest.launchExe))).size > 0, true);
+      const resumed = await planFullSeasonPackage({
+        manifest: fixture.manifest,
+        outputDir: plan.client.outputDir,
+        cacheDir: plan.client.plan.cacheDir,
+        enginePackageRoot: plan.enginePackageRoot,
+      });
+      assert.equal(resumed.client.installBytes, 0);
+      assert.equal(resumed.client.assemblyBytes, 0);
+      assert.equal(resumed.totalBytes, resumed.content.totalBytes);
+      assert.equal(resumed.completedBytes, resumed.totalBytes);
+      const resumedResult = await installFullSeasonPackage({ plan: resumed, mirrors: [base] });
+      assert.equal(resumedResult.ready, true);
+      assert.equal(resumedResult.clientResult.verifiedFiles, 4);
+      assert.equal(handler.requests.length, 2, 'verified install and content require no more network');
     });
   });
 });
@@ -654,6 +673,39 @@ test('install assembles files, verifies SHA-1, and skips verified files', async 
         verifyFile(path.join(outputDir, 'docs/readme.txt'), fixture.manifest.files[0], { signal: controller.signal }),
         (error) => error.name === 'AbortError',
       );
+    });
+  });
+});
+
+test('cancelled materialization preserves assembled data and resumes without network', async () => {
+  const fixture = makeFixture();
+  await withTemp(async (root) => {
+    const handler = chunkRequestHandler(fixture);
+    await withServer(handler, async (base) => {
+      const outputDir = path.join(root, 'output');
+      const cacheDir = path.join(root, 'cache');
+      const controller = new AbortController();
+      await assert.rejects(installBuild({
+        manifest: fixture.manifest,
+        mirrors: [base],
+        outputDir,
+        cacheDir,
+        materialize: 'copy',
+        signal: controller.signal,
+        onProgress(event) {
+          if (event.type === 'file-materialize-progress') controller.abort();
+        },
+      }), (error) => error.name === 'AbortError');
+      assert.equal(fs.existsSync(path.join(outputDir, 'docs/readme.txt.part')), false);
+      assert.equal(await verifyFile(fileObjectPath(cacheDir, fixture.manifest.files[0]), fixture.manifest.files[0]), true);
+      const requests = handler.requests.length;
+      const resumed = await installBuild({ manifest: fixture.manifest, mirrors: [base], outputDir, cacheDir, materialize: 'copy' });
+      assert.equal(resumed.materializedBytes, fixture.manifest.installSize);
+      assert.equal(resumed.fileObjectHits, 1);
+      assert.equal(handler.requests.length, requests, 'all required verified content is reused');
+      assert.deepEqual(await fsp.readFile(path.join(outputDir, 'docs/readme.txt')), fixture.file1);
+      assert.deepEqual(await fsp.readFile(path.join(outputDir, 'docs/partial.txt')), fixture.file2);
+      assert.equal((await fsp.stat(path.join(outputDir, 'empty.txt'))).size, 0);
     });
   });
 });

@@ -334,12 +334,17 @@ Pass an `AbortSignal` as `signal`. `onProgress` receives:
 * Lock: `object-lock-wait`
 * Chunks: `chunk-cached`, `chunk-cache-invalid`, `chunk-start`, `chunk-progress`,
   `chunk-complete`, `chunk-error`, `chunk-retry`, `chunk-settled`
-* Files/install: `install-start`, `file-start`, `file-progress`, `file-complete`,
+* Files/install: `install-start`, `file-start`, `file-progress`,
+  `file-materialize-start`, `file-materialize-progress`, `file-complete`,
   `install-complete`
 
 Install events also carry cumulative `completedChunks`, `completedBytes`,
 `networkBytes`, materialization counters, `totalChunks`, and `totalBytes`.
 `chunk-progress` includes `chunkBytes`, `networkDelta`, and `networkChunkBytes`.
+`file-materialize-progress` includes the output `filename`, `fileBytes` and
+`completedFileBytes` during verified streaming copies. The full-season progress
+adapter combines file assembly and materialization without charging resumed cached
+file objects twice.
 Retry delays use capped exponential backoff (`retryDelayMs * 2^attempt`, bounded by
 `retryMaxDelayMs`). HTTP `Retry-After` seconds/date values are honored within that
 same cap. `manifest-retry` and `chunk-retry` report the completed attempt, next

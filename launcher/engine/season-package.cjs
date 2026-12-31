@@ -204,6 +204,7 @@ function noInternalPlan(plan) {
     changelist: plan.changelist,
     downloadBytes: plan.client.downloadBytes,
     intermediateBytes: plan.client.intermediateBytes,
+    assemblyBytes: plan.client.assemblyBytes,
     installBytes: plan.client.installBytes,
     contentBytes: plan.content.totalBytes,
     completedBytes: plan.completedBytes,
@@ -234,7 +235,7 @@ async function planFullSeasonPackage(options = {}) {
     client = {
       kind, build, outputDir, archivePath: status.archive,
       installRoot: path.join(outputDir, 'Builds', 'Chapter 2 Season 2'),
-      downloadBytes: build.size, intermediateBytes: build.size, installBytes: build.installedSize,
+      downloadBytes: build.size, intermediateBytes: build.size, assemblyBytes: 0, installBytes: build.installedSize,
       completedBytes: status.completedBytes,
     };
   } else {
@@ -242,11 +243,13 @@ async function planFullSeasonPackage(options = {}) {
     client = {
       kind, manifest: options.manifest, plan,
       outputDir: plan.outputDir, installRoot: plan.outputDir,
-      downloadBytes: plan.downloadSize, intermediateBytes: 0, installBytes: plan.installSize,
+      downloadBytes: plan.downloadSize, intermediateBytes: 0,
+      assemblyBytes: plan.installSize - plan.cachedFileObjectBytes,
+      installBytes: plan.installSize,
       completedBytes: 0,
     };
   }
-  const totalBytes = client.downloadBytes + client.intermediateBytes + client.installBytes + content.totalBytes;
+  const totalBytes = client.downloadBytes + client.intermediateBytes + client.assemblyBytes + client.installBytes + content.totalBytes;
   const completedBytes = content.totalBytes + client.completedBytes;
   if (!Number.isSafeInteger(totalBytes) || !Number.isSafeInteger(completedBytes)) {
     throw seasonPackageError('the install plan is too large to measure.');
@@ -267,6 +270,7 @@ function createFullSeasonProgress(plan, onProgress) {
   if (!plan || plan.contract !== FULL_SEASON_PACKAGE_CONTRACT) throw new TypeError('A full season plan is required.');
   let downloadBytes = plan.client.completedBytes || 0;
   let intermediateBytes = 0;
+  let assemblyBytes = 0;
   let materializedBytes = 0;
   let inFlightFileBytes = 0;
   let networkBytes = 0;
@@ -274,10 +278,10 @@ function createFullSeasonProgress(plan, onProgress) {
   const supportBytes = plan.content.totalBytes;
 
   function snapshot(event = 'full-season-progress') {
-    const inFlight = Math.min(inFlightFileBytes, Math.max(0, plan.client.installBytes - materializedBytes));
+    const inFlight = Math.min(inFlightFileBytes, Math.max(0, plan.client.installBytes + plan.client.assemblyBytes - assemblyBytes - materializedBytes));
     const completedBytes = completed
       ? plan.totalBytes
-      : Math.min(plan.totalBytes, supportBytes + downloadBytes + intermediateBytes + materializedBytes + inFlight);
+      : Math.min(plan.totalBytes, supportBytes + downloadBytes + intermediateBytes + assemblyBytes + materializedBytes + inFlight);
     return {
       type: event === 'full-season-complete' ? event : 'full-season-progress',
       event: event === 'full-season-complete' ? 'install-complete' : event,
@@ -290,10 +294,10 @@ function createFullSeasonProgress(plan, onProgress) {
       completedContentBytes: supportBytes,
       contentBytes: supportBytes,
       completedClientBytes: Math.min(
-        plan.client.downloadBytes + plan.client.intermediateBytes + plan.client.installBytes,
-        downloadBytes + intermediateBytes + materializedBytes + inFlight,
+        plan.client.downloadBytes + plan.client.intermediateBytes + plan.client.assemblyBytes + plan.client.installBytes,
+        downloadBytes + intermediateBytes + assemblyBytes + materializedBytes + inFlight,
       ),
-      clientBytes: plan.client.downloadBytes + plan.client.intermediateBytes + plan.client.installBytes,
+      clientBytes: plan.client.downloadBytes + plan.client.intermediateBytes + plan.client.assemblyBytes + plan.client.installBytes,
     };
   }
 
@@ -307,6 +311,11 @@ function createFullSeasonProgress(plan, onProgress) {
     if (event?.networkBytes !== undefined) networkBytes = event.networkBytes;
     if (type === 'file-start') inFlightFileBytes = 0;
     if (type === 'file-progress') inFlightFileBytes = event.completedFileBytes || 0;
+    if (type === 'file-materialize-start') {
+      assemblyBytes += inFlightFileBytes;
+      inFlightFileBytes = 0;
+    }
+    if (type === 'file-materialize-progress') inFlightFileBytes = event.completedFileBytes || 0;
     if (type === 'file-complete' || type === 'install-complete') inFlightFileBytes = 0;
     const result = snapshot(type);
     onProgress?.(result);

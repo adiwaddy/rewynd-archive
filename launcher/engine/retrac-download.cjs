@@ -715,9 +715,13 @@ async function copyFileVerified(source, destination, expected, options) {
       const readBuffer = buffer.subarray(0, Math.min(buffer.length, expected.size - position));
       const { bytesRead } = await sourceHandle.read(readBuffer, 0, readBuffer.length, position);
       if (!bytesRead) throw new DownloadError('Cached file changed while it was being copied');
-      await writeAll(destinationHandle, buffer.subarray(0, bytesRead), position);
-      hash.update(buffer.subarray(0, bytesRead));
+      await writeAll(destinationHandle, readBuffer.subarray(0, bytesRead), position);
+      hash.update(readBuffer.subarray(0, bytesRead));
       position += bytesRead;
+      options.onProgress?.({
+        type: 'file-materialize-progress', filename: expected.relativePath,
+        fileBytes: expected.size, completedFileBytes: position,
+      });
     }
     throwIfAborted(options.signal);
     if (hash.digest('hex') !== expected.sha1) throw new DownloadError('Materialized file failed SHA-1 verification');
@@ -734,6 +738,7 @@ async function copyFileVerified(source, destination, expected, options) {
 
 async function materializeFile(entry, mode, options) {
   const { file, outputPath, outputPart, fileObject } = entry;
+  options.onProgress?.({ type: 'file-materialize-start', filename: file.relativePath, fileBytes: file.size });
   throwIfAborted(options.signal);
   await fsp.mkdir(path.dirname(outputPath), { recursive: true });
   safeOutputPath(options.outputDir, file.relativePath);
@@ -868,7 +873,9 @@ async function installBuild(options) {
       });
       if (objectResult.assembled) state.fileObjectAssembled += 1;
       else state.fileObjectHits += 1;
-      const materialized = await materializeFile(entry, materialize, { ...options, outputDir: plan.outputDir });
+      const materialized = await materializeFile(entry, materialize, {
+        ...options, outputDir: plan.outputDir, onProgress: emit,
+      });
       state.materializedBytes += materialized.logicalBytes;
       if (materialized.method === 'copy') state.materializedCopiedBytes += materialized.logicalBytes;
       else state.materializedSharedBytes += materialized.logicalBytes;

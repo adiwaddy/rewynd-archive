@@ -72,7 +72,7 @@ Omit `--launch` to stop after authenticated Engine/season status. The smoke expe
 - Listens only on `127.0.0.1:41732`; there is no LAN/public listener.
 - `/health` reveals only bridge/protocol metadata. Engine status requires a session.
 - A new browser creates a 128-bit session ID and 256-bit pairing proof. The deep link binds them to the browser origin.
-- Native launcher approval is mandatory. A random website cannot approve itself through Chrome. The explicit `REWYND_LOCAL_E2E=1` development flag is the only automated-approval exception and is never enabled in packaged builds.
+- Native launcher approval is mandatory. A random website cannot approve itself through Chrome. Only the isolated `--smoke` fixture and the explicit `REWYND_LOCAL_E2E=1` development flag automate approval; neither exception is enabled in packaged production builds.
 - Pairing returns separate 256-bit bearer and CSRF tokens. Credentials are saved in browser storage when available and persist across restarts; the launcher persists the paired session in a user-only `0600` file (`0700` directory on macOS).
 - Every request must have an exact allowed `Origin` and `Host: 127.0.0.1:<port>`; arbitrary Host headers/DNS rebinding are rejected.
 - State-changing install/play/revoke calls require the CSRF token. CORS/preflight uses explicit headers and Private Network Access headers.
@@ -134,10 +134,11 @@ node --test local-bridge/test.cjs
 node --test local-bridge/test.cjs launcher/engine/graphics.test.cjs launcher/engine/package-integrity.test.cjs launcher/engine/seasons.test.cjs launcher/engine/test-retrac-engine.cjs
 npm run build
 node --check launcher/main.cjs
+./launcher/node_modules/.bin/electron launcher --smoke
 git diff --check
 ```
 
-The automated suite exercises strict deep-link parsing, origin/Host defenses, CORS/PNA preflight (including error responses), native-approval state transitions, token persistence, CSRF, status privacy, bounded actions, invalid/oversized bodies, revocation and real-file season fixtures. Downloader fixtures prove shared chunks across manifests and per-content locking; no production download is claimed by those tests.
+The automated suite exercises strict deep-link parsing, origin/Host defenses, CORS/PNA preflight (including error responses), native-approval state transitions, token persistence, CSRF, status privacy, bounded actions, invalid/oversized bodies, revocation and real-file season fixtures. The isolated Electron smoke runs the actual main-process adapter on a random loopback port and verifies pairing, authenticated path-free status, invalid Play rejection and revocation without launching a game. Downloader fixtures prove shared chunks across manifests and per-content locking; no production download is claimed by those tests.
 
 ### Real-device smoke — Dec 31 2026
 

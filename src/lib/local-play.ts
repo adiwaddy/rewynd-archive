@@ -5,8 +5,41 @@ const PAIR_WINDOW_MS = 90_000;
 export interface LocalSeasonStatus {
   name: string;
   changelist: number | null;
+  eraId?: number | null;
   installed: boolean;
   selected: boolean;
+  packageRequired?: boolean;
+  packageReady?: boolean | null;
+}
+
+export interface LocalLibraryStatus {
+  id: string;
+  label: string;
+  eraId: number | null;
+  installed: boolean;
+  build?: {
+    buildVersion: string;
+    changelist: number | null;
+    eraId: number | null;
+  } | null;
+  cache?: {
+    logicalBytes: number;
+    allocatedBytes: number;
+    chunkBytes: number;
+    fileBytes: number;
+    chunkObjects: number;
+    fileObjects: number;
+  };
+  job: {
+    active: boolean;
+    stage: string;
+    completedBytes: number;
+    totalBytes: number;
+    wholeCompletedBytes: number;
+    wholeTotalBytes: number;
+    networkBytes: number;
+    lastResult?: { ok: boolean; cancelled: boolean; error?: string };
+  };
 }
 
 export interface LocalEngineStatus {
@@ -203,8 +236,8 @@ export async function connectLocalBridge(intent: 'connect' | 'install' | 'play',
   throw new LocalPlayError('Local pairing was not approved in time. Click connect and approve it in Rewynd Launcher.', 0, 'pair_timeout');
 }
 
-async function localAction(path: '/v1/install' | '/v1/play', eraId?: number): Promise<LocalActionResult> {
-  const body = path === '/v1/play' ? { eraId } : {};
+async function localAction(path: '/v1/install' | '/v1/play' | '/v1/library/install' | '/v1/library/cancel', eraId?: number): Promise<LocalActionResult> {
+  const body = path === '/v1/play' || path === '/v1/library/install' ? { eraId } : {};
   const result = await requestLocal(path, authenticated({
     method: 'POST',
     body: JSON.stringify(body),
@@ -215,6 +248,26 @@ async function localAction(path: '/v1/install' | '/v1/play', eraId?: number): Pr
 
 export function installLocalEngine(): Promise<LocalActionResult> {
   return localAction('/v1/install');
+}
+
+function packageEra(eraId: number): number {
+  if (![12, 14].includes(eraId)) throw new LocalPlayError('Choose a packaged Season 2 or Season 4 build.');
+  return eraId;
+}
+
+export async function getLocalLibraryStatus(eraId: number): Promise<LocalLibraryStatus> {
+  const requested = packageEra(eraId);
+  const result = await requestLocal(`/v1/library?eraId=${requested}`, authenticated()) as { library?: LocalLibraryStatus };
+  if (!result.library || result.library.eraId !== requested) throw new LocalPlayError('The launcher returned the wrong season package status.');
+  return result.library;
+}
+
+export function installLocalSeason(eraId: number): Promise<LocalActionResult> {
+  return localAction('/v1/library/install', packageEra(eraId));
+}
+
+export function cancelLocalSeason(): Promise<LocalActionResult> {
+  return localAction('/v1/library/cancel');
 }
 
 export function playLocalEngine(eraId: number): Promise<LocalActionResult> {

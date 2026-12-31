@@ -25,7 +25,7 @@
 
 **Real Engine paths**
 - Fifteen season references (ids `0–14`) select full real-Engine packages; only one complete season is installed at a time.
-- Local Play pairs Chrome with Rewynd Launcher and opens the installed Engine on the same Mac or PC.
+- Local Play pairs Chrome with Rewynd Launcher and opens the installed Engine on the same Mac or PC. Supported full-season packages expose real whole-package progress and pause/resume through the authenticated local bridge.
 - When a real GPU runner is available, CloudPlay can allocate the full Engine and stream it into Chrome. This is conditional infrastructure, not a claim that cloud is currently available.
 - Session allocation, capability-aware polling, secure owner capabilities, live iframe streaming, cancellation and retry remain in `CloudPlay.tsx`; there is no Battleworld or lightweight arena fallback.
 - Battle Royale, Arena and tournaments follow real build capabilities. Best-of-season live events, including Thanos, are offered only when the exact real build and playlist support them.

@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Cloud, Download, HardDrive, LoaderCircle, MonitorPlay, Play } from 'lucide-react';
 import {
+  cancelLocalSeason,
   connectLocalBridge,
   detectLocalBridge,
+  getLocalLibraryStatus,
   installLocalEngine,
+  installLocalSeason,
   LocalPlayError,
   playLocalEngine,
   type LocalEngineStatus,
+  type LocalLibraryStatus,
 } from '../lib/local-play';
 
 type Phase = 'checking' | 'unsupported' | 'unavailable' | 'unpaired' | 'pairing' | 'ready' | 'busy' | 'failed';
@@ -25,10 +29,19 @@ function desktopBridgeDevice(): boolean {
   return /Windows NT|Macintosh/i.test(userAgent);
 }
 
+function formatBytes(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const unit = Math.min(units.length - 1, Math.floor(Math.log(value) / Math.log(1000)));
+  return `${(value / 1000 ** unit).toFixed(unit >= 2 ? 1 : 0)} ${units[unit]}`;
+}
+
 export default function LocalPlay({ eraId, eraName, onCloudFallback, launchRequest = 0 }: LocalPlayProps) {
   const desktopDevice = desktopBridgeDevice();
+  const packagedEra = eraId === 12 || eraId === 14;
   const [phase, setPhase] = useState<Phase>(desktopDevice ? 'checking' : 'unsupported');
   const [engine, setEngine] = useState<LocalEngineStatus | null>(null);
+  const [library, setLibrary] = useState<LocalLibraryStatus | null>(null);
   const [message, setMessage] = useState(
     desktopDevice
       ? 'Chrome controls the real client; the game renders on this device.'
@@ -40,7 +53,9 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
   const refresh = useCallback(async (announce = false) => {
     try {
       const result = await detectLocalBridge();
+      const nextLibrary = result.paired && packagedEra ? await getLocalLibraryStatus(eraId) : null;
       setEngine(result.engine);
+      setLibrary(nextLibrary);
       setPhase(result.paired ? 'ready' : 'unpaired');
       if (result.paired && announce) setMessage('Local session approved. Career, locker and backend files stay in the real Engine.');
       return result.paired;
@@ -54,7 +69,7 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
       }
       return false;
     }
-  }, []);
+  }, [eraId, packagedEra]);
 
   const connect = useCallback(async (intent: Intent = 'connect') => {
     controllerRef.current?.abort();
@@ -64,19 +79,23 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
     setMessage('Approve this exact Chrome origin in Rewynd Launcher. Nothing is approved silently.');
     try {
       const status = await connectLocalBridge(intent, controller.signal);
+      const nextLibrary = packagedEra ? await getLocalLibraryStatus(eraId) : null;
       setEngine(status);
+      setLibrary(nextLibrary);
       setPhase('ready');
       if (intent === 'play' && status.supported) {
         setPhase('busy');
-        if (status.installed) {
-          await playLocalEngine(eraId);
-          setMessage('The real Engine is open with your chosen installed season. Use its Library to switch builds.');
-        } else {
+        if (!status.installed) {
           await installLocalEngine();
           setMessage('Engine installation started in Rewynd Launcher. Keep the launcher open.');
+        } else if (packagedEra && !nextLibrary?.installed) {
+          await installLocalSeason(eraId);
+          setMessage('The full season and its events are downloading together in Rewynd Launcher.');
+        } else {
+          await playLocalEngine(eraId);
+          setMessage('The real Engine is open with your chosen installed season. Use its Library to switch builds.');
         }
-        const latest = await detectLocalBridge();
-        if (latest.engine) setEngine(latest.engine);
+        await refresh();
       } else {
         setMessage('Local session approved. Career, locker and backend files stay in the real Engine.');
       }
@@ -87,7 +106,7 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
     } finally {
       if (controllerRef.current === controller) controllerRef.current = null;
     }
-  }, [eraId]);
+  }, [eraId, packagedEra, refresh]);
 
   useEffect(() => {
     if (!desktopDevice) return;
@@ -100,6 +119,14 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
       controllerRef.current?.abort();
     };
   }, [desktopDevice, connect, refresh]);
+
+  useEffect(() => {
+    if (!packagedEra || !library?.job.active || controllerRef.current) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh();
+    }, 2500);
+    return () => window.clearInterval(timer);
+  }, [library?.job.active, packagedEra, refresh]);
 
   const install = async () => {
     setPhase('busy');
@@ -116,7 +143,38 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
     }
   };
 
+  const installSeason = async () => {
+    if (!packagedEra) return;
+    const resuming = Boolean(library?.job.lastResult?.cancelled || Number(library?.job.wholeCompletedBytes) > 0);
+    setPhase('busy');
+    setMessage(`${resuming ? 'Resuming' : 'Starting'} the one full-season download for ${eraName}. The client and its events come together…`);
+    try {
+      await installLocalSeason(eraId);
+      setMessage('The full season and its events are downloading together in Rewynd Launcher.');
+      await refresh();
+    } catch (error) {
+      setPhase('failed');
+      setMessage(error instanceof Error ? error.message : 'The full-season download could not start.');
+    }
+  };
+
+  const pauseSeason = async () => {
+    setPhase('busy');
+    try {
+      await cancelLocalSeason();
+      setMessage('Season download paused. Verified progress is kept for the next resume.');
+      await refresh();
+    } catch (error) {
+      setPhase('failed');
+      setMessage(error instanceof Error ? error.message : 'The season download could not be paused.');
+    }
+  };
+
   const play = async () => {
+    if (packagedEra && !library?.installed) {
+      await installSeason();
+      return;
+    }
     setPhase('busy');
     setMessage(`Opening the real Rewynd Engine for ${eraName}…`);
     try {
@@ -154,11 +212,32 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
   const primary = () => {
     if (phase === 'unavailable' || phase === 'unpaired' || phase === 'failed') return connect('connect');
     if (phase !== 'ready' || !engine?.supported) return undefined;
-    return engine.installed ? play() : install();
+    if (!engine.installed) return install();
+    if (packageWorking) return undefined;
+    if (packagedEra && !library?.installed) return installSeason();
+    return play();
   };
 
   const installedSeasons = engine?.seasons.filter((season) => season.installed) ?? [];
   const selectedSeason = installedSeasons.find((season) => season.selected) ?? installedSeasons[0];
+  const packageWorking = packagedEra && library?.job.active === true;
+  const wholeCompleted = Math.max(0, Number(library?.job.wholeCompletedBytes ?? 0));
+  const wholeTotal = Math.max(0, Number(library?.job.wholeTotalBytes ?? 0));
+  const packagePaused = packagedEra && library !== null && !library.installed && !packageWorking
+    && (library.job.lastResult?.cancelled === true || wholeCompleted > 0);
+  const progressPercent = wholeTotal > 0 ? Math.min(100, Math.round((wholeCompleted / wholeTotal) * 100)) : null;
+  const showPackageProgress = packagedEra && library !== null && (
+    packageWorking || packagePaused || (!library.installed && wholeTotal > 0)
+  );
+
+  useEffect(() => {
+    if (!packageWorking) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && !controllerRef.current) void refresh();
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [packageWorking, refresh]);
+
   const waiting = phase === 'checking' || phase === 'pairing' || phase === 'busy';
   const online = phase === 'ready' && engine?.supported;
   let label = 'Checking local Engine…';
@@ -166,7 +245,11 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
   else if (phase === 'unavailable' || phase === 'unpaired' || phase === 'failed') label = 'Connect local Engine';
   else if (phase === 'pairing') label = 'Approve in Rewynd Launcher…';
   else if (phase === 'busy') label = 'Working with local launcher…';
-  else if (phase === 'ready' && engine?.supported) label = engine.installed ? 'Open the real Rewynd Engine' : 'Install the real Rewynd Engine';
+  else if (packageWorking) label = 'Downloading season + events…';
+  else if (packagePaused) label = 'Resume season + events';
+  else if (phase === 'ready' && engine?.supported) label = !engine.installed
+    ? 'Install the real Rewynd Engine'
+    : packagedEra && !library?.installed ? 'Download season + events' : 'Open the real Rewynd Engine';
   else if (phase === 'ready') label = 'Local client unavailable on this device';
   else if (phase === 'checking') label = 'Checking local Engine…';
 
@@ -174,8 +257,8 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
     <div className="local-play">
       <div className="cloud-play local-play-row">
         {desktopDevice ? (
-          <button type="button" className="btn btn-cloud btn-xl local-play-primary" onClick={() => void primary()} disabled={waiting || (phase === 'ready' && !engine?.supported)}>
-            {waiting ? <LoaderCircle size={18} className="local-spinner" /> : engine?.installed && phase === 'ready' ? <Play size={18} fill="currentColor" /> : <Download size={18} />}
+          <button type="button" className="btn btn-cloud btn-xl local-play-primary" onClick={() => void primary()} disabled={waiting || packageWorking || (phase === 'ready' && !engine?.supported)}>
+            {waiting || packageWorking ? <LoaderCircle size={18} className="local-spinner" /> : engine?.installed && phase === 'ready' && !(packagedEra && !library?.installed) ? <Play size={18} fill="currentColor" /> : <Download size={18} />}
             <span>{label}</span>
             <span className="btn-arrow"><ArrowUpRight size={18} /></span>
           </button>
@@ -210,6 +293,35 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
           <span>{engine.offlineReady ? 'Offline build detected' : 'Install/link a season in Engine'}</span>
           {engine.graphicsPreset === 'smooth' && <span>Smooth Mac · 60 FPS target · motion blur off · one BR server</span>}
           {selectedSeason && <span>Detected: {selectedSeason.name}</span>}
+        </div>
+      )}
+
+      {showPackageProgress && library && (
+        <div className="local-season-progress" aria-label={`${library.label} download status`}>
+          <div className="local-season-progress-head">
+            <strong>{packageWorking ? 'Downloading full season + events' : 'Season download paused'}</strong>
+            <span>{progressPercent !== null ? `${progressPercent}%` : 'Total pending'}</span>
+          </div>
+          <progress
+            aria-label="Whole-season download progress"
+            max={progressPercent !== null ? wholeTotal : undefined}
+            value={progressPercent !== null ? wholeCompleted : undefined}
+          />
+          <span className="local-season-progress-bytes">
+            {progressPercent !== null
+              ? `${formatBytes(wholeCompleted)} / ${formatBytes(wholeTotal)} · client and events together`
+              : `${formatBytes(wholeCompleted)} verified · whole-package total pending`}
+          </span>
+          {(packageWorking || packagePaused) && (
+            <button
+              type="button"
+              className="local-season-action"
+              onClick={() => void (packageWorking ? pauseSeason() : installSeason())}
+              disabled={phase === 'busy'}
+            >
+              {packageWorking ? 'Pause download' : 'Resume download'}
+            </button>
+          )}
         </div>
       )}
 

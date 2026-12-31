@@ -4891,6 +4891,58 @@ details[open] .faq-chevron {
   font-size: 0.68rem;
   line-height: 1.35;
 }
+.local-season-progress {
+  max-width: 620px;
+  margin-top: 14px;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+}
+.local-season-progress-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--cream);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+.local-season-progress-head > span {
+  flex-shrink: 0;
+  font-family: var(--mono);
+  color: var(--lime);
+}
+.local-season-progress progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  accent-color: var(--lime);
+}
+.local-season-progress-bytes {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  line-height: 1.5;
+}
+.local-season-action {
+  margin-top: 10px;
+  padding: 6px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--cream);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.local-season-action:hover { background: rgba(255, 255, 255, 0.1); }
+.local-season-action:disabled { cursor: wait; opacity: 0.7; }
+
 .local-download-choice {
   display: inline-flex;
   align-items: center;

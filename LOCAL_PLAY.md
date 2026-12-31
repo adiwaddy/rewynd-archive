@@ -26,10 +26,10 @@ If the local client is unavailable, **CloudPlay is an explicit fallback**. It ru
 2. Return to Chrome and choose **Connect local Engine**. The browser invokes `rewynd://play`.
 3. In the native Rewynd dialog, approve the exact website origin. This is required for every new pairing, not just a browser-generated “yes.”
 4. Chrome receives a random session token and CSRF token. It can now show Engine installation/running status and detected local season builds.
-5. Choose **Install the real Rewynd Engine** or **Open the real Rewynd Engine**. Your installed season choice is applied before launch; any sign-in or missing-build steps remain in the real Engine UI.
+5. Choose **Install the real Rewynd Engine**, **Download season + events**, or **Open the real Rewynd Engine** as appropriate. Packaged seasons use one combined client/events install and one progress/pause contract. Play waits for the exact build and its verified package receipt.
 6. If this device cannot run the client, choose **Use a real GPU stream instead**.
 
-The website does not invent command-line season flags. An era choice selects a real installed build before launch; missing builds must be installed in the Engine or season library.
+The website does not invent command-line season flags. An era choice selects a real installed build before launch; missing builds must be installed in the Engine or season library. For 12.61 and 14.60, a client executable alone is not enough: the completion marker, exact build and current Engine event-support fingerprint must agree.
 
 ## Development launch
 
@@ -75,8 +75,8 @@ Omit `--launch` to stop after authenticated Engine/season status. The smoke expe
 - Native launcher approval is mandatory. A random website cannot approve itself through Chrome. Only the isolated `--smoke` fixture and the explicit `REWYND_LOCAL_E2E=1` development flag automate approval; neither exception is enabled in packaged production builds.
 - Pairing returns separate 256-bit bearer and CSRF tokens. Credentials are saved in browser storage when available and persist across restarts; the launcher persists the paired session in a user-only `0600` file (`0700` directory on macOS).
 - Every request must have an exact allowed `Origin` and `Host: 127.0.0.1:<port>`; arbitrary Host headers/DNS rebinding are rejected.
-- State-changing install/play/revoke calls require the CSRF token. CORS/preflight uses explicit headers and Private Network Access headers.
-- API is bounded to health, pair, status, install, play, and revoke. Bodies are limited to 4096 bytes. Play accepts only `{ "eraId": 0..14 }`; there is no command, executable path, URL, shell or arbitrary-download endpoint.
+- State-changing install/library-install/library-cancel/play/revoke calls require the CSRF token. CORS/preflight uses explicit headers and Private Network Access headers.
+- API is bounded to health, pair, status, library status, install, library install/cancel, play, and revoke. Bodies are limited to 4096 bytes. Play accepts only `{ "eraId": 0..14 }`; library install accepts exactly `{ "eraId": 12 }` or `{ "eraId": 14 }`, and library cancel accepts an empty object. There is no command, executable path, URL, shell or arbitrary-download endpoint.
 - Browser responses contain public status and season names/changelists, not local usernames or filesystem paths. Actions are serialized and rate-limited.
 - Loopback HTTP is used because browsers support it without a private CA. It does not carry career data. A restrictive browser/network policy may still block loopback or Private Network Access; the native launcher remains available.
 
@@ -87,7 +87,10 @@ Omit `--launch` to stop after authenticated Engine/season status. The smoke expe
 | `GET /health` | Bridge discovery | Exact allowed origin/Host |
 | `POST /v1/pair` | Exchange session + proof after native approval | Origin bound, short pairing window |
 | `GET /v1/status` | Engine + detected season status | Bearer token |
+| `GET /v1/library?eraId=12\|14` | Exact full-season install/progress status without local paths | Bearer token |
 | `POST /v1/install` | Start the existing Engine installer/download | Bearer + CSRF |
+| `POST /v1/library/install` | Start the selected full season + events package | Bearer + CSRF |
+| `POST /v1/library/cancel` | Pause that package and keep verified progress | Bearer + CSRF |
 | `POST /v1/play` | Open the real client for an era preference | Bearer + CSRF |
 | `POST /v1/revoke` | Revoke the browser session | Bearer + CSRF |
 
@@ -97,7 +100,7 @@ Omit `--launch` to stop after authenticated Engine/season status. The smoke expe
 - Once Engine setup, sign-in requirements and the required season data are satisfied, local play can operate without the cloud session service. The website itself must already be loaded/cached.
 - Season detection reads the Engine's actual settings and checks whether each recorded executable exists. It is not a substitute for the Engine's full integrity verification.
 - The shared Retrac downloader is reused rather than reimplemented in Chrome. Its content-addressed chunk/file objects, verified resume, per-content locks and reflink/hardlink/copy materialization prevent duplicate downloads where supported.
-- The Chapter 2 Season 4 library uses the shared verified downloader. Additional builds are exposed only when their real manifests, storage needs and gameplay capabilities are known.
+- Chapter 2 Season 2 (12.61) and Season 4 (14.60) use the shared verified downloader and full-season package contract. Their exact clients, live-event/event configuration and LTM support are installed together; no browser arena or separate event download is substituted. Chrome polls `/v1/library` every 1.5 seconds only while a package job is active and offers authenticated pause/resume. `wholeCompletedBytes`/`wholeTotalBytes` cover the complete client + event package; an unknown total is shown as “total pending,” never as a fabricated percentage. Additional builds are exposed only when their real manifests, storage needs and gameplay capabilities are known.
 
 ## Smooth Mac profile
 
@@ -138,7 +141,9 @@ node --check launcher/main.cjs
 git diff --check
 ```
 
-The automated suite exercises strict deep-link parsing, origin/Host defenses, CORS/PNA preflight (including error responses), native-approval state transitions, token persistence, CSRF, status privacy, bounded actions, invalid/oversized bodies, revocation and real-file season fixtures. The isolated Electron smoke runs the actual main-process adapter on a random loopback port and verifies pairing, authenticated path-free status, invalid Play rejection and revocation without launching a game. Downloader fixtures prove shared chunks across manifests and per-content locking; no production download is claimed by those tests.
+The automated suite exercises strict deep-link parsing, origin/Host defenses, CORS/PNA preflight (including error responses), native-approval state transitions, token persistence, CSRF, authenticated full-season status/install/pause, path-free progress responses, bounded actions, invalid eras/bodies, revocation and real-file package-receipt fixtures. The isolated Electron smoke runs the actual main-process adapter on a random loopback port and verifies pairing, authenticated path-free status, invalid Play rejection and revocation without launching a game. Downloader fixtures prove shared chunks across manifests and per-content locking; no production download is claimed by those tests.
+
+A production-browser contract test also mocked authenticated Season 4 library responses and verified 50% whole-package progress, bearer + CSRF pause/resume calls, honest unknown totals, accessible progress markup and zero axe violations. This is browser/API evidence, not a claim that a real multi-gigabyte production download completed.
 
 ### Real-device smoke — Dec 31 2026
 

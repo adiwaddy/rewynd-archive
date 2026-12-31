@@ -121,7 +121,9 @@ Defaults target 60 FPS, full-color H.264, 128 kbps Opus, adaptive congestion con
 
 ## Browser and GPU acceptance procedure
 
-No Windows GPU host has been validated by this repository's development checks. Before calling cloud play production-ready or paying for hosting:
+No Windows GPU host has been validated by this repository's development checks. `npm run accept:cloud-chrome` builds the actual site and exercises CloudPlay in installed Chrome with explicit local control-plane/Selkies fixtures: selected season/player allocation, authenticated device hash, owner-capability get/heartbeat/cancel, iframe loading, fragment-token handling, and cross-origin stats. It is browser integration evidence, not a native match or GPU stream.
+
+Before calling cloud play production-ready or paying for hosting:
 
 1. Apply all three migrations in order, enable authenticated cloud sign-in, and run `scripts\run.ps1 -Check` on the intended host.
 2. Start the runner, then request the mapped era from a separate up-to-date Chrome browser. Confirm the requested name/mode and 50 bots in the actual game.

@@ -1,10 +1,10 @@
 # Rewynd feature and monetization program
 
 **Date:** 2026-12-31  
-**Source audit:** working tree observed through `7582682`, including uncommitted parallel work  
+**Source audit:** working tree observed through `b7d7652`, including uncommitted parallel work
 **Status:** proposed program; no paid feature, subscription, payment processor, cloud-hour entitlement, or GPU-host end-to-end proof is implemented by this document
 
-This is the actionable feature/pricing backlog behind `BUSINESS_ROADMAP.md`. Where that broader strategy lists several pricing experiments, **this document's single Plus tier is the only current paid-beta hypothesis**. Starter, separate supporter packs, and other paid products are later experiments, not additional launch products. Implementation claims here are time-stamped evidence, not promises about other lanes' eventual commits.
+This is the actionable feature/pricing backlog behind `BUSINESS_ROADMAP.md`. The current commercial hypothesis is a **free daily cloud allowance**, one **Plus subscription**, a one-time **Locker Upgrade**, and original custom-skin sales. There is still only one subscription tier. The locker/custom-skin products are proposed monetization, not implemented AI, payment, asset-generation, or legal-clearance claims. Starter plans and unrelated supporter packs remain later experiments rather than additional launch tiers. Implementation claims here are time-stamped evidence, not promises about other lanes' eventual commits.
 
 ## 1. Decisions
 
@@ -34,7 +34,8 @@ The following labels are used throughout:
 | Backend parties/friends | Party, friend, XMPP, voice, bot-squad, and matchmaking code exists. Party invites/join/persistence are present; the capability catalog deliberately reports join confirmation false. | Extend and verify on the current build; do not rebuild an unrelated web party system. |
 | Arena/tournaments | Arena scoring, tournament event definitions, MMR, entries, leaderboards, result deduplication, and admin controls exist. Capability metadata says Arena starts at Season 9 and tournaments require build 4072250+. | Current 1.8 cannot advertise these as working features. Use capability-gated UI and live-match tests. |
 | Progression | Athena profile, career XP, challenges, quests, Battle Pass, rewards, and match reports exist. Results are keyed by match ID for idempotency. | Make rewards authoritative and test reconnect/retry behavior. Browser `localStorage` career points are not the real career. |
-| Locker | Full outfit catalog, saved loadouts (build-gated), variants/styles, and loadout logic exist. | Add custom variants only when compatible and legally owned; never turn the catalog into a paid storefront. |
+| Locker | Full outfit catalog, saved loadouts (build-gated), variants/styles, and loadout logic exist. There is no implemented paid Locker Upgrade, AI skin generator, NSFW pipeline, or custom-skin entitlement ledger. | Add original custom variants only when compatible and legally owned; never sell Epic's existing catalog as Rewynd merchandise. |
+| AI custom skins | **Proposed only:** original avatar + AI-assisted texture/material generation, real-person consent, moderation, and signed Engine-compatible assets. | An AI image is not a game-ready skin. Prove original mesh/rig compatibility and generate-to-equip before charging. |
 | Build capabilities | `/rewynd/api/capabilities[/build]` exposes registered eras and capability booleans. Unknown builds return `known: false`. | Expand to honest verification/provenance/download metadata. Existing booleans need not be treated as live-match evidence. |
 | Downloads/storage | Retrac-compatible parsing, verified chunks, resume, content-addressed shared cache, resume locks, reflink/hardlink/copy materialization, cache stats, and temporary-file cleanup exist. | Integrate the UI and manage installed builds/cache by references; never auto-download every era. |
 | Store/purchases | Engine purchase code is simulated/free or code-redeemed; checkout pages say no money changes hands. There is no real subscription processor. | Separate new billing from Engine currency. Never enable a card charge against the simulated purchase flow. |
@@ -152,7 +153,7 @@ Arena, tournaments, custom Battle Pass, original cosmetic rewards, and private-s
 
 - Free track for all players, with early access to meaningful cosmetics.
 - Custom Battle Pass content is versioned per era; unsupported capabilities are hidden rather than granted invisibly.
-- Paid rewards, when introduced, are original Rewynd rewards and included in the single paid tier. There is no V-Bucks purchase or premium tier.
+- Paid rewards, when introduced, are original Rewynd rewards disclosed as part of the Locker Upgrade or Plus; custom AI skins are separate purchases. There is no V-Bucks purchase or separate premium Battle Pass tier.
 - Existing Epic catalog items remain available through the existing local entitlement rules; they are not sold as Rewynd products.
 
 ### P3 — Locker loadouts, styles, and custom variants
@@ -170,9 +171,30 @@ Arena, tournaments, custom Battle Pass, original cosmetic rewards, and private-s
 **Custom variant rules:**
 
 - Rewynd-created variants are original art, an original profile theme, or a legal custom pak. Recoloring an existing proprietary item does not establish ownership.
+- “OG” describes an era/style preference, not permission to sell Epic's OG skins. Original OG-inspired designs must be independently created rather than confusing copies. Existing Epic catalog items remain usable only under existing local rules and are not included as merchandise in the Locker Upgrade.
 - Paid rewards do not change hitboxes, rarity effects, damage, XP, visibility advantages, or bot behavior.
 - Unsupported variants cannot be equipped silently across an incompatible build.
 - Unlocking is deterministic: no lootboxes, random pulls, lootbox gambling, or paid random rewards.
+
+### Custom AI skin pipeline — proposed, after the basic locker works
+
+1. Use a **Rewynd-owned base avatar, mesh, rig, and materials**. Do not repackage an Epic skin and call the output original.
+2. Generate concepts with a commercially licensed model/provider. Record model/provider version, input consent, output hash, asset license, and generation cost.
+3. Turn approved concepts into a server-built, size-limited custom asset. Users never upload an executable, arbitrary pak, script, or Engine path.
+4. Check the exact Engine build and render the result in the native locker. Unsupported builds show `unavailable`, not a fake successful equip.
+5. Let the user preview and approve a deterministic result before the entitlement is finalized. Failed generation/moderation gets a retry or refund rather than an unusable surprise purchase.
+6. Sign the asset manifest and grant the purchase in the entitlement ledger. Other players see the custom asset only after receiving the signed content; otherwise they see a neutral fallback avatar.
+
+**Real-person and mature-content rules:**
+
+- Market this as “yourself or a consenting adult,” not literally “anyone.” The uploader must own the input image or have permission from the depicted person; celebrity/publicity, copyright, privacy, and publicity rights still apply.
+- AI output does not eliminate IP risk. Review the model's commercial terms, output license, source-image rights, and confusingly similar output.
+- A possible nude/NSFW mode is **post-MVP, 18+, off by default, and private by default**. Start with fictional adult avatars. No minors, no real-person nude/sexual output without documented adult consent, and no public sharing until moderation/takedown tools exist.
+- Do not imply an age checkbox proves age. Apply applicable law, payment-processor/platform rules, regional restrictions, retention limits, and deletion/revocation controls before enabling mature content.
+- Ranked/public sessions use safe-for-work assets by default. Mature custom assets are visible only to opted-in adult participants in appropriate private sessions and never become a competitive advantage.
+- No mature content belongs on the academic public surface. Store minimal source data, delete rejected/source uploads on a stated schedule, and provide account deletion and report/takedown paths.
+
+**Acceptance gates:** one original avatar can be generated, previewed, paid for once, equipped on a verified build, restored after restart, and revoked/refunded without corrupting the local profile. Test failed generation, duplicate checkout, source deletion, moderation rejection, and incompatible-build behavior before offering sales.
 
 ### P4 — FOV, graphics/performance, and MacBook Air storage
 
@@ -254,6 +276,7 @@ This is a hypothesis to validate, not invented user research.
 | Reliable real match | The actual game is the product | Match start success, match completion, crash-free hours |
 | Parties/squads | Players play with friends | Invite conversion, two-player match completion, retention |
 | Persistent career/locker | Progress survives restarts | Reward grant success, returning users, support tickets |
+| Original custom locker/skins | Personal expression and a non-cloud revenue source | Preview-to-equip success, purchase conversion, refunds, repeat customization |
 | Private matches | Groups can play immediately | Private lobby count, invite success, custom-server reliability |
 | Performance/storage | Makes the game viable on real hardware | FPS, startup time, disk savings, successful downloads |
 | Real browser play | Less installation friction | Stream startup success, playable latency, session hours |
@@ -269,36 +292,62 @@ This is a hypothesis to validate, not invented user research.
 - Arbitrary creator uploads before moderation and malware/provenance review.
 - Every-era downloads before deduplication, install size, permissions, and storage controls exist.
 
-## 6. Free and paid tiers
+## 6. Free and paid products
 
-### Free tier — implemented locally, cloud quota proposed
+### Free Local — implemented foundation
 
 - Unlimited real desktop play, local matchmaking, existing career/locker features, performance presets, and storage tools.
-- All core local gameplay features available for the selected build; no gameplay advantage from paying. Optional supporter rewards are additive, not a reason to gate existing local gameplay.
-- Cloud capacity when available: **1 hour per account/month, 30-minute session cap, 5-minute idle timeout, 2-minute startup/queue allowance.** No card required.
-- If cloud capacity is exhausted, local play remains available. No arena fallback.
-- Free cloud accounts are needed for quota enforcement; local-only use does not require an account.
+- All core local gameplay features available for the selected build; no gameplay advantage from paying. Optional paid cosmetics are additive, not a reason to gate existing local gameplay.
+- Local-only use does not require an account or Plus.
+
+### Free Cloud Daily — proposed
+
+- **45 live cloud minutes per day per account/device pair**, when regional capacity is available. One 45-minute session cap, 5-minute idle timeout, no rollover, reset at 00:00 UTC, and no card required.
+- The daily allowance is also available to Plus users; the **6 Plus hours are additional monthly time**. Debit free daily time first, Plus monthly time second, and explicitly enabled overage last.
+- Cloud requires an authenticated account. Register a random installation UUID as the device identifier; store a keyed hash, not a MAC address, hardware serial, invasive fingerprint, or student's personal data. This is an accounting/anti-abuse partition, **not proof of a physical device**.
+- Add registration limits, revocation, and abuse monitoring so reinstalling or creating VMs cannot mint unlimited quota. One active cloud session per account at a time.
+- A retry uses the same daily entitlement and cannot reset the timer. Startup/queue time and failed starts consume zero live minutes.
+- If daily quota or capacity is exhausted, local play remains available. No arena fallback and no promise that every device always receives a session.
+
+### Locker Upgrade — pricing hypothesis, not implemented
+
+**$9.99 one-time**, with no recurring subscription required:
+
+- Unlocks the original custom locker, original OG-inspired avatar customization, persistent custom loadouts, and starter Rewynd-owned styles after those features pass the P3 acceptance gates.
+- Does **not** sell Epic OG skins or claim Epic catalog items are Rewynd-owned. Existing local catalog access is unchanged.
+- Does not include unlimited AI generation. Generation has real compute/moderation costs and is sold with a bounded custom-skin purchase below.
+- Users keep the upgrade and their original cosmetics without Plus; there is no gameplay power bonus.
+
+### Original AI Custom Skins — pricing hypothesis, not implemented
+
+**$7.99 per approved custom skin**, requiring the Locker Upgrade and including **three generation attempts**:
+
+- Uses original base avatars, signed assets, commercial model licensing, and the consent/provenance rules in P3. Era/OG-inspired outputs must be independently designed, not copied Epic skins.
+- Shows the price and attempt allowance before checkout. Failed generation/moderation receives a retry or refund; never charge for an ungenerated asset.
+- Additional attempts/revisions are optional, disclosed purchases, not lootboxes or recurring surprise charges.
+- A nude/NSFW mode is a later gated variant, not included in the initial sale promise. It requires the mature-content safeguards, processor approval where needed, and legal review before being offered.
+- A custom skin is not a cloud-hour purchase and does not affect local matchmaking or gameplay stats.
 
 ### Rewynd Plus — pricing hypothesis, not implemented
 
 **$19.99/month**, cancel anytime, includes:
 
-- **6 cloud hours/month**, with no queue or startup charges and no rollover.
+- **6 additional cloud hours/month**, beyond the daily free allowance, with no queue/startup charges and no rollover.
 - **60-minute session cap**, priority queue, and 5-minute idle timeout.
 - Additional cloud time **off by default**, then opt-in at **$2.25/hour** with a user-set spending cap. Aggregate overage into a monthly invoice rather than paying a fixed card fee for every hour. Existing local play continues if quota is exhausted; never surprise-charge an account.
 - Queue priority for Plus and honest regional capacity. Included hours are not a reservation of a dedicated GPU.
-- Original Rewynd supporter rewards when complete: profile theme, original cosmetic variants, and a supporter badge. These are not Epic items and do not change gameplay.
+- Original Rewynd supporter rewards when complete: profile theme, original cosmetic variants, and a supporter badge. These are not Epic items and do not change gameplay. Custom AI skins remain separately disclosed purchases.
 - Priority/support conveniences for private cloud lobbies, within the same included-hour quota.
 
-**Pricing rationale:** price for compute and convenience, not proprietary items. The smaller allowance is deliberate: the worked scenarios below show that eight hours at the former $14.99 hypothesis would leave inadequate high-bitrate margin. Included hours must cover measured blended session cost and allocated regional idle capacity. Change the plan only after collecting real session data. Do not launch unlimited cloud play, and do not silently lower stream quality to make the allowance profitable.
+**Pricing rationale:** price cloud time for infrastructure and cosmetics for original work, not proprietary Epic items. The daily free allowance is an acquisition cost; total paid-product revenue must cover both daily usage and monthly Plus hours. Change allowances only after real metering. Do not launch unlimited cloud play, sell unfinished AI skins, or silently lower quality to make the allowance profitable.
 
 **Refund/cancellation approach:**
 
-- Cancellation stops renewal; Plus benefits continue to the end of the paid period.
+- Cancellation stops renewal; Plus benefits continue to the end of the paid period. Locker Upgrade does not renew.
 - A failed cloud startup credits the user's time automatically.
-- A goodwill full refund is available within 7 days if no more than 15 minutes of cloud usage has occurred; otherwise handle the current billing period through support and applicable consumer law.
-- Custom supporter rewards are granted only after payment clears. Chargeback/refund behavior is documented and uses the custom-reward entitlement ledger.
-- Users see hours remaining, session time, regional availability, and charges before purchase.
+- A goodwill full Plus refund is available within 7 days if no more than 15 minutes of **paid** cloud usage has occurred; otherwise handle the current billing period through support and applicable consumer law.
+- Failed AI jobs receive a retry or refund. Approved custom skins have a documented revision/refund process, and all custom-reward entitlements follow payment clearing, chargeback, and deletion rules.
+- Users see daily/monthly time remaining, session time, regional availability, custom-skin attempts, and every charge before purchase.
 
 ### Current versus proposed monetization
 
@@ -308,8 +357,10 @@ This is a hypothesis to validate, not invented user research.
 | Cloud allocation | Anonymous RPC, node capacity, TTL | Authenticated entitlement-aware allocation |
 | Cloud session | TTL/max duration and cleanup | Meter live seconds, idle, bitrate, egress, and cost |
 | Supporter rewards | No payment entitlement system | Original rewards granted after payment |
-| Billing | No processor, webhook, subscription, or tax tool | Stripe-style processor, webhook ledger, cancellation/refund |
-| Local play | Real Engine local play | Remains free and does not require Plus |
+| Locker Upgrade | Existing local locker only; no paid upgrade | One-time original custom-locker entitlement after P3 proof |
+| AI custom skins | No generator, custom-asset pipeline, or skin-sale ledger | Original AI-assisted custom skins with fixed attempts, consent, moderation, and refunds |
+| Billing | No processor, webhook, subscription, or tax tool | Processor checkout, webhook ledger, one-time products, subscription, cancellation/refund |
+| Local play | Real Engine local play | Remains free and does not require Plus or Locker Upgrade |
 
 ## 7. Cloud unit economics
 
@@ -379,16 +430,37 @@ At $19.99, Stripe-style domestic card fees of 2.9% + $0.30 are about **$0.88** b
 
 - Six one-hour sessions at 8 Mbps cost about **$7.76** with the stated overhead; about **$11.36** remains after session costs and the card fee, before warm regional capacity, support, taxes, and chargebacks.
 - The same allowance at 16 Mbps costs about **$9.70**, leaving about **$9.41** before those same additional costs.
-- These are scenarios, not a forecast. Paid cloud launches only if p95 blended cost—including a fair share of warm regional capacity—leaves at least **35% contribution margin at full allowance usage**, with a goal of at least 45% once operations are stable. Otherwise reduce hours/capacity or change pricing; never degrade gameplay silently.
+- These are scenarios, not a forecast. The monthly Plus allowance launches only if its p95 blended cost—including a fair share of warm regional capacity—leaves at least **35% contribution margin at full monthly allowance usage**, with a goal of at least 45% once operations are stable. The separate daily allowance must then fit the blended product economics below. Otherwise reduce hours/capacity or change pricing; never degrade gameplay silently.
 
 At $2.25/hour, overage is billed in aggregate to avoid a $0.30 fixed payment fee per hour. Its margin also needs measurement at both bitrates. No overage is enabled by default, and the spending cap is enforced server-side.
+
+### Daily free allowance economics
+
+Using the same 8-minute non-live overhead per session, one 45-minute daily session costs:
+
+```text
+45-minute session cost = 0.85 * (45/60 + 8/60)
+                       + (live-hour egress cost * 45/60)
+```
+
+| Scenario | Cost per daily 45-minute session | Cost at one session/day for 30 days | Plus 6 hours + 30 daily sessions |
+| --- | ---: | ---: | ---: |
+| 8 Mbps balanced | **$0.998** | **$29.93** | **$37.69** |
+| 16 Mbps high quality | **$1.241** | **$37.22** | **$46.92** |
+
+This excludes warm regional capacity, TURN, support, payment fees, and abuse. Therefore **the daily allowance is a measurable acquisition expense, not “free infrastructure.”** If a subscriber uses all daily and monthly time, direct costs exceed the $19.99 subscription price at these inputs. Plus cannot be called profitable by itself; the launch gate requires positive blended contribution across Plus, Locker Upgrades, custom skins, and actual—not hypothetical—usage. Set a regional daily capacity budget and queue honestly. If blended economics remain negative, reduce free capacity/usage or change pricing rather than hiding the loss.
+
+### Locker/custom-skin economics
+
+Stripe-style domestic card fees are approximately **$0.59 on $9.99** and **$0.53 on $7.99**, leaving $9.40 and $7.46 respectively before service costs. Locker Upgrade costs include signed-asset delivery, storage, support, refunds, and ongoing compatibility work. Each custom-skin sale must additionally cover three bounded AI generation attempts, moderation, source/output storage, and support. Record actual provider cost and rejection/regeneration rates before confirming either price. NSFW moderation/legal/processor overhead is separate; never assume mature content is higher margin without measuring it.
 
 ### Cost controls
 
 - One active Engine/desktop per VM; no overcommitting GPU sessions.
 - Prefer on-demand capacity until utilization justifies reserved capacity. Shut down idle hosts.
 - Make the proposed balanced 8 Mbps mode the default only after A/B quality testing; the current runner remains 16 Mbps until CLOUD changes it. Offer 16 Mbps as an explicit quality choice when connection and capacity allow.
-- Five-minute idle timeout, 30/60-minute session caps, and process cleanup are required.
+- Five-minute idle timeout, 45-minute daily-free/60-minute Plus session caps, and process cleanup are required.
+- Enforce the daily quota by account/device/date and cap regional free-tier capacity; retries and reinstalls must not reset usage.
 - Queue users only when capacity exists; regional capacity is explicit.
 - Use regional nodes with actual capacity, then queue instead of oversubscribing.
 - Keep local desktop free so cloud costs are not forced onto every player.
@@ -409,7 +481,7 @@ Instrument actual live seconds, instance seconds, startup seconds, idle seconds,
 | Parties | Party/friend/XMPP/matchmaking | Party roster/ready/invite | Invite/status share | Secure party-launch handoff |
 | Arena/tournaments | Scoring, events, leaderboards | Native playlist/event view | Read-only schedules/leaderboards | None |
 | Career/challenges | Authoritative results/grants | Native career/challenge UI | Read-only progress/history | Local cache/open view |
-| Locker | Entitlements/loadouts/variants | Native locker | Preview/share | Cache art/assets |
+| Locker | Entitlements/loadouts/variants, AI job attempts, consent, signed assets | Native custom preview/equip, mature-content state | Upgrade/custom-skin checkout, private preview | Cache and verify original art/assets |
 | Performance/storage | Capability metadata | Native settings | Guidance | Local config/storage manager |
 | Cloud | Entitlements, session, metering | Real Engine already runs | Cloud player, usage, checkout | Real local Engine helper |
 | Private servers | Reservations, allowlists, trust | Native custom lobby | Invites/setup | Router/file setup |
@@ -464,7 +536,7 @@ Add an authenticated, entitlement-aware server/RPC operation alongside the exist
 POST /cloud/entitlement/allocate
 Authorization: Bearer <user JWT>
 Idempotency-Key: <uuid>
-{ "build": "3724489", "region": "us-east", "partyId": null }
+{ "build": "3724489", "region": "us-east", "partyId": null, "deviceInstallId": "uuid" }
 ```
 
 Example result:
@@ -475,8 +547,10 @@ Example result:
   "reason": null,
   "sessionId": "uuid",
   "entitlement": {
-    "kind": "free_trial",
-    "includedSecondsRemaining": 3600,
+    "kind": "free_daily",
+    "quotaDate": "2026-12-31",
+    "freeDailySecondsRemaining": 2700,
+    "plusMonthlySecondsRemaining": 0,
     "overageEnabled": false,
     "spendingCapCents": 0
   }
@@ -484,7 +558,9 @@ Example result:
 ```
 
 - `status` is `allocated`, `queued`, or `denied`. A denial `reason` is one of `quota_exhausted`, `payment_required`, `spending_cap`, `queue_full`, `capacity_unavailable`, `no_nodes`, `not_configured`, or `build_unavailable`; successful results have `reason: null`.
-- Entitlement `kind` is `free_trial` or `plus`; billing state is separately `trialing`, `active`, `past_due`, `cancelled`, `refunded`, or `expired`. Do not encode billing state as a gameplay rank or mix it into allocation status.
+- Entitlement `kind` is `free_daily` or `plus`; billing state is separately `trialing`, `active`, `past_due`, `cancelled`, `refunded`, or `expired`. Do not encode billing state as a gameplay rank or mix it into allocation status.
+- `quotaDate` is the UTC quota day. Free quota is keyed by `(account_id, device_install_id_hash, quota_date)` and Plus quota by `(account_id, billing_period)`. Debit daily free time, then monthly Plus time, then opted-in overage.
+- A `deviceInstallId` is a registered random UUID, not a hardware attestation. Store only a keyed hash and registration/revocation metadata; apply account registration limits so cloned/reset IDs cannot create unbounded quota.
 - The browser uses only its user JWT. A service role, if needed by a broker, remains server-side and is never a browser alternative to authentication.
 - Allocate entitlement and session in one database transaction. Enforce a unique `(user_id, idempotency_key)` and revalidate quota inside the transaction; retries return the original result instead of creating another session.
 - Store `user_id`, `entitlement_id`, `idempotency_key`, `live_at`, `ended_at`, `last_heartbeat`, `usage_seconds`, `egress_bytes`, `region`, `instance_id`, `startup_seconds`, and `cleanup_seconds`. Store separate actual average video/audio/protocol bitrates rather than one ambiguous `bitrate` field.
@@ -503,6 +579,22 @@ Implementation notes:
 - Billing ledger stores processor event IDs, payment IDs, payment status, usage minutes, and original custom-reward entitlements.
 - Feature availability never depends on a client-side payment-success page.
 - Failed sessions credit minutes in the usage ledger; failed sessions do not need a payment refund.
+- Checkout uses a server-owned product ID (`locker_upgrade`, `custom_skin`, or `plus`) and idempotency key. The browser never supplies a price or grants its own entitlement.
+
+#### Locker purchase and custom-skin generation
+
+```text
+POST /locker/custom-skin-jobs
+Authorization: Bearer <user JWT>
+Idempotency-Key: <uuid>
+{ "orderId": "paid-order-id", "baseAvatarId": "rewynd-base-v1", "sourceImageId": "private-upload-id", "realPersonConsent": true, "matureMode": false }
+```
+
+- Verify a paid order, Locker Upgrade, owned private upload, remaining attempt allowance, and compatible base avatar before starting work.
+- Job state is `awaiting_payment`, `generating`, `moderating`, `ready`, `failed`, `refunded`, or `equipped`. A successful response includes `jobId`, `attemptsRemaining`, and the server-assigned model/pipeline version; it never exposes source uploads publicly.
+- Model/provider, asset manifest, source/output hashes, content decision, deletion schedule, and generation cost are server records. The user approves the result before equip; duplicate job/approve calls cannot double-charge or create duplicate skins.
+- Initial launch uses `matureMode: false`. Enabling mature mode requires a separate policy/capability flag, adult/private-session checks, and processor/legal approval; it is not a client-controlled boolean that bypasses review.
+- Grant custom-skin ownership only after payment and successful generation. Failed jobs restore the attempt or refund the order, and revoking/deleting a source image does not silently destroy unrelated local cosmetics.
 
 ### Acceptance gates for the integration-ready slice
 
@@ -510,8 +602,10 @@ Implementation notes:
 2. Cloud meter records actual seconds and bytes; repeated heartbeat data does not double-count.
 3. Entitlement is checked before allocation and cannot go negative; parallel requests and retries cannot create duplicate sessions or double-consume minutes.
 4. Overage is off by default, the server enforces its spending cap, and failed starts restore any reserved minutes.
-5. Local helper only opens the real Engine; no arbitrary command or website-controlled executable path.
-6. Payment-disabled deployments cannot expose a paywall or claim they have paid features.
+5. Daily quota is exactly 2,700 live seconds per account/device/UTC day, resets only at midnight UTC, and cannot be reset by retry/reinstall; monthly Plus time is additional and metered separately.
+6. A generated custom skin uses an original base avatar, passes moderation and build-compatibility checks, and can be previewed/equipped/restored before its sale is enabled.
+7. Local helper only opens the real Engine; no arbitrary command or website-controlled executable path.
+8. Payment-disabled deployments cannot expose a paywall or claim they have paid features.
 
 ## 9. School-network acceptable use
 
@@ -529,7 +623,7 @@ School networks are not a product feature or a marketing trick.
 
 This is not legal advice; the project needs legal/provenance review before monetization.
 
-Epic's Fan Content Policy describes personal, non-commercial fan content and permits only certain fan-created usage. It does not grant permission to sell proprietary items or pretend they are Rewynd products. Monetized infrastructure and original supporter rewards still require a careful review of how Epic IP appears on the site, in the Engine, and in marketing.
+Epic's Fan Content Policy describes personal, non-commercial fan content and permits only certain fan-created usage. It does not grant permission to sell proprietary items or pretend they are Rewynd products. Monetized infrastructure and original supporter rewards still require a careful review of how Epic IP appears on the site, in the Engine, and in marketing. **Selling OG or AI skins is not a lawsuit shield.** Original assets reduce one category of risk but leave model licensing, publicity/privacy, consent, platform, and look-alike output risks.
 
 Required actions:
 
@@ -538,6 +632,10 @@ Required actions:
 - Do not sell Epic items, V-Bucks, proprietary downloads, or catalog items as Rewynd-owned products.
 - Verify permission for third-party mirrors, manifests, build packages, art, and CDN use.
 - Custom variants and supporter rewards need original provenance, compatibility metadata, and an entitlement ledger.
+- Do not market Epic's OG catalog skins as paid Locker Upgrade contents. The upgrade contains only Rewynd-owned tools/styles; existing Epic catalog behavior stays separate.
+- AI providers must permit commercial use of inputs/outputs. Record model terms, source rights/consent, generated hashes, takedown requests, and deletion; review outputs that resemble protected characters or logos.
+- A real person's likeness needs documented permission. For mature output, require adult consent and applicable age/content compliance; default to fictional adult avatars and disallow minors.
+- Verify hosting, payment-processor, and app-platform rules before any NSFW product. If those parties do not permit it, keep the custom locker safe-for-work.
 - If legal review says paid cloud features create a commercial objective that conflicts with the Fan Content Policy, keep cloud billing separate from the fan-content site and use original/owned assets for the paid experience.
 
 Sources:
@@ -562,12 +660,14 @@ Pricing and legal sources were checked on 2026-12-31 and must be rechecked at la
 ### ROOT
 
 - Remove remaining arena packaging/career code and update docs/marketing.
+- Align `BUSINESS_ROADMAP.md` with the free daily allowance, one Plus subscription, Locker Upgrade, and original custom-skin hypotheses; do not publish them as implemented features.
 - Finish the real-Engine Windows and Mac release integration; avoid presenting the launcher as a generic arena wrapper.
 
 ### CLOUD
 
 - Implement real GPU-host validation, session metering, and billing entitlement checks.
-- Keep startup/idle cleanup and one-slot capacity honest.
+- Add the 45-minute account/device/UTC-day quota and separate 6-hour monthly Plus quota; debit free daily time before paid monthly time.
+- Keep startup/idle cleanup and one-slot capacity honest. Budget the daily free allowance by region instead of assuming unlimited free capacity.
 - Update website allocation code for authenticated, idempotent entitlement allocation.
 
 ### BACKEND
@@ -575,12 +675,14 @@ Pricing and legal sources were checked on 2026-12-31 and must be rechecked at la
 - Implement the current 1.8 party/squad vertical slice and prove it in a real match.
 - Use capability metadata to gate unsupported Arena/tournament features.
 - Verify match-result idempotency and persistent career rewards.
+- Add Locker Upgrade/custom-skin orders, bounded generation attempts, consent/provenance, moderation states, and refund-safe entitlements before sales.
 - Build custom Battle Pass only after the reward and entitlement ledgers are ready.
 
 ### WPF
 
 - Add the native party/challenge/career views with build-specific labels.
-- Do not show a modern feature on a build that cannot support it.
+- Prove original custom-avatar preview/equip/persistence before adding checkout; do not show Epic OG catalog items as paid Rewynd products.
+- Keep mature custom content off until consent, privacy, moderation, and private-session controls exist. Do not show a modern feature on a build that cannot support it.
 
 ### SEASONS
 
@@ -590,6 +692,7 @@ Pricing and legal sources were checked on 2026-12-31 and must be rechecked at la
 ### SUPPORT
 
 - Review provenance, permissions, release claims, and legal language before paid features.
+- Verify commercial AI model terms, real-person consent/deletion, mature-content rules, processor/platform acceptability, and refund disclosures. “AI-generated” and “sold as a skin” are not legal clearance.
 
 ## 12. Success metrics
 
@@ -599,7 +702,9 @@ Measure after each milestone:
 - two-player party success and reconnect success;
 - challenge/reward grant success and duplicate grants;
 - cloud startup success, p95 startup, p95 in-game FPS, dropped frames, input latency, live minutes, and cost per live hour;
+- daily free sessions per account/device, monthly Plus minutes, quota-reset abuse, daily acquisition cost, and blended contribution;
+- custom-skin generation success, attempts/output cost, moderation rejection/regeneration rate, preview-to-equip success, and source deletion;
 - current build download size, shared-cache savings, and disk-space failures;
-- conversion from free to Plus only after cloud proof; refunds and failed sessions.
+- Locker Upgrade/custom-skin purchases and refunds, then conversion from free to Plus only after cloud proof; failed sessions and chargebacks.
 
 A good program improves the real Engine's social, progression, performance, and storage experience. It does not make the lightweight arena a product, turn the game into pay-to-win, or charge for unfinished functionality.

@@ -34,8 +34,8 @@ The following labels are used throughout:
 | Backend parties/friends | Party, friend, XMPP, voice, bot-squad, and matchmaking code exists. Party invites/join/persistence are present; the capability catalog deliberately reports join confirmation false. | Extend and verify on the current build; do not rebuild an unrelated web party system. |
 | Arena/tournaments | Arena scoring, tournament event definitions, MMR, entries, leaderboards, result deduplication, and admin controls exist. Capability metadata says Arena starts at Season 9 and tournaments require build 4072250+. | Current 1.8 cannot advertise these as working features. Use capability-gated UI and live-match tests. |
 | Progression | Athena profile, career XP, challenges, quests, Battle Pass, rewards, and match reports exist. Results are keyed by match ID for idempotency. | Make rewards authoritative and test reconnect/retry behavior. Browser `localStorage` career points are not the real career. |
-| Locker | Full outfit catalog, saved loadouts (build-gated), variants/styles, and loadout logic exist. There is no implemented paid Locker Upgrade, AI skin generator, NSFW pipeline, or custom-skin entitlement ledger. | Add original custom variants only when compatible and legally owned; never sell Epic's existing catalog as Rewynd merchandise. |
-| AI custom skins | **Proposed only:** original avatar + AI-assisted texture/material generation, real-person consent, moderation, and signed Engine-compatible assets. | An AI image is not a game-ready skin. Prove original mesh/rig compatibility and generate-to-equip before charging. |
+| Locker | Full outfit catalog, saved loadouts (build-gated), variants/styles, loadout logic, per-build custom-cosmetic metadata, `grantCustomLocker`, and WPF custom-pak install/remove code exist. Existing Omen/Retrac packs are curated/third-party foundations, not Rewynd ownership proof or paid products. There is no implemented paid Locker Upgrade or custom-skin entitlement ledger. | Reuse the build-gated pack/manifest path for one original avatar; do not sell existing Epic/Retrac/Omen assets or grant arbitrary user uploads. |
+| AI custom skins | **Proposed only:** original avatar + AI-assisted texture/material generation, real-person consent, moderation, and signed Engine-compatible assets. Existing custom-pack code is not an AI generator, NSFW pipeline, or per-user asset service. | An AI image is not a game-ready skin. Prove original mesh/rig compatibility and generate-to-equip before charging. |
 | Build capabilities | `/rewynd/api/capabilities[/build]` exposes registered eras and capability booleans. Unknown builds return `known: false`. | Expand to honest verification/provenance/download metadata. Existing booleans need not be treated as live-match evidence. |
 | Downloads/storage | Retrac-compatible parsing, verified chunks, resume, content-addressed shared cache, resume locks, reflink/hardlink/copy materialization, cache stats, and temporary-file cleanup exist. | Integrate the UI and manage installed builds/cache by references; never auto-download every era. |
 | Store/purchases | Engine purchase code is simulated/free or code-redeemed; checkout pages say no money changes hands. There is no real subscription processor. | Separate new billing from Engine currency. Never enable a card charge against the simulated purchase flow. |
@@ -177,6 +177,8 @@ Arena, tournaments, custom Battle Pass, original cosmetic rewards, and private-s
 - Unlocking is deterministic: no lootboxes, random pulls, lootbox gambling, or paid random rewards.
 
 ### Custom AI skin pipeline — proposed, after the basic locker works
+
+**First vertical slice:** one static Rewynd-owned avatar through the existing per-build `customCosmetics`/custom-pak/`grantCustomLocker` path, without AI or checkout. Existing Omen (3.6) and Retrac (8.51) support does not prove Chapter 1 build 1.8 compatibility; verify the chosen build explicitly. A pack can contain many items, but a paid custom skin needs an item-level entitlement rather than granting the entire pack.
 
 1. Use a **Rewynd-owned base avatar, mesh, rig, and materials**. Do not repackage an Epic skin and call the output original.
 2. Generate concepts with a commercially licensed model/provider. Record model/provider version, input consent, output hash, asset license, and generation cost.
@@ -660,7 +662,7 @@ Pricing and legal sources were checked on 2026-12-31 and must be rechecked at la
 ### ROOT
 
 - Remove remaining arena packaging/career code and update docs/marketing.
-- Align `BUSINESS_ROADMAP.md` with the free daily allowance, one Plus subscription, Locker Upgrade, and original custom-skin hypotheses; do not publish them as implemented features.
+- Keep `BUSINESS_ROADMAP.md` synchronized with the free daily allowance, one Plus subscription, Locker Upgrade, and original custom-skin hypotheses; do not publish them as implemented features.
 - Finish the real-Engine Windows and Mac release integration; avoid presenting the launcher as a generic arena wrapper.
 
 ### CLOUD
@@ -675,6 +677,7 @@ Pricing and legal sources were checked on 2026-12-31 and must be rechecked at la
 - Implement the current 1.8 party/squad vertical slice and prove it in a real match.
 - Use capability metadata to gate unsupported Arena/tournament features.
 - Verify match-result idempotency and persistent career rewards.
+- Prove one original avatar through existing customCosmetics/custom-pak/locker grants on a verified build; add item-level purchase grants rather than granting an entire pack.
 - Add Locker Upgrade/custom-skin orders, bounded generation attempts, consent/provenance, moderation states, and refund-safe entitlements before sales.
 - Build custom Battle Pass only after the reward and entitlement ledgers are ready.
 

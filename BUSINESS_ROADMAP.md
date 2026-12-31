@@ -1,6 +1,6 @@
 # Rewynd Business, Marketing and Monetization Roadmap
 
-Status: working strategy, 31 December 2026. This is a product/business plan, not legal advice or a promise that every item is already implemented. The authoritative technical workstreams are in [AGENT_BRIDGE.md](AGENT_BRIDGE.md).
+Status: working strategy, 31 December 2026. This is a product/business plan, not legal advice or a promise that every item is already implemented. The authoritative technical workstreams are in [AGENT_BRIDGE.md](AGENT_BRIDGE.md). [FEATURE_MONETIZATION.md](FEATURE_MONETIZATION.md) is the detailed implementation/pricing backlog; its current offer is free daily cloud time, one Plus subscription, a one-time Locker Upgrade, and original custom-skin sales.
 
 ## 1. Business thesis
 
@@ -106,7 +106,8 @@ Maintain a provenance file for external code, game files, manifests, assets and 
 - Arena points, tournaments and leaderboards.
 - Custom Battle Pass progression using original reward tracks.
 - Locker loadouts, style variants and original custom cosmetics.
-- Moderation, reporting, bans and anti-abuse.
+- Original OG-inspired avatars and AI-assisted custom skins only with commercial model rights, real-person consent, moderation, signed build-compatible assets and measured generation costs.
+- Moderation, reporting, bans and anti-abuse. Mature content, if ever offered, is private, 18+ and off by default with deletion/takedown controls.
 
 ### Platform
 
@@ -123,7 +124,9 @@ Maintain a provenance file for external code, game files, manifests, assets and 
 - Complex creator economy before users exist.
 - Large cloud fleet before one real streamed match is proven.
 - Custom cosmetics sold as Epic-owned assets.
-- Unlimited cloud subscriptions without measured margins.
+- AI skin sales before an original avatar can be generated, previewed and equipped in a verified build.
+- Mature custom content before consent, moderation, privacy and processor/legal approval.
+- Unlimited cloud subscriptions or unmetered daily cloud use without measured margins.
 
 ## 5. Monetization model
 
@@ -137,25 +140,28 @@ Maintain a provenance file for external code, game files, manifests, assets and 
 
 Purpose: user trust, zero-cloud-cost usage, and a reason the product remains useful when no GPU node is available.
 
-### B. Rewynd Cloud — paid convenience
+### B. Free Cloud Daily + one Plus subscription
 
-Proposed experiments, not live pricing:
+These are current hypotheses, not live pricing or implemented entitlements:
 
-| Plan | Hypothesis | Included value |
+| Product | Hypothesis | Included value |
 | --- | --- | --- |
-| Trial | Free, limited by device/account | Short real-Engine streamed session, adaptive quality, no card required |
-| Starter | $9.99/month | 4 cloud hours/month, queue priority, cloud saves, priority support |
-| Plus | $19.99/month | 12 cloud hours/month, HD/60 FPS options, more concurrent social features |
-| Extra time | $1.25–$1.75/hour target | Pay-as-you-go time after plan allowance |
+| Free Cloud Daily | 45 live minutes/account/device/UTC day | Real Engine cloud session when regional capacity exists, no card, no rollover |
+| Plus | $19.99/month | 6 additional cloud hours/month, queue priority, supporter rewards, private-cloud conveniences |
+| Extra time | $2.25/hour, opt-in | Overage only after daily/monthly allowances, with a server-enforced spending cap |
 
-Pricing must be validated against measured cost. Do not offer unlimited cloud play without a fair-use/cost model. Meter seconds, stop idle sessions, and show remaining time before joining.
+Daily free time is also available to Plus users and is consumed before the six monthly hours. Daily time resets only at midnight UTC; retries/reinstalls must not reset quota. Device identity is a registered installation UUID, not invasive hardware fingerprinting or a claim of physical-device attestation.
 
-### C. Original cosmetics/supporter packs
+Pricing must be validated against measured cost and blended daily/monthly usage. Do not offer unlimited cloud play. Meter seconds, stop idle sessions, cap regional free capacity, and show remaining time before joining.
 
-- Founder supporter pack, target $5–$8, containing original banners, launcher themes, noncompetitive cosmetics and early customization features.
-- Original Battle Pass track only after progression works; include a free track.
-- Supporter tier may include cloud time, never both unlimited time and unlimited cosmetics without unit economics.
-- Do not sell Epic’s proprietary catalog. Official catalog items remain usable in the real game as implemented, not merchandise.
+### C. Locker Upgrade + original custom skins
+
+- **Locker Upgrade:** proposed **$9.99 one-time** for original custom-locker tools, original OG-inspired avatar customization, persistent custom loadouts and starter Rewynd-owned styles after generate/preview/equip proof.
+- **Original AI-assisted custom skin:** proposed **$7.99 per approved skin**, requiring the upgrade and including three bounded generation attempts. Failed generation/moderation receives a retry or refund.
+- AI output is not automatically original or game-ready. Require commercially licensed models, original base avatars, real-person consent, moderation, signed assets and exact-build compatibility.
+- Do not sell Epic’s proprietary catalog or imply AI conversion establishes ownership. Existing Epic/curated custom packs remain separate from paid products.
+- A possible mature mode is post-MVP: fictional adults first, private/18+/off by default, consent and deletion controls, processor/legal approval, and no public/ranked default.
+- Original Battle Pass track only after progression works; include a free track and no separate premium tier.
 
 ### D. Hosted social/private servers
 
@@ -170,40 +176,36 @@ Pricing must be validated against measured cost. Do not offer unlimited cloud pl
 - Hosted tournament tools for communities.
 - Enterprise/community licenses if real demand exists.
 
-Do not add all of these at once. Start with Local + Cloud Starter + original supporter pack.
+Do not add all of these at once. Start with free Local, metered daily cloud capacity, and an original custom-locker prototype. Enable Plus, Locker Upgrade and AI-skin checkout only after their separate proof/economics gates; paid products are not required for local play.
 
-## 6. Cloud unit economics
+## 6. Cloud and customization unit economics
 
-At 16 Mbps, one streamed hour is approximately:
+At 16 Mbps video plus 128 kbps audio, one streamed hour is approximately **7.2576 GB**; at 8 Mbps video it is **3.6576 GB**, before measured protocol overhead.
 
-```
-16 megabits/sec × 3600 sec ÷ 8 = 7,200 MB ≈ 7.2 GB/hour
-```
+For each region and host, measure allocated instance hours, warm/idle hours, actual egress, relay traffic, support and payment fees. One ready VM provides one interactive Engine session, not unlimited shared desktop slots.
 
-At 8 Mbps it is approximately 3.6 GB/hour.
+Using the planning inputs in [FEATURE_MONETIZATION.md](FEATURE_MONETIZATION.md)—$0.75 host-hour, $0.10 allocated host-hour costs, $0.09/GB egress, and eight non-live minutes per session—these are scenarios, not vendor quotes or profit promises:
 
-For each region and host, measure:
+| Usage scenario | 8 Mbps | 16 Mbps |
+| --- | ---: | ---: |
+| One 60-minute session | $1.293 | $1.617 |
+| Six monthly Plus hours | $7.76 | $9.70 |
+| One daily 45-minute session | $0.998 | $1.241 |
+| Thirty daily sessions/device-month | $29.93 | $37.22 |
+| Six Plus hours + thirty daily sessions | $37.69 | $46.92 |
 
-```
-Cost/hour = (GPU host hourly cost × host utilization factor)
-          + (cloud egress $/GB × streamed GB/hour)
-          + control plane + storage + support + payment fees
-```
+The daily allowance is an acquisition cost. At full use its direct cost can exceed the subscription price before warm capacity/support, so subscription margin alone is insufficient. Launch requires positive blended contribution across Plus, Locker Upgrade, custom skins and actual usage, not hypothetical upgrades for every user.
 
-Example scenario only, not a vendor quote:
+Locker Upgrade/custom-skin prices also need measured costs. Domestic-card fee scenarios leave about $9.40 after fees on $9.99 and $7.46 on $7.99, before signed-asset delivery, AI generation, moderation, storage, support, refunds and compatibility maintenance. Record model/provider cost and regeneration/rejection rates before confirming price.
 
-- Host: $0.70/hour.
-- Stream: 7.2 GB/hour at $0.08/GB = $0.576/hour.
-- Indicative infrastructure cost: $1.276/hour before support/payment/overhead.
-
-At 12 Starter hours or heavy Plus use, costs become substantial. Therefore:
+Decision rules:
 
 1. Measure actual GPU and egress costs in each region.
-2. Cap bitrate appropriately for the connection while preserving quality.
-3. Stop idle sessions quickly and make idle shutdown behavior clear.
-4. Prefer owned/discounted GPUs only after utilization justifies them.
-5. Require cloud gross margin >45% at expected usage, with a goal of <35% infrastructure cost per dollar revenue.
-6. Keep the trial small and deter account abuse without collecting unnecessary personal data.
+2. Cap bitrate appropriately without silently degrading gameplay.
+3. Stop idle sessions and allocate warm/idle regional cost.
+4. Cap daily/monthly entitlements and regional free capacity.
+5. Require at least 35% contribution margin on monthly Plus time at full allowance, then validate the complete blended offer including daily use and customization revenue/costs.
+6. Deter quota abuse with minimal installation identifiers rather than unnecessary personal data.
 
 ## 7. Phased business rollout
 
@@ -229,26 +231,28 @@ Exit gate: 95% successful local launches; >90% successful streamed joins in test
 ### Phase 2 — Closed beta
 
 - 250–500 users.
-- Cloud trial and metered sessions.
+- Meter the 45-minute daily cloud allowance by account/device/day with regional capacity budgets.
 - Shared season downloads and automatic repair.
 - Social/progression vertical slices.
-- Founder supporter pack if original content is ready.
+- One original custom-avatar generate/preview/equip prototype using the existing custom-pack path; no AI checkout yet.
 
 Exit gate: launch success >97%, join success >95%, manageable support burden, documented cloud costs.
 
-### Phase 3 — Paid cloud beta
+### Phase 3 — Paid cloud and locker beta
 
-- Start Starter/Plus pricing experiments.
-- Add billing, entitlements, usage metering, cancellation/refunds.
+- Test one Plus offer: $19.99 for six additional monthly hours, with daily free time debited first.
+- Test the $9.99 Locker Upgrade and $7.99 custom-skin hypotheses only after original-avatar compatibility and three-attempt cost/moderation evidence.
+- Add billing, product entitlements, usage metering, cancellation/refunds and consent/deletion controls.
 - Add regional nodes only when utilization justifies them.
 - Maintain free local experience.
 
-Exit gate: positive unit contribution after payment fees and expected cloud usage; acceptable support/cancellation rates.
+Exit gate: positive blended contribution after payment fees, expected daily/monthly cloud use, AI generation/moderation and support; acceptable refund/cancellation and custom-asset failure rates.
 
 ### Phase 4 — Expansion
 
 - Additional seasons beyond Chapter 2 Season 4 when capability data and download sizes are known.
 - Parties, Arena/tournaments, Battle Pass and custom cosmetics in real vertical slices.
+- Mature custom content only if its separate consent, privacy, moderation and processor/legal gates pass.
 - Private hosted matches.
 
 ### Phase 5 — Scale
@@ -266,7 +270,8 @@ Track:
 - Real FPS/frame-time and stream latency.
 - Season download size saved through cache reuse.
 - Crash-free sessions and resume/repair success.
-- Cloud trial → paid conversion, played hours and contribution margin.
+- Daily cloud → Plus conversion, daily/monthly minutes and blended contribution margin.
+- Locker Upgrade/custom-skin purchase conversion, generation/equip success, regeneration cost and refunds.
 - Retention at 7/30 days.
 - Support tickets per 100 sessions.
 
@@ -283,13 +288,18 @@ Do not optimize page views at the expense of game success. The core metric is **
 - [ ] Build the local Chrome bridge with strict security.
 - [ ] Finish local match movement/interaction verification.
 - [ ] Implement social/progression features behind real backend tests.
-- [ ] Validate pricing with a small invited user group before enabling payments.
+- [ ] Prove one original custom avatar through the existing build-specific custom-pack/locker path; document mesh/rig/pak provenance and compatibility.
+- [ ] Add bounded AI-job, consent/moderation and entitlement specifications before generation or checkout integration; keep mature mode gated.
+- [ ] Instrument the 45-minute daily/6-hour monthly quotas and validate blended pricing with a small invited user group before enabling payments.
 
 ## 10. Decision rules
 
 - If a real local client works well, do not force cloud on that user.
 - If a season duplicates hundreds of gigabytes, stop and fix cache/materialization before adding more.
 - If cloud margins are poor, limit hours rather than degrade the game silently.
+- If daily free use produces unsustainable blended losses, cap/change it rather than pretending it is free infrastructure.
+- If a custom asset cannot be equipped on a verified build, do not sell it.
+- AI generation, OG styling or a paid skin does not itself prevent IP/privacy lawsuits; provenance and consent are release gates.
 - If permission for a third-party channel cannot be obtained, do not ship unauthorized production dependency.
 - If a feature is not implemented, label it as planned and never show fake progress.
 - If the public site must change to remain compliant, keep the local desktop launcher usable and all source/releases synchronized on GitHub.

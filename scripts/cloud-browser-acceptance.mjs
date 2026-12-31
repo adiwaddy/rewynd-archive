@@ -201,6 +201,18 @@ class Cdp {
     return result.result?.value;
   }
 
+  async click(selector) {
+    const point = await this.evaluate(`(() => {
+      const element = document.querySelector(${JSON.stringify(selector)});
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    })()`);
+    if (!point) throw new Error(`No clickable element for ${selector}`);
+    await this.call('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', clickCount: 1 });
+    await this.call('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 });
+  }
+
   close() { this.socket.close(); }
 }
 
@@ -235,10 +247,11 @@ try {
   });
   if (build.status !== 0) throw new Error('Production web build failed');
 
-  const target = `http://127.0.0.1:${webPort}/?era=1&callsign=Cloud%20Acceptance`;
+  const target = `http://127.0.0.1:${webPort}/?era=12&callsign=Cloud%20Acceptance`;
+  const headed = process.env.CLOUD_CHROME_HEADED === '1';
   profile = mkdtempSync(join(tmpdir(), 'rewynd-cloud-chrome-'));
   const args = [
-    '--headless=new',
+    ...(headed ? [] : ['--headless=new']),
     '--no-first-run',
     '--no-default-browser-check',
     '--disable-gpu',
@@ -263,6 +276,7 @@ try {
   }, 20000, 'Chrome DevTools target');
   if (!targetInfo) throw new Error('Chrome page target was not created');
   await cdp.call('Runtime.enable');
+  await cdp.call('Page.bringToFront');
   await until(() => cdp.evaluate(`(() => {
     const button = document.querySelector('.local-cloud-choice');
     if (!button) return false;
@@ -271,10 +285,18 @@ try {
   })()`), 15000, 'CloudPlay fallback button');
   await until(() => cdp.evaluate(`!!document.querySelector('.cloud-stream iframe')`), 15000, 'live cloud iframe');
   await until(() => cdp.evaluate(`document.querySelector('.cloud-diagnostics').textContent.includes('60 FPS rendered')`), 10000, 'cross-origin Selkies stats');
+  if (headed) {
+    await cdp.click('.cloud-live-actions button');
+    await until(() => cdp.evaluate(`document.fullscreenElement === document.querySelector('.cloud-modal')`), 5000, 'CloudPlay fullscreen entry');
+    await cdp.click('.cloud-live-actions button');
+    await until(() => cdp.evaluate(`document.fullscreenElement === null`), 5000, 'CloudPlay fullscreen exit');
+  } else {
+    console.log('NOTE: fullscreen API acceptance requires CLOUD_CHROME_HEADED=1; this headless run does not claim it.');
+  }
 
   const allocation = calls.find((call) => call.pathname === '/rest/v1/rpc/cloud_allocate_session');
   if (!allocation) throw new Error('Cloud allocation was not called');
-  if (allocation.body.p_era !== 1 || allocation.body.p_mode !== 'battle-royale' || allocation.body.p_player_name !== 'Cloud Acceptance') {
+  if (allocation.body.p_era !== 12 || allocation.body.p_mode !== 'battle-royale' || allocation.body.p_player_name !== 'Cloud Acceptance') {
     throw new Error(`Unexpected allocation season/mode/player: ${JSON.stringify(allocation.body)}`);
   }
   if (!/^[0-9a-f]{64}$/.test(allocation.body.p_device_hash || '')) throw new Error('Device hash was not SHA-256');
@@ -320,7 +342,7 @@ try {
   await cdp.evaluate(`document.querySelector('.cloud-close').click(); true`);
   await until(() => cdp.evaluate(`!document.querySelector('.cloud-overlay')`), 5000, 'invalid stream modal close');
   if (cdp.exceptions.length) throw new Error(`Browser runtime exceptions: ${JSON.stringify(cdp.exceptions)}`);
-  console.log('PASS: real Chrome CloudPlay allocation, owner-token polling/heartbeat/cancel, late-allocation and invalid-stream cleanup, iframe load, and cross-origin stats.');
+  console.log(`PASS: real Chrome CloudPlay allocation, owner-token polling/heartbeat/cancel, late-allocation and invalid-stream cleanup, iframe load, cross-origin stats${headed ? ', and fullscreen entry/exit' : ''}.`);
   console.log('NOTE: control plane and Selkies page were local acceptance fixtures; no GPU-host match was claimed.');
 } finally {
   if (cdp) {

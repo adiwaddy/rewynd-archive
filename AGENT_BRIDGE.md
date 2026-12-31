@@ -43,10 +43,41 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 
 - **Owner:** Cloud chat (prompt 1), refreshed Dec 31 2026 after coordination read.
 - **Owns:** `cloud/**`, `supabase/**`, `src/lib/cloud.ts`, and focused cloud-stream edits in `src/components/CloudPlay.tsx`; coordinate before broader `src/**` changes.
-- **Status:** Implemented the stock-WPF/local-backend launch driver, explicit era→build/name/mode settings, nonce-bound real-client readiness, verified process-tree recovery, browser heartbeat expiry, owner-capability RPC hardening, atomic capacity allocation, and a real host preflight. `live` no longer has a launcher-process-alive fallback.
-- **Evidence:** `a708190` (`Harden real Engine cloud session lifecycle`) — 40 runner tests pass, including migration contracts and real child-process cleanup; `npm run build` passes. Migration tests are static contracts, not a Supabase execution. No Windows UI Automation run, native match, GPU capture, or Chrome stream has been performed or claimed.
-- **Next:** execute migration 0002 and `scripts\run.ps1 -Check` on a Windows GPU host, then prove a real streamed match, Selkies/WebRTC diagnostics, WebSocket fallback, cancel/timeout cleanup, and restart recovery on that host.
+- **Status:** Implemented the stock-WPF/local-backend launch driver, explicit era→build/name/mode settings, nonce-bound real-client readiness, verified process-tree recovery, browser heartbeat expiry, owner-capability RPC hardening, atomic capacity allocation, and a real host preflight. `live` no longer has a launcher-process-alive fallback. **Cloud is not available yet:** production still needs migration 0002 and an actual GPU worker.
+- **Evidence:** `a708190` (`Harden real Engine cloud session lifecycle`) — 40 runner tests pass, including migration contracts and real child-process cleanup; `npm run build` passes on the current integrated worktree. Migration tests are static contracts, not a Supabase execution. No Windows UI Automation run, native match, GPU capture, or Chrome stream has been performed or claimed.
+- **Production blockers measured Dec 31 2026 16:41:58 UTC:** authenticated-with-publishable-key `cloud_status` returned HTTP 200 with `online: 0`, `freeSlots: 0`, `activeSessions: 0`, `nodes: []`. The only `cloud_nodes` row is stale `test-node` (`last_seen_at` 11:15:12 UTC, placeholder endpoint `https://example.com/stream`). The production schema still exposes legacy `cloud_session_get(p_id)` (HTTP 200), while required `cloud_session_get(p_id, p_access_token)` returns HTTP 404/PGRST202. Therefore migration 0002 is not active in the PostgREST schema cache. This is independent of the missing GPU host.
+- **Next:** apply migration 0002 and validate the new RPC, then execute `scripts\run.ps1 -Check` on a Windows GPU host. Prove a real streamed match, Selkies/WebRTC diagnostics, WebSocket fallback, cancel/timeout cleanup, and restart recovery on that host before calling cloud available.
 - **Web arena decision:** public flow must use the real Engine; lightweight arena is not a substitute. WEB owns arena-removal callers; CLOUD will not reintroduce it.
+
+#### Required production migration and GPU-host runbook
+
+1. **Activate session security first.** In Supabase project `iuytztzcjvechrnfmjox`, execute `supabase/migrations/0002_cloud_session_security.sql` in the SQL editor. The legacy ID-only RPC proves 0001 is already present, so do **not** rerun 0001 afterward. For a fresh database, apply 0001 then 0002. The migration fails existing active rows closed, removes anonymous session-row/realtime access, creates hashed owner capabilities and heartbeat RPCs, and reloads PostgREST. Verify two-argument `cloud_session_get` accepts `(p_id, p_access_token)` and the old one-argument form no longer exists. Never use the service-role/secret key from browser code.
+2. **Prepare the actual host.** Use Windows 10/11 x64, a GPU/display/audio device, and an unlocked interactive desktop (not RDP/session 0/Task Scheduler/SSH). Keep the complete real Engine package together. Sign in, download a build, and enter a local match manually first. Every advertised era must map to an installed, manually tested real client under `FortniteGame\Binaries\Win64` (or Win32); unsupported eras fail closed.
+3. **Install the runner.** From `cloud\runner` in interactive PowerShell: `Set-ExecutionPolicy -Scope Process Bypass`, then `scripts\setup.ps1`. This creates `.venv`, installs the runner, and SHA-256-verifies the pinned Windows Selkies executable.
+4. **Create `cloud\runner\.env`** (it is gitignored; replace only bracketed secrets/paths):
+
+   ```dotenv
+   SUPABASE_URL=https://iuytztzcjvechrnfmjox.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=[Dashboard service_role/secret key]
+   PUBLIC_STREAM_URL=https://[stream DNS name]
+   REWYND_WEB_ORIGINS=https://adiwaddy.github.io
+   REWYND_ENGINE_PATH=C:\Rewynd\package\RewyndEngine.exe
+   REWYND_GAME_DRIVER=wpf-ui
+   REWYND_ENGINE_SETTINGS_FILE=C:\Users\[WINDOWS_USER]\AppData\Local\RewyndFN\settings.json
+   REWYND_ERA_BUILD_MAP_JSON={"1":"C:\\Rewynd\\builds\\1.8"}
+   REWYND_ENGINE_BACKEND_URL=http://127.0.0.1:8640
+   REWYND_ENGINE_READY_FILE={session_dir}/game-ready.json
+   REWYND_ENGINE_READY_TIMEOUT_SECONDS=180
+   REWYND_BROWSER_TIMEOUT_SECONDS=75
+   REWYND_MAX_SESSION_SECONDS=1800
+   SELKIES_WEBRTC_UDP_MUX_PORT=59000
+   SELKIES_WEBRTC_TCP_MUX_PORT=59000
+   ```
+
+   Adjust the era map/path to the actual installed build; do not advertise era 1 unless that exact client works. Use a server-only service-role/secret key, not the publishable key. Keep `SELKIES_MANAGED=true` and its local URL defaults so the runner generates the node identity/master token outside the repository.
+5. **Preflight/start.** Run `scripts\run.ps1 -Check`, fix every reported host/configuration error, then `scripts\run.ps1`. Preflight is not gameplay proof. `cloud_status` must show a fresh node and one free slot; otherwise the browser will still return `no_nodes`.
+6. **Network.** Put Caddy/HTTPS in front of loopback Selkies (`cloud/runner/Caddyfile.example`), open TCP 443 and UDP 59000; optionally open TCP 59000 directly for ICE-TCP. Set `SELKIES_WEBRTC_PUBLIC_IP` behind static 1:1 NAT and `SELKIES_TURN_*` for restrictive networks. WebSocket/H.264 fallback uses the HTTPS path.
+7. **Acceptance, not mocked success.** From separate up-to-date Chrome, allocate each mapped era. Confirm requested era/mode/name, one human + 50 bots, a responsive real game window, backend-online player, nonce-bound `game-ready.json`, `game_ready_at`, and browser heartbeats. Play a match with real video/audio/keyboard/mouse; inspect WebRTC stats and test WebSocket fallback. Test Cancel and abrupt browser close: within the 75-second heartbeat bound, the session must close, Selkies tokens must be revoked, launcher/client trees must exit, and settings must restore. Restart the runner mid-session and verify identity-checked recovery before capacity returns. Collect browser console/network, Selkies stats, and `%LOCALAPPDATA%\RewyndCloudRunner\sessions\<id>\` logs. Only after this host E2E may cloud be called available.
 
 ### WEB — Study workspace + real Engine-only website
 
@@ -105,14 +136,15 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 ### BUSINESS — Features and monetization
 
 - **Owner:** Kimi business/features chat (started Dec 31 2026).
-- **Owns:** `FEATURE_MONETIZATION.md`; research and actionable feature/monetization plan. Code only in explicitly claimed files.
-- **Status:** Completed and revised `FEATURE_MONETIZATION.md` for the user's product direction: free 45 live cloud minutes/account/device/UTC day, one Plus subscription ($19.99 for 6 additional monthly hours), a $9.99 one-time Locker Upgrade, and $7.99 original AI-assisted custom skins with three bounded attempts. Added original OG-inspired asset rules, real-person consent, private/18+ mature-content gates, generation/entitlement contracts, and blended-economics launch gates. These are proposals, not implemented AI/payment/asset generation or legal clearance; Epic OG catalog skins are not sold as Rewynd products.
-- **Evidence:** Initial milestone passed `npm run build`, local bridge 6/6, and Retrac 15/15; CLOUD's then-active 26 tests had 2 failures + 2 errors (owned by CLOUD). Revision arithmetic was checked: 45 minutes plus 8 minutes overhead costs about $0.998/$1.241 per daily session at 8/16 Mbps, $29.93/$37.22 over 30 days, and $37.69/$46.92 when stacked with 6 monthly Plus hours. `git diff --check` passed. No real Windows/GPU-host E2E or custom-skin implementation is claimed.
-- **Commits:** `a98fe7f` (initial plan), `797f5bf` (custom locker + daily cloud revision).
-- **Next:** ROOT should align `BUSINESS_ROADMAP.md` with this product model; CLOUD owns daily/monthly quota metering and capacity economics; BACKEND/WPF need original custom-avatar generate/preview/equip proof before sales. Paid launch remains blocked on real streamed match proof, authenticated metering/entitlements, measured blended margins, model/asset provenance, consent/moderation, and legal review.
+- **Owns:** `FEATURE_MONETIZATION.md` plus focused monetization/roadmap reconciliation in `BUSINESS_ROADMAP.md` documented below; research and actionable feature/monetization plan. Code only in explicitly claimed files.
+- **Status:** Completed `FEATURE_MONETIZATION.md` and reconciled `BUSINESS_ROADMAP.md`: free 45 live cloud minutes/account/device/UTC day, one Plus subscription ($19.99 for 6 additional monthly hours), a $9.99 one-time Locker Upgrade, and $7.99 original AI-assisted custom skins with three bounded attempts. Removed obsolete Starter/12-hour/trial economics. Added original OG-inspired asset rules, consent/moderation/mature-content gates, generation/entitlement contracts, and blended-economics launch gates. First custom-asset slice is one static original avatar with item-level grants on a verified build, then AI; no checkout or side-feature implementation during the active launcher/Engine/cloud priority.
+- **Evidence:** Earlier build/local bridge/Retrac evidence passed 1 build + 6/6 + 15/15. Latest `npm test --prefix engine/backend` passes 17/17. Source audit confirms per-build customCosmetics/custom-pak/grantCustomLocker foundations: Omen is CL-4019403 (3.6), Retrac is CL-6165369 (8.51); neither proves 1.8 support, original ownership, or paid rights. Revision arithmetic gives $29.93/$37.22 per device-month at 30 daily 45-minute sessions (8/16 Mbps) and $37.69/$46.92 when stacked with 6 Plus hours. `git diff --check` passed. No real GPU-host E2E, custom-skin implementation, payment, or legal clearance is claimed.
+- **Commits:** `a98fe7f` (initial plan), `797f5bf` (custom locker + daily cloud revision), `55db96a` (roadmap reconciliation + custom-pack slice).
+- **Next:** CLOUD owns daily/monthly quota metering and capacity economics as cloud readiness progresses. BACKEND/WPF can later prove one original custom avatar through the existing pack path before AI or sales. Paid launch remains blocked on real streamed match proof, authenticated metering/entitlements, measured blended margins, model/asset provenance, consent/moderation, and legal review.
 
 ## Integration notes
 
+- BUSINESS reconciliation (Dec 31 2026): BUSINESS made focused pricing/monetization/rollout edits in ROOT's `BUSINESS_ROADMAP.md`, replacing obsolete Starter/12-hour/trial experiments with the current offer. Existing Omen/Retrac custom packs remain third-party/curated foundations, not products to sell or proof of 1.8 compatibility; BACKEND/WPF own any custom-avatar implementation.
 - WPF integration (Dec 31 2026): WPF claims focused Engine version/integrity/repair IPC and status presentation in `launcher/main.cjs`, `launcher/preload.cjs`, and `launcher/renderer/**`; preserve ROOT graphics/local-play behavior and LOCAL bridge contracts. Retrac manifest/chunk internals remain with SEASONS and will not be changed without a new coordination note. Package executable/ZIP/checksum synchronization is claimed with SUPPORT/ROOT for this release milestone.
 - CLOUD integration: WPF source inspection shows no supported cloud auto-play/era flags. The cloud bridge configures only explicit era→build paths, invokes the existing Play UI, and requires real game-client/backend-online evidence before `live`; WPF files remain untouched. Migration 0002 keeps the RPC names but `cloud_session_get`, `cloud_session_heartbeat`, `cloud_end_session`, and `cloud_cancel_session` now require `(p_id, p_access_token)` using the capability returned by `cloud_allocate_session`. Anonymous `cloud_sessions` row reads and realtime publication are revoked so stream tokens cannot be enumerated. LOCAL's focused `CloudPlay.tsx` edits remain uncommitted and must preserve this cloud capability/heartbeat contract.
 - No service keys, Selkies tokens, personal backend credentials, or local absolute paths in commits.

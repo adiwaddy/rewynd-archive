@@ -41,6 +41,17 @@ await installBuild({
 `planInstall`, inspection, URL construction, statistics, and tests do not start a
 build download. `installBuild` is the only API that downloads chunks.
 
+## Full season package contract
+
+For the product-level 12.61 and 14.60 installers, use `planFullSeasonPackage` and
+`installFullSeasonPackage` (exported here and implemented in `season-package.cjs`).
+The contract binds the exact client to its historical live-event/LTM support in the
+installed Engine. There is no separate event download. Completion verifies the exact
+client executable and support fingerprint before returning registration/marker data;
+unified progress includes client download, extraction/materialization and local
+content preparation. See [`FULL_SEASON_PACKAGE.md`](FULL_SEASON_PACKAGE.md) for the
+API, byte accounting and ROOT main-process handoff.
+
 ## Storage model (important for multiple eras)
 
 A single persistent cache contains two kinds of content-addressed objects:
@@ -58,9 +69,9 @@ A single persistent cache contains two kinds of content-addressed objects:
 * Per-content `.lock` files coordinate simultaneous installers. The second process
   waits and revalidates the cache instead of downloading the same object twice.
   Host-aware owner tokens let a same-host process reclaim a confirmed dead PID
-  immediately after interruption. Legacy local tokens remain supported. Live,
-  Lock acquisition never deletes live, remote-host, malformed, reused-PID, or
-  otherwise uncertain owners; uncertain waits have a finite timeout.
+  immediately after interruption. Legacy local tokens remain supported. Lock
+  acquisition never deletes live, remote-host, malformed, reused-PID, or otherwise
+  uncertain owners; uncertain waits have a finite timeout.
 * Existing installed files are SHA-1-verified and skipped. Existing assembled file
   objects avoid both chunk downloads and file reconstruction.
 * `.part` files persist across interruption. Completed cache objects are committed

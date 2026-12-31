@@ -27,6 +27,11 @@ const {
   cleanupCache,
   cleanupInstallParts,
   probeMaterialization,
+  FULL_SEASON_PACKAGE_CONTRACT,
+  resolveSeasonPackage,
+  planFullSeasonPackage,
+  installFullSeasonPackage,
+  completeFullSeasonPackage,
 } = require('./retrac-engine.cjs');
 
 function encodeBytes(bytes) {
@@ -65,6 +70,17 @@ function makeChunk(guid, hash, payload, compressed = false) {
   header[61] = 3;
   header.writeUInt32LE(payload.length, 62);
   return Buffer.concat([header, stored]);
+}
+
+function makeFullSeasonFixture() {
+  const fixture = makeFixture();
+  const raw = JSON.parse(JSON.stringify(fixture.raw));
+  raw.BuildVersionString = '++Fortnite+Release-14.60-CL-14786821-0012-Windows';
+  raw.LaunchExeString = 'FortniteGame/Binaries/Win64/FortniteLauncher.exe';
+  const launch = JSON.parse(JSON.stringify(raw.FileManifestList[0]));
+  launch.Filename = raw.LaunchExeString;
+  raw.FileManifestList.push(launch);
+  return { ...fixture, raw, manifest: parseBuildManifest(raw) };
 }
 
 function makeFixture() {
@@ -430,6 +446,71 @@ test('manifest download verifies SHA-256 and fails over mirrors', async () => {
       assert.equal(result.manifest.installSize, 17);
       assert.match(result.url, /^http:\/\/[^/]+\/good\/Tiny\.manifest$/);
     });
+  });
+});
+
+test('14.60 full season package binds exact client and historical content completion', async () => {
+  const fixture = makeFullSeasonFixture();
+  assert.equal(resolveSeasonPackage('12.61').changelist, 13498980);
+  assert.equal(resolveSeasonPackage('14.60').changelist, 14786821);
+  assert.equal(resolveSeasonPackage(fixture.manifest).changelist, 14786821);
+  assert.throws(() => resolveSeasonPackage('++Fortnite+Release-14.60-CL-13498980-Windows'), /does not match/);
+  await withTemp(async (root) => {
+    const handler = chunkRequestHandler(fixture);
+    await withServer(handler, async (base) => {
+      const plan = await planFullSeasonPackage({
+        manifest: fixture.manifest,
+        outputDir: path.join(root, 'output'),
+        cacheDir: path.join(root, 'cache'),
+        enginePackageRoot: path.join(__dirname, '..', '..', 'engine', 'package'),
+      });
+      assert.equal(plan.contract, FULL_SEASON_PACKAGE_CONTRACT);
+      assert.equal(plan.content.liveEvent.id, 'galactusEvent1460');
+      assert.equal(plan.content.ltm.id, 'galactusEvent');
+      assert.equal(plan.content.networkBytes, 0);
+      assert.equal(plan.totalBytes, plan.client.downloadBytes + plan.client.installBytes + plan.content.totalBytes);
+      const events = [];
+      const result = await installFullSeasonPackage({
+        plan,
+        mirrors: [base],
+        concurrency: 2,
+        onProgress: (event) => events.push(event),
+      });
+      assert.equal(result.ready, true);
+      assert.equal(result.registration.Changelist, 14786821);
+      assert.equal(result.registration.EraId, 14);
+      assert.equal(result.registration.LiveEvent, 'galactusEvent1460');
+      assert.equal(result.registration.LiveEventPlaylist, 'galactusEvent');
+      assert.equal(result.registration.SeasonPackageContentSha256, plan.content.sha256);
+      assert.equal(result.marker.buildVersion, fixture.manifest.buildVersion);
+      assert.equal(result.marker.content.ltm, 'galactusEvent');
+      assert.equal(result.clientResult.materializedBytes, plan.client.installBytes);
+      assert.equal(events.at(-1).type, 'full-season-complete');
+      assert.equal(events.at(-1).completedBytes, plan.totalBytes);
+      assert.equal(events.at(-1).totalBytes, plan.totalBytes);
+      assert.ok(events.every((event) => event.totalBytes === plan.totalBytes));
+      assert.ok(events.every((event, index) => index === 0 || event.completedBytes >= events[index - 1].completedBytes));
+      assert.equal(handler.requests.length, 2);
+      assert.equal((await fsp.stat(path.join(plan.client.outputDir, fixture.manifest.launchExe))).size > 0, true);
+    });
+  });
+});
+
+test('full season completion fails closed if historical content changes', async () => {
+  const fixture = makeFullSeasonFixture();
+  await withTemp(async (root) => {
+    const plan = await planFullSeasonPackage({
+      manifest: fixture.manifest,
+      outputDir: path.join(root, 'output'),
+      cacheDir: path.join(root, 'cache'),
+      enginePackageRoot: path.join(__dirname, '..', '..', 'engine', 'package'),
+    });
+    await assert.rejects(
+      completeFullSeasonPackage(plan, {
+        verifySupport: async () => ({ ...plan.content, sha256: '0'.repeat(64) }),
+      }),
+      /support changed during installation/,
+    );
   });
 });
 

@@ -5,4 +5,5 @@
 module.exports = {
   ...require('./retrac-manifest.cjs'),
   ...require('./retrac-download.cjs'),
+  ...require('./season-package.cjs'),
 };

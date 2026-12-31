@@ -17,6 +17,11 @@ const {
   extractArchive,
   sevenZipExecutable,
 } = require('./archive-download.cjs');
+const {
+  FULL_SEASON_PACKAGE_CONTRACT,
+  planFullSeasonPackage,
+  installFullSeasonPackage,
+} = require('./season-package.cjs');
 
 async function temporary(run) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'rewynd-archive-test-'));
@@ -150,5 +155,54 @@ test('archive preparation refuses an incomplete extraction', async () => {
       runner: async () => {},
     }), /game archive|complete game client/);
     assert.equal(await fs.stat(path.join(dir, 'Builds', 'Chapter 2 Season 2')).catch(() => null), null);
+  });
+});
+
+test('12.61 full season package includes client and historical content in one plan', async () => {
+  await temporary(async (dir) => {
+    const build = {
+      url: 'https://builds.example/windows-12.61.zip', size: 4, etag: 'tiny',
+      changelist: 13498980, root: '12.61-CL-13498980/Fortnite/', installedSize: 4,
+    };
+    const plan = await planFullSeasonPackage({
+      archiveBuild: build,
+      outputDir: dir,
+      enginePackageRoot: path.join(__dirname, '..', '..', 'engine', 'package'),
+    });
+    assert.equal(plan.contract, FULL_SEASON_PACKAGE_CONTRACT);
+    assert.equal(plan.changelist, 13498980);
+    assert.equal(plan.content.liveEvent.id, 'theDevice1261');
+    assert.equal(plan.content.ltm.id, 'theDevice');
+    assert.equal(plan.content.networkBytes, 0, 'historical content must not be a separate download');
+    assert.equal(plan.totalBytes, build.size + build.size + build.installedSize + plan.content.totalBytes);
+    assert.equal(plan.completedBytes, plan.content.totalBytes);
+
+    const events = [];
+    const result = await installFullSeasonPackage({
+      plan,
+      concurrency: 1,
+      archiveRequest: async (_build, start, end) => rangeResponse(build, start, end, Buffer.from([1, 2, 3, 4]).subarray(start, end + 1)),
+      archiveRunner: async () => {
+        const root = path.join(dir, 'Downloads', 'unpacking-13498980', '12.61-CL-13498980', 'Fortnite');
+        await fs.mkdir(path.join(root, 'FortniteGame', 'Binaries', 'Win64'), { recursive: true });
+        await fs.mkdir(path.join(root, 'Engine'));
+        await fs.writeFile(path.join(root, 'FortniteGame', 'Binaries', 'Win64', 'FortniteLauncher.exe'), 'tiny');
+      },
+      onProgress: (event) => events.push(event),
+    });
+    assert.equal(result.ready, true);
+    assert.equal(result.registration.Changelist, 13498980);
+    assert.equal(result.registration.EraId, 12);
+    assert.equal(result.registration.LiveEvent, 'theDevice1261');
+    assert.equal(result.registration.LiveEventPlaylist, 'theDevice');
+    assert.equal(result.registration.SeasonPackageContentSha256, plan.content.sha256);
+    assert.equal(result.marker.changelist, 13498980);
+    assert.equal(result.marker.content.ltm, 'theDevice');
+    assert.equal(events.at(-1).type, 'full-season-complete');
+    assert.equal(events.at(-1).completedBytes, plan.totalBytes);
+    assert.equal(events.at(-1).networkBytes, 4);
+    assert.ok(events.every((event) => event.totalBytes === plan.totalBytes));
+    assert.ok(events.every((event, index) => index === 0 || event.completedBytes >= events[index - 1].completedBytes));
+    assert.equal(await fs.stat(path.join(result.clientResult.extraction.target, plan.launchExe)).then((stats) => stats.size > 0), true);
   });
 });

@@ -53,7 +53,9 @@ The Electron launcher imports the installed backend's `capabilityManifest(...)` 
 
 Player and game-server matchmaking tickets keep the native `Epic-Signed` payload/signature format. The WebSocket upgrade now rejects malformed signed payloads and tickets five minutes or more after issue; timestamps more than 30 seconds in the future also fail closed. Ticket HMAC keys remain process-local and random, so tickets issued before a backend restart are rejected rather than treated as durable login credentials. Tickets are not persisted as an alternative to account authentication.
 
-Coverage includes valid player/server tickets, the exact expiry boundary, clock skew, malformed fields, bad signatures/kinds, real matchmaker integration, and restart invalidation. These are protocol tests, not a native-client or live-match result.
+Game sessions also expire from their actual heartbeat timestamps. Restarting the backend does not grant an already-expired session another five minutes; expired or invalid persisted sessions are removed before saved matches are restored. Removal still leaves the existing tombstone so a later server report can recognize a previously known session.
+
+Coverage includes valid player/server tickets, the exact ticket/session expiry boundaries, clock skew, malformed fields, bad signatures/kinds, real matchmaker integration, heartbeat extension, restart invalidation, and invalid persisted timestamps. These are protocol/store tests, not a native-client or live-match result.
 
 ## Party join confirmation
 

@@ -147,6 +147,8 @@ The automated suite exercises strict deep-link parsing, origin/Host defenses, CO
 
 A production-browser contract test also mocked authenticated Season 4 library responses and verified 50% whole-package progress, bearer + CSRF pause/resume calls, honest unknown totals, accessible progress markup and zero axe violations. This is browser/API evidence, not a claim that a real multi-gigabyte production download completed.
 
+Live-site compatibility tests covered both generations: a released-style v1.1.0 `/health` response without `capabilities` preserved authenticated Play, made zero `/v1/library` requests and showed the Launcher Library handoff; a `library.v1` response retained the full progress/pause/resume flow. The same suite checked all 13 reference-only eras for package truth, verified exact 12.61/14.60 package labels, and passed axe after waiting for the entry animation to settle.
+
 ### Real-device smoke — Dec 31 2026
 
 - On an Apple silicon Mac, the real Electron development launcher exposed the loopback bridge, detected Engine 1.1.0 and the installed RewyndHQ 1.8 (`CL-3724489`) build, and accepted authenticated `/v1/play`. The actual Wine/`RewyndEngine.exe` process was observed. This was launch evidence, not a claim that a match was played.

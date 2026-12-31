@@ -5,6 +5,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const fsp = fs.promises;
 const http = require('node:http');
+const { spawn } = require('node:child_process');
 const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
@@ -541,6 +542,75 @@ test('per-content locks prevent parallel duplicate downloads', async () => {
       assert.equal([a.cached, b.cached].filter(Boolean).length, 1);
       assert.equal(requests, 1);
       assert.equal(fs.existsSync(`${chunkObjectPath(cacheDir, fixture.manifest.chunks.get(fixture.guidA))}.lock`), false);
+    });
+  });
+});
+
+test('dead-owner locks recover promptly in legacy and host-aware formats', async () => {
+  const fixture = makeFixture();
+  await withTemp(async (root) => {
+    let requests = 0;
+    await withServer((request, response) => {
+      requests += 1;
+      response.writeHead(200);
+      response.end(fixture.chunkA);
+    }, async (base) => {
+      for (const legacy of [true, false]) {
+        const child = spawn(process.execPath, ['-e', 'process.exit(0)'], { stdio: 'ignore' });
+        await new Promise((resolve, reject) => {
+          child.once('error', reject);
+          child.once('exit', (code) => code === 0 ? resolve() : reject(new Error(`child exited ${code}`)));
+        });
+        const variantRoot = path.join(root, legacy ? 'legacy' : 'host-aware');
+        const cacheDir = path.join(variantRoot, 'cache');
+        const lockPath = `${chunkObjectPath(cacheDir, fixture.manifest.chunks.get(fixture.guidA))}.lock`;
+        await fsp.mkdir(path.dirname(lockPath), { recursive: true });
+        const host = encodeURIComponent(os.hostname() || 'unknown-host');
+        const token = legacy
+          ? `${child.pid}:${Date.now()}:interrupted-owner`
+          : `${child.pid}:${host}:${Date.now()}:interrupted-owner`;
+        await fsp.writeFile(lockPath, token);
+        const started = Date.now();
+        const result = await downloadChunk({
+          manifest: fixture.manifest, chunk: fixture.guidA, mirrors: [base], cacheDir,
+          retries: 0, lockWaitMs: 3000,
+        });
+        assert.ok(Date.now() - started < 3000, 'dead owner should be recovered without a stale-age wait');
+        assert.equal(result.cached, false);
+        assert.deepEqual(await fsp.readFile(result.path), fixture.chunkA);
+        assert.equal(fs.existsSync(lockPath), false);
+      }
+      assert.equal(requests, 2);
+    });
+  });
+});
+
+test('live-owner lock is preserved and lock wait is bounded', async () => {
+  const fixture = makeFixture();
+  await withTemp(async (root) => {
+    let requests = 0;
+    await withServer((request, response) => {
+      requests += 1;
+      response.writeHead(200);
+      response.end(fixture.chunkA);
+    }, async (base) => {
+      const cacheDir = path.join(root, 'cache');
+      const lockPath = `${chunkObjectPath(cacheDir, fixture.manifest.chunks.get(fixture.guidA))}.lock`;
+      await fsp.mkdir(path.dirname(lockPath), { recursive: true });
+      const host = encodeURIComponent(os.hostname() || 'unknown-host');
+      const token = `${process.pid}:${host}:${Date.now()}:live-owner`;
+      await fsp.writeFile(lockPath, token);
+      const started = Date.now();
+      await assert.rejects(
+        downloadChunk({
+          manifest: fixture.manifest, chunk: fixture.guidA, mirrors: [base], cacheDir,
+          retries: 0, lockWaitMs: 150,
+        }),
+        /Timed out waiting for object lock.*state live/,
+      );
+      assert.ok(Date.now() - started < 2000, 'live-owner wait must respect its deadline');
+      assert.equal(await fsp.readFile(lockPath, 'utf8'), token, 'live lock must not be deleted');
+      assert.equal(requests, 0, 'waiting must not start a duplicate download');
     });
   });
 });

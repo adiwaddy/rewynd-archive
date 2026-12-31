@@ -45,35 +45,104 @@ function fileObjectPath(cacheDir, file) {
   return objectPath(cacheDir, 'files', file.sha1);
 }
 
+const LOCK_HOST = encodeURIComponent(os.hostname() || 'unknown-host');
+
+function newLockToken() {
+  // Legacy: PID:created:nonce. Current: PID:encoded-host:created:nonce.
+  return `${process.pid}:${LOCK_HOST}:${Date.now()}:${crypto.randomBytes(12).toString('hex')}`;
+}
+
+function parseLockToken(token) {
+  if (typeof token !== 'string') return null;
+  const fields = token.split(':');
+  if (fields.length !== 3 && fields.length !== 4) return null;
+  if (!/^\d+$/.test(fields[0])) return null;
+  const pid = Number(fields[0]);
+  if (!Number.isSafeInteger(pid) || pid < 1) return null;
+  const legacy = fields.length === 3;
+  const created = Number(fields[legacy ? 1 : 2]);
+  if (!Number.isFinite(created) || created < 0) return null;
+  return { pid, host: legacy ? null : fields[1], legacy };
+}
+
+function processOwnerState(pid) {
+  try {
+    process.kill(pid, 0);
+    return 'live';
+  } catch (error) {
+    if (error.code === 'ESRCH') return 'dead';
+    if (error.code === 'EPERM') return 'live';
+    // PID-reuse, permissions, and platform behavior are handled conservatively.
+    return 'unknown';
+  }
+}
+
+async function lockOwnerState(lockPath) {
+  const token = await fsp.readFile(lockPath, 'utf8');
+  const owner = parseLockToken(token);
+  if (!owner) return { state: 'unknown', token, owner: null };
+  // A PID is meaningful only on its originating host. Legacy tokens predate the
+  // hostname field, but can still use local PID liveness without guessing age.
+  if (owner.host !== null && owner.host !== LOCK_HOST) {
+    return { state: 'unknown', token, owner };
+  }
+  return { state: processOwnerState(owner.pid), token, owner };
+}
+
+async function recoverDeadLock(lockPath, expected) {
+  // Revalidate both owner and token immediately before unlinking. This avoids
+  // deleting a replacement lock if another process won an acquire/release race,
+  // or if a PID was reused while we were inspecting the old lock.
+  const stats = await fsp.lstat(lockPath);
+  if (!stats.isFile() || stats.isSymbolicLink()) return false;
+  const current = await lockOwnerState(lockPath);
+  if (current.state !== 'dead' || current.token !== expected.token) return false;
+  await fsp.rm(lockPath, { force: false });
+  return true;
+}
+
 async function withObjectLock(objectPathValue, options, operation) {
   const lockPath = `${objectPathValue}.lock`;
   await fsp.mkdir(path.dirname(objectPathValue), { recursive: true });
-  const token = `${process.pid}:${Date.now()}:${crypto.randomBytes(12).toString('hex')}`;
-  const staleLockMs = options.lockStaleMs ?? 6 * 60 * 60 * 1000;
+  const token = newLockToken();
+  const lockWaitMs = options.lockWaitMs ?? 15 * 60 * 1000;
+  if (!Number.isFinite(lockWaitMs) || lockWaitMs < 0) throw new DownloadError('lockWaitMs must be a non-negative duration');
+  const deadline = Date.now() + lockWaitMs;
   let handle;
   while (!handle) {
     throwIfAborted(options.signal);
     try {
       handle = await fsp.open(lockPath, 'wx', 0o600);
-      await handle.writeFile(token, 'utf8');
+      try {
+        await handle.writeFile(token, 'utf8');
+      } catch (writeError) {
+        await handle.close().catch(() => {});
+        await fsp.rm(lockPath, { force: true });
+        throw writeError;
+      }
     } catch (error) {
       if (error.code !== 'EEXIST') throw error;
       try {
         const stats = await fsp.lstat(lockPath);
         if (!stats.isFile() || stats.isSymbolicLink()) throw new DownloadError(`Unsafe lock file: ${lockPath}`);
-        if (Date.now() - stats.mtimeMs > staleLockMs) {
-          await fsp.rm(lockPath, { force: true });
-          continue;
+        const owner = await lockOwnerState(lockPath);
+        if (owner.state === 'dead' && await recoverDeadLock(lockPath, owner)) continue;
+        if (Date.now() >= deadline) {
+          const detail = owner.owner?.pid ? ` (owner PID ${owner.owner.pid}, state ${owner.state})` : ` (owner state ${owner.state})`;
+          throw new DownloadError(`Timed out waiting for object lock ${lockPath}${detail}`);
         }
+        options.onProgress?.({
+          type: 'object-lock-wait', path: objectPathValue, lockPath,
+          ownerState: owner.state, ownerPid: owner.owner?.pid,
+        });
       } catch (statError) {
         if (statError.code === 'ENOENT') continue;
         throw statError;
       }
-      options.onProgress?.({ type: 'object-lock-wait', path: objectPathValue, lockPath });
-      await sleep(250, options.signal);
+      await sleep(Math.min(250, Math.max(0, deadline - Date.now())), options.signal);
     }
   }
-  // The token avoids deleting a replacement lock if stale-lock recovery ever races.
+  // The token avoids deleting a replacement lock if recovery ever races.
   try {
     return await operation();
   } finally {

@@ -57,6 +57,10 @@ A single persistent cache contains two kinds of content-addressed objects:
   uncompressed SHA-1 matches.
 * Per-content `.lock` files coordinate simultaneous installers. The second process
   waits and revalidates the cache instead of downloading the same object twice.
+  Host-aware owner tokens let a same-host process reclaim a confirmed dead PID
+  immediately after interruption. Legacy local tokens remain supported. Live,
+  Lock acquisition never deletes live, remote-host, malformed, reused-PID, or
+  otherwise uncertain owners; uncertain waits have a finite timeout.
 * Existing installed files are SHA-1-verified and skipped. Existing assembled file
   objects avoid both chunk downloads and file reconstruction.
 * `.part` files persist across interruption. Completed cache objects are committed
@@ -233,7 +237,7 @@ await downloadChunk({
   timeoutMs = 60000,
   retries = 2,
   retryDelayMs = 500,
-  lockStaleMs = 6 * 60 * 60 * 1000,
+  lockWaitMs = 15 * 60 * 1000,
   fetchImpl,
   onProgress,
 });
@@ -283,7 +287,7 @@ await installBuild({
   timeoutMs = 60000,
   retries = 2,
   retryDelayMs = 500,
-  lockStaleMs,
+  lockWaitMs,
   fetchImpl,
   onProgress,
 });

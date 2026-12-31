@@ -1,0 +1,1 @@
+function c(o,r,n,t,e,s){o.status(r).json({errorCode:n,errorMessage:t,...Array.isArray(e)?{messageVars:e}:{},...s})}function u(o,r){c(o,404,"errors.com.rewyndinc.common.not_found",`Sorry the resource ${r} could not be found`)}class d extends Error{constructor(r,n,t){super(n),this.errorCode=r,t&&(this.messageVars=t)}}export{d as McpError,u as notFound,c as sendError};

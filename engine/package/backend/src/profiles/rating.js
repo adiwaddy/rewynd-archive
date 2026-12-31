@@ -1,0 +1,1 @@
+import{getItem as n}from"../gamedata/items.js";import{upgradeData as a}from"../gamedata/upgrades.js";function m(r){const e=n(r.templateId)?.rating,t=e&&a().ratings[e];return t?t[Math.min(r.attributes.level??1,t.length-1)]??0:0}export{m as itemRating};

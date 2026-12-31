@@ -14,7 +14,9 @@
     "launcher:dist": "npm --prefix launcher run dist",
     "launcher:dist:mac": "npm --prefix launcher run dist:mac",
     "launcher:dist:win": "npm --prefix launcher run dist:win",
-    "verify:cosmetics": "node scripts/verify-cosmetics.mjs"
+    "verify:cosmetics": "node scripts/verify-cosmetics.mjs",
+    "verify:release": "node scripts/verify-release.mjs",
+    "audit:branding": "node scripts/audit-branding.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.5",

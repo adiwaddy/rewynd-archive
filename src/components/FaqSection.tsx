@@ -30,8 +30,8 @@ const FAQS = [
     a: 'Maybe, but no website can guarantee that. The website must first be reachable; local play also needs Rewynd Launcher and loopback permission. Once required season data is present, the Engine can work without the cloud service. GPU streaming additionally needs Supabase plus reachable signaling and WebRTC/TURN endpoints. Nothing here circumvents network policy.',
   },
   {
-    q: 'Does the study workspace work offline?',
-    a: 'The opened app shell and notes can be cached for offline use, subject to browser policy. After Engine setup and required season data are present, local play and its career/locker files stay on your device. A GPU-stream session always requires a connection.',
+    q: 'Does the optional Study workspace work offline?',
+    a: 'Choose Study in the public site navigation; there is no unlock step. The opened app shell and notes can be cached for offline use, subject to browser policy. After Engine setup and required season data are present, local play and its career/locker files stay on your device. A GPU-stream session always requires a connection.',
   },
   {
     q: 'Is Rewynd affiliated with any game publisher?',

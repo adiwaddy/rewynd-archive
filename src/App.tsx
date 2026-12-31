@@ -80,10 +80,11 @@ const MARQUEE_ITEMS = [
   'One real Engine', 'One full season', 'Season library', 'Download / Play', 'Locker', 'Local + GPU', 'Capability checked', 'No substitutes',
 ];
 
-export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowIndex: () => void; startCloudOnOpen?: boolean }) {
+export default function App({ onShowIndex }: { onShowIndex: () => void }) {
   const initialEra = useMemo(() => initialEraFromUrl(), []);
   const [eraId, setEraId] = useState(initialEra);
-  const [playRequest, setPlayRequest] = useState(() => (shouldAutoplay() || startCloudOnOpen ? 1 : 0));
+  const [, setSeasonRevision] = useState(0);
+  const [playRequest, setPlayRequest] = useState(() => (shouldAutoplay() ? 1 : 0));
   const [focusOpen, setFocusOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [profile, setProfile] = useState<Profile>(() => loadInitialProfile());
@@ -99,6 +100,13 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
     };
     window.addEventListener('rewynd:profile', onProfile);
     return () => window.removeEventListener('rewynd:profile', onProfile);
+  }, []);
+
+  /* Remote season metadata is optional and never blocks the public first render. */
+  useEffect(() => {
+    const update = () => setSeasonRevision((revision) => revision + 1);
+    window.addEventListener('rewynd:seasons', update);
+    return () => window.removeEventListener('rewynd:seasons', update);
   }, []);
 
   /* Lock page scroll behind Focus Mode. */
@@ -125,6 +133,18 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
     if (!focusOpen) return;
     setMenuOpen(false);
   }, [focusOpen]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setMenuOpen(false);
+      document.querySelector<HTMLButtonElement>('.menu-toggle')?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   const startPlay = useCallback((id: number) => {
     setEraId(id);
@@ -159,7 +179,7 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
             <a href="#launcher" onClick={() => setMenuOpen(false)}>Download / Play</a>
             <a href="#locker" onClick={() => setMenuOpen(false)}>Locker</a>
             <a href="#faq" onClick={() => setMenuOpen(false)}>FAQ</a>
-            <button type="button" className="nav-focus" onClick={() => { setMenuOpen(false); onShowIndex(); }}>Index</button>
+            <button type="button" className="nav-focus" onClick={() => { setMenuOpen(false); onShowIndex(); }}>Study</button>
             <button type="button" className="nav-focus" onClick={() => { setMenuOpen(false); setFocusOpen(true); }}>
               <Focus size={14} /> Focus <kbd>~</kbd>
             </button>

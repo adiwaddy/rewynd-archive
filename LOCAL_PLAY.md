@@ -47,7 +47,7 @@ In another terminal:
 npm --prefix launcher start
 ```
 
-Open `http://127.0.0.1:5173`, unlock the study workspace, and use the local-play control. The development launcher permits the Vite origins `127.0.0.1:5173`, `localhost:5173`, and preview ports 4173. Packaged builds permit `https://adiwaddy.github.io`; additional exact origins can be supplied as `REWYND_WEB_ORIGINS` (comma-separated).
+Open `http://127.0.0.1:5173` and use the local-play control; the website is public by default and Study is optional. The development launcher permits the Vite origins `127.0.0.1:5173`, `localhost:5173`, and preview ports 4173. Packaged builds permit `https://adiwaddy.github.io`; additional exact origins can be supplied as `REWYND_WEB_ORIGINS` (comma-separated).
 
 For an isolated development profile while an existing Rewynd launcher is running:
 

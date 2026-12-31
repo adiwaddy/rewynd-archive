@@ -2,7 +2,7 @@
   "name": "rewynd",
   "version": "1.1.0",
   "private": true,
-  "description": "Rewynd \u2014 the golden era of battle royale, playable in your browser.",
+  "description": "Rewynd season library, desktop Launcher downloads, and real Engine local/cloud connection.",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",
@@ -17,6 +17,7 @@
     "verify:cosmetics": "node scripts/verify-cosmetics.mjs",
     "verify:release": "node scripts/verify-release.mjs",
     "audit:branding": "node scripts/audit-branding.mjs",
+    "accept:cloud-chrome": "node scripts/cloud-browser-acceptance.mjs",
     "preview:launcher": "node scripts/capture-launcher-previews.mjs"
   },
   "dependencies": {

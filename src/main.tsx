@@ -12,14 +12,16 @@ import './styles.css';
 import AccessRoot from './components/AccessRoot';
 import { loadRemoteSeasons } from './data/eras';
 
-async function boot() {
-  // Season packs are remote data: new eras appear without rebuilding the app.
-  await loadRemoteSeasons();
+function boot() {
+  // Public navigation never waits on optional remote season metadata.
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <AccessRoot />
     </StrictMode>,
   );
+  void loadRemoteSeasons().then(() => {
+    window.dispatchEvent(new Event('rewynd:seasons'));
+  });
 }
 
 void boot();

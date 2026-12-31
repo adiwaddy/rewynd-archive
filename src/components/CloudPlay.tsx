@@ -197,6 +197,38 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
     return () => window.removeEventListener('keydown', onKey);
   }, [open, closeModal]);
 
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const modal = modalRef.current;
+    if (!modal) return;
+    (modal.querySelector<HTMLElement>('.cloud-close') ?? modal).focus();
+    const onTab = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const items = [...modal.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], iframe, summary, [tabindex]:not([tabindex="-1"])')]
+        .filter((element) => element.getClientRects().length > 0);
+      if (!items.length) {
+        event.preventDefault();
+        modal.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === modal)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    modal.addEventListener('keydown', onTab);
+    return () => {
+      modal.removeEventListener('keydown', onTab);
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [open]);
+
   const launchCloud = useCallback(async () => {
     const generation = launchGenerationRef.current + 1;
     launchGenerationRef.current = generation;
@@ -350,13 +382,13 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
     // `stats` answers arrive on the parent. Other Selkies diagnostics are
     // posted on the client's own window, which is observable only same-origin.
     if (sameOrigin && streamLoaded) streamWindow.addEventListener('message', onMessage);
-    const timer = sameOrigin ? window.setInterval(() => void requestStats(), 2000) : null;
-    if (sameOrigin) void requestStats();
+    const timer = window.setInterval(() => void requestStats(), 2000);
+    void requestStats();
     return () => {
       active = false;
       window.removeEventListener('message', onMessage);
       if (sameOrigin && streamLoaded) streamWindow.removeEventListener('message', onMessage);
-      if (timer !== null) window.clearInterval(timer);
+      window.clearInterval(timer);
     };
   }, [live, session?.id, session?.stream_url, streamLoaded, streamLoadGeneration]);
 
@@ -383,7 +415,7 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
 
       {open && (
         <div className="cloud-overlay" role="dialog" aria-modal="true" aria-label="Rewynd Cloud play">
-          <div ref={modalRef} className={`cloud-modal ${live ? 'is-live' : ''}`}>
+          <div ref={modalRef} className={`cloud-modal ${live ? 'is-live' : ''}`} tabIndex={-1}>
             <div className="cloud-modal-bar">
               <span className="cloud-modal-brand">
                 <span className="cloud-modal-icon"><Cloud size={15} /></span>

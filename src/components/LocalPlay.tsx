@@ -9,7 +9,7 @@ import {
   type LocalEngineStatus,
 } from '../lib/local-play';
 
-type Phase = 'checking' | 'unavailable' | 'unpaired' | 'pairing' | 'ready' | 'busy' | 'failed';
+type Phase = 'checking' | 'unsupported' | 'unavailable' | 'unpaired' | 'pairing' | 'ready' | 'busy' | 'failed';
 type Intent = 'connect' | 'install' | 'play';
 
 interface LocalPlayProps {
@@ -19,10 +19,21 @@ interface LocalPlayProps {
   launchRequest?: number;
 }
 
+function desktopBridgeDevice(): boolean {
+  const userAgent = navigator.userAgent;
+  if (/Android|iPhone|iPad|iPod|Mobile|CriOS|FxiOS/i.test(userAgent)) return false;
+  return /Windows NT|Macintosh/i.test(userAgent);
+}
+
 export default function LocalPlay({ eraId, eraName, onCloudFallback, launchRequest = 0 }: LocalPlayProps) {
-  const [phase, setPhase] = useState<Phase>('checking');
+  const desktopDevice = desktopBridgeDevice();
+  const [phase, setPhase] = useState<Phase>(desktopDevice ? 'checking' : 'unsupported');
   const [engine, setEngine] = useState<LocalEngineStatus | null>(null);
-  const [message, setMessage] = useState('Chrome controls the real client; the game renders on this device.');
+  const [message, setMessage] = useState(
+    desktopDevice
+      ? 'Chrome controls the real client; the game renders on this device.'
+      : 'Local Play needs macOS or Windows. This phone or tablet can use the explicit GPU-stream path when a runner is available.',
+  );
   const controllerRef = useRef<AbortController | null>(null);
   const lastLaunchRequestRef = useRef(0);
 
@@ -79,6 +90,7 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
   }, [eraId]);
 
   useEffect(() => {
+    if (!desktopDevice) return;
     void refresh(true);
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible' && !controllerRef.current) void refresh();
@@ -87,7 +99,7 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
       window.clearInterval(timer);
       controllerRef.current?.abort();
     };
-  }, [connect, refresh]);
+  }, [desktopDevice, connect, refresh]);
 
   const install = async () => {
     setPhase('busy');
@@ -122,6 +134,10 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
     if (!launchRequest || launchRequest === lastLaunchRequestRef.current) return;
     if (phase === 'checking' || phase === 'pairing' || phase === 'busy') return;
     lastLaunchRequestRef.current = launchRequest;
+    if (!desktopDevice) {
+      onCloudFallback();
+      return;
+    }
     if (phase === 'ready' && engine) {
       if (!engine.supported) {
         onCloudFallback();
@@ -133,7 +149,7 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
     } else {
       void connect('play');
     }
-  }, [launchRequest, phase, engine, connect, onCloudFallback]);
+  }, [launchRequest, phase, engine, desktopDevice, connect, onCloudFallback]);
 
   const primary = () => {
     if (phase === 'unavailable' || phase === 'unpaired' || phase === 'failed') return connect('connect');
@@ -146,7 +162,8 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
   const waiting = phase === 'checking' || phase === 'pairing' || phase === 'busy';
   const online = phase === 'ready' && engine?.supported;
   let label = 'Checking local Engine…';
-  if (phase === 'unavailable' || phase === 'unpaired' || phase === 'failed') label = 'Connect local Engine';
+  if (phase === 'unsupported') label = 'Desktop Launcher required';
+  else if (phase === 'unavailable' || phase === 'unpaired' || phase === 'failed') label = 'Connect local Engine';
   else if (phase === 'pairing') label = 'Approve in Rewynd Launcher…';
   else if (phase === 'busy') label = 'Working with local launcher…';
   else if (phase === 'ready' && engine?.supported) label = engine.installed ? 'Open the real Rewynd Engine' : 'Install the real Rewynd Engine';
@@ -156,13 +173,22 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
   return (
     <div className="local-play">
       <div className="cloud-play local-play-row">
-        <button type="button" className="btn btn-cloud btn-xl local-play-primary" onClick={() => void primary()} disabled={waiting || (phase === 'ready' && !engine?.supported)}>
-          {waiting ? <LoaderCircle size={18} className="local-spinner" /> : engine?.installed && phase === 'ready' ? <Play size={18} fill="currentColor" /> : <Download size={18} />}
-          <span>{label}</span>
-          <span className="btn-arrow"><ArrowUpRight size={18} /></span>
-        </button>
+        {desktopDevice ? (
+          <button type="button" className="btn btn-cloud btn-xl local-play-primary" onClick={() => void primary()} disabled={waiting || (phase === 'ready' && !engine?.supported)}>
+            {waiting ? <LoaderCircle size={18} className="local-spinner" /> : engine?.installed && phase === 'ready' ? <Play size={18} fill="currentColor" /> : <Download size={18} />}
+            <span>{label}</span>
+            <span className="btn-arrow"><ArrowUpRight size={18} /></span>
+          </button>
+        ) : (
+          <a className="btn btn-cloud btn-xl local-play-primary" href="#launcher">
+            <Download size={18} />
+            <span>{label}</span>
+            <span className="btn-arrow"><ArrowUpRight size={18} /></span>
+          </a>
+        )}
         <span className={`cloud-pill ${online ? 'is-online' : ''}`}>
           <i className="pulse-dot" />
+          {phase === 'unsupported' && 'Mobile site · desktop client required'}
           {phase === 'checking' && 'Local-first · no stream needed'}
           {phase === 'pairing' && 'Native approval required'}
           {phase === 'unavailable' && 'Launcher not running'}
@@ -185,6 +211,12 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
           {engine.graphicsPreset === 'smooth' && <span>Smooth Mac · 60 FPS target · motion blur off · one BR server</span>}
           {selectedSeason && <span>Detected: {selectedSeason.name}</span>}
         </div>
+      )}
+
+      {(phase === 'unavailable' || phase === 'pairing' || phase === 'failed') && (
+        <a className="local-download-choice" href="#launcher">
+          <Download size={14} /> Download the Mac / Windows Launcher
+        </a>
       )}
 
       <button type="button" className="local-cloud-choice" onClick={onCloudFallback}>

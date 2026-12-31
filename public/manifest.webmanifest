@@ -1,7 +1,7 @@
 {
-  "name": "Rewynd — Study Workspace",
-  "short_name": "Rewynd Study",
-  "description": "A local study workspace for notes and study plans, with discreet instructions for opening web access.",
+  "name": "Rewynd — Season Library & Real Engine Launcher",
+  "short_name": "Rewynd",
+  "description": "Browse seasons, download the desktop Launcher, and connect local Play. Optional study notes and checklist stay on this device.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -9,7 +9,7 @@
   "orientation": "any",
   "background_color": "#080a09",
   "theme_color": "#080a09",
-  "categories": ["education", "productivity"],
+  "categories": ["games", "entertainment"],
   "icons": [
     {
       "src": "./icons/icon-192.png",
@@ -27,7 +27,7 @@
       "src": "./icons/maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any"
     }
   ]
 }

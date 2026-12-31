@@ -76,6 +76,37 @@ export default function LauncherSection() {
           <a href={DOWNLOADS.sums} target="_blank" rel="noreferrer"><ShieldCheck size={13} /> SHA-256 checksums</a>
           <a href="./downloads/install-mac.sh" download><Terminal size={13} /> Mac engine script</a>
         </div>
+
+        <div className="launcher-setup" aria-label="Launcher setup instructions">
+          <details>
+            <summary>Mac setup</summary>
+            <p>
+              Choose Apple silicon or Intel, open the downloaded DMG, and move Rewynd to Applications. Apple silicon
+              needs macOS 14.6+ and Rosetta when prompted. These builds are unsigned, so macOS may ask you to confirm
+              <strong> Open</strong> from Finder. The Apple silicon Engine path is the verified Mac path; Intel Engine support is not claimed as verified.
+            </p>
+          </details>
+          <details>
+            <summary>Windows setup</summary>
+            <p>
+              Download the Windows installer, or unzip the portable package and open Rewynd. The installer and portable
+              build are unsigned, so SmartScreen may ask for confirmation. The Launcher then guides the real Engine setup on Windows 10/11 x64.
+            </p>
+          </details>
+          <details>
+            <summary>Connect from desktop Chrome</summary>
+            <p>
+              Install and open Rewynd Launcher, return to this tab, and choose <strong>Connect local Engine</strong>.
+              Approve this exact website origin in the native Launcher dialog. Chrome receives session credentials only
+              after that approval; it cannot silently install or launch the Engine.
+            </p>
+          </details>
+        </div>
+
+        <div id="locker" className="locker-local-note">
+          <strong>Locker · local by design</strong>
+          <span>Open Locker in the Launcher to keep outfit choices and career files on your device. No website sign-in is needed.</span>
+        </div>
       </div>
 
       <div className="launcher-visual launcher-showcase">
@@ -96,7 +127,7 @@ export default function LauncherSection() {
           </div>
           <img src="./launcher-engine.png" alt="Rewynd Launcher downloading one complete season package for the real Engine" loading="lazy" />
         </div>
-        <div id="locker" className="launcher-window secondary locker">
+        <div className="launcher-window secondary locker">
           <div className="launcher-window-bar">
             <span className="win-dots"><i /><i /><i /></span>
             <span>LOCKER</span>

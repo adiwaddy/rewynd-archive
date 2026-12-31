@@ -1,5 +1,5 @@
 /* Rewynd offline shell — cache-first assets, network-first navigations. */
-const CACHE = 'rewynd-index-v3';
+const CACHE = 'rewynd-public-v4';
 const CORE = [
   './',
   './index.html',
@@ -10,8 +10,8 @@ const CORE = [
   './icons/icon-180.png',
 ];
 
-/* Cache the built JS/CSS discovered in index.html. Era art and unlocked chunks
-   are cached only when requested, keeping the neutral first visit lightweight. */
+/* Cache the built JS/CSS discovered in index.html. Season art is cached only
+   when requested, keeping the first public visit lightweight. */
 async function cacheShell() {
   const cache = await caches.open(CACHE);
   await cache.addAll(CORE);

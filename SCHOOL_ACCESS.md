@@ -1,36 +1,31 @@
 # Web access and restrictive networks
 
-Rewynd opens on a useful study workspace instead of showing the full game site immediately. Notes and
-a study checklist work locally before unlock. This is a presentation and discoverability measure,
-**not access control, a legal safe harbour or a guarantee that a network will allow the site**.
+The Rewynd website opens directly on the real season/download experience. There is no keyword,
+account, saved-access flag, or login wall. The optional Study view keeps notes and a checklist locally;
+it is not access control, a legal safe harbour or a guarantee that a network will allow the site.
 
-## Default access flow
+## Public entry flow
 
-1. Open the site and select **Session access**, or press **Shift+R** outside a text field.
-2. Read the connection notes and type the instruction word shown there (`OPEN`). It is not a secret
-   or a password.
-3. Select **Unlock web access**. The full experience loads on demand and opens the local-first real Engine connector.
-4. Choose one full season, then Download/Play or Locker. Local Play needs the installed season package; an explicit GPU
-   stream requires an available remote runner. No cloud availability is promised, and there is no lightweight arena substitute.
+1. Open the site root. The public experience appears without waiting for remote season metadata.
+2. Choose **Study** only if you want the notes/checklist workspace. **Open Rewynd**, **Rewynd home**, or
+   **Shift+R** outside a text field returns to the public site.
+3. Choose one full season, then Download/Play or Locker. Local Play needs the installed season package;
+   an explicit GPU stream requires an available remote runner. No cloud availability is promised.
 
-The choice is stored in `localStorage` when the browser permits it. Choose **Index** in the unlocked
-site header to clear that choice and return to the study workspace. Direct session links containing
-`?play=1` or `?autoplay=1` open the same real Engine connector for launcher/deep-link compatibility.
-A saved unlock does not start local Play or allocate a GPU session on every reload; actions happen only
-when requested by the user.
+Direct session links containing `?play=1` or `?autoplay=1` open the same real Engine connector for
+launcher/deep-link compatibility. Merely loading or revisiting the public site does not start local Play
+or allocate a GPU session; those actions happen only when requested.
 
-The workspace uses neutral page/manifest metadata, `noindex, nofollow, noarchive`, and a `robots.txt`
-that asks crawlers not to index the site. Search engines and takedown processes are outside the app's
-control. Static JavaScript and files under `public/` remain addressable if someone knows their URLs;
-review their names, imagery and third-party provenance before publishing. Do not describe the unlock
-as private hosting or authentication.
+The site and manifest use normal public metadata, `index, follow`, and a `robots.txt` that allows crawling.
+Static JavaScript and files under `public/` remain publicly addressable. Search engines, network policy
+and takedown processes are outside the app's control. Review imagery and third-party provenance before publishing.
 
 ## Loading and offline behaviour
 
-- The full experience is a lazy chunk: its marketing and CloudPlay UI are not rendered on the locked page.
-- Core fonts and era art are served with the site rather than loaded from a font or art CDN.
-- The service worker caches the built HTML, JS and CSS shell. Era art and the unlocked chunk are cached
-  when requested, so a first visit does not download every map and outfit in the background.
+- The public experience and optional Study view share the same app shell; neither needs an account or unlock.
+- Core fonts and season art are served with the site rather than loaded from a font or art CDN.
+- The service worker caches the built HTML, JS and CSS shell. Season art is cached when requested,
+  so a first visit does not download every map and outfit in the background.
 - Offline availability is limited to content that has actually been cached, and depends on browser,
   storage and device policy. A first successful connection is required.
 - Local Play can work after the complete selected season is installed; GPU runner allocation and streaming always need working cloud connectivity.
@@ -63,6 +58,6 @@ to use a network or make trademark concerns disappear. Follow the network owner'
 network administrator about allowed hosts where appropriate. This project does not host a proxy,
 VPN, DNS tunnel or other circumvention service.
 
-For hosts that support response headers, also send `X-Robots-Tag: noindex, nofollow, noarchive` on the
-HTML response. Keep a local copy of `dist/` and the desktop installers for recovery, and test every
-deployment rather than claiming a site is permanently "unblocked."
+Do not add a restrictive `X-Robots-Tag` or authentication rule to the public HTML response. Keep a local
+copy of `dist/` and the desktop installers for recovery, and test every deployment rather than claiming a
+site is permanently "unblocked."

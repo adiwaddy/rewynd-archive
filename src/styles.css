@@ -2183,6 +2183,41 @@ kbd {
   gap: 6px;
 }
 
+.launcher-setup {
+  display: grid;
+  gap: 8px;
+  margin-top: 22px;
+}
+.launcher-setup details {
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+}
+.launcher-setup summary {
+  cursor: pointer;
+  color: var(--cream);
+  font-size: 0.77rem;
+  font-weight: 800;
+}
+.launcher-setup p {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 0.73rem;
+  line-height: 1.65;
+}
+.launcher-setup p strong { color: var(--cream); }
+.locker-local-note {
+  display: grid;
+  gap: 6px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: calc(var(--header-h) + 24px);
+}
+.locker-local-note strong { color: var(--cream); font-size: 0.82rem; }
+.locker-local-note span { color: var(--muted); font-size: 0.73rem; line-height: 1.6; }
+
 .launcher-visual {
   position: relative;
   min-width: 0;
@@ -4856,6 +4891,17 @@ details[open] .faq-chevron {
   font-size: 0.68rem;
   line-height: 1.35;
 }
+.local-download-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  color: var(--cream);
+  font-size: 0.74rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.local-download-choice:hover { color: var(--lime); }
 .local-cloud-choice {
   display: inline-flex;
   align-items: center;
@@ -5401,6 +5447,24 @@ details[open] .faq-chevron {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+.access-header-home,
+.access-footer-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid rgba(23, 34, 44, 0.2);
+  border-radius: 9px;
+  background: transparent;
+  color: #355f50;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.access-header-home:hover,
+.access-footer-home:hover { background: #e7e9df; }
+.access-footer-home { border: 0; padding: 0; }
+.access-public-note { margin-top: 18px; }
 .access-header-meta,
 .access-footer {
   color: #6c756f;
@@ -5638,7 +5702,7 @@ details[open] .faq-chevron {
   color: #f3f1e8;
 }
 
-/* Local study tools remain functional while session access is locked. */
+/* Optional local study tools; the public website is the default view. */
 .access-workspace { min-width: 0; }
 .study-tools {
   margin-top: 30px;

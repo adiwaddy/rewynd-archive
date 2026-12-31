@@ -114,10 +114,9 @@ curl -sI https://adiwaddy.github.io/rewynd-archive/sw.js | head -3
 ```
 
 Open the live URL and check:
-- the study workspace appears by default and contains no game marketing,
-- local notes and checklist actions work and persist without an account,
-- **Session access** or **Shift+R** → type `OPEN` → **Unlock web access** loads the real Engine connector,
-- **Index** in the site header returns to the study workspace and clears the saved choice,
+- the real website appears by default with no account, keyword, saved-access flag, or metadata delay,
+- **Study** opens the optional notes/checklist workspace; **Open Rewynd** or **Shift+R** returns to the public site,
+- local notes and checklist actions persist without an account,
 - Home → Season → Download/Play → Locker describes one full-season install at a time,
 - direct `?play=1` and site play actions open the same real Engine connector; no Battleworld or web-arena route exists,
 - local Play uses the installed real build; explicit GPU fallback allocates only when a runner is available, otherwise offers retry/close,
@@ -128,7 +127,7 @@ Open the live URL and check:
 
 Also review `SCHOOL_ACCESS.md`. Cloud play requires configured Supabase access, an available runner and
 reachable stream/WebRTC (and, where needed, TURN) endpoints; the study workspace does not change those
-requirements. If the host supports custom headers, send `X-Robots-Tag: noindex, nofollow, noarchive`.
+requirements. Do not add an `X-Robots-Tag: noindex` header or an HTML login rule to the public site.
 
 ## 6. Optional mirrors for school access
 

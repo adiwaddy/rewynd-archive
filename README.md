@@ -18,9 +18,9 @@
 ## Features
 
 **Web access**
-- Polished study workspace by default, with working local notes and a study checklist.
-- Documented click or **Shift+R** action opens the instructions-based local unlock.
-- Unlock continues to the local-first real Engine connector; explicit GPU fallback and direct launcher/session links remain supported.
+- The real website is public by default: no keyword, account, saved-access flag, or remote-metadata wait blocks entry.
+- **Study** opens the optional notes/checklist workspace; **Shift+R** from that view returns to the public site. Notes remain local.
+- Direct launcher/session links and the local-first real Engine connector remain supported; GPU fallback is explicit and conditional.
 - No claim of authentication, guaranteed school-network access or filter circumvention.
 
 **Real Engine paths**
@@ -30,7 +30,7 @@
 - Session allocation, capability-aware polling, secure owner capabilities, live iframe streaming, cancellation and retry remain in `CloudPlay.tsx`; there is no Battleworld or lightweight arena fallback.
 - Battle Royale, Arena and tournaments follow real build capabilities. Best-of-season live events, including Thanos, are offered only when the exact real build and playlist support them.
 - **Focus Mode** (`~` / backtick): opens an academic study note without presenting itself as a cloud-session controller. `Esc` closes it.
-- PWA: service worker caches the app shell and loaded content; offline study access depends on cached content and browser policy. GPU play always needs cloud connectivity; local play needs its full season package.
+- PWA: service worker caches the public app shell and loaded content; offline access depends on cached content and browser policy. GPU play always needs cloud connectivity; local play needs its full season package.
 
 **Desktop launcher**
 - Simple Home → Season → Download/Play → Locker flow, with one full-season install at a time.
@@ -88,8 +88,8 @@ https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/SHA256SUMS.t
 
 ```
 src/
-  App.tsx                  unlocked page composition and cloud launch requests
-  components/AccessRoot.tsx study workspace, local notes/tasks, unlock and lazy loading
+  App.tsx                  public page composition and play launch requests
+  components/AccessRoot.tsx public entry plus optional Study notes/tasks
   components/CloudPlay.tsx  real cloud allocation, session lifecycle and stream UI
   components/              era stage, launcher section, Focus Mode and shared UI
   data/eras.ts             era selectors and remote season metadata

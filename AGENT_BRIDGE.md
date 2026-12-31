@@ -49,10 +49,10 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 
 ### BACKEND — Engine features
 
-- **Owner:** Backend chat (prompt 2).
-- **Owns:** `engine/backend/**` and backend tests.
-- **Status:** Real local backend works; advanced parity needs a source audit.
-- **Next:** parties/social, Arena/tournaments, progression and custom Battle Pass vertical slices.
+- **Owner:** Kimi backend/progression chat (prompt 2, started Dec 31 2026).
+- **Owns:** `engine/backend/**`, backend tests and focused backend documentation. Current slice: build capability manifest, party/social durability, Arena/tournament persistence, Season 1 progression cap.
+- **Status:** Source audit confirms real account/MCP, parties, matchmaking, Arena/tournaments, XP/Battle Pass rewards and locker persistence. Implementing explicit per-build capabilities and regression tests; no real-device run claimed by this lane.
+- **Next:** complete and test the capability/progression slice, harden social and ranked persistence, document exact APIs and parity.
 
 ### WPF — Engine UI and runtime
 
@@ -73,8 +73,14 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 - **Owner:** lead support chat (started Dec 31 2026).
 - **Owns:** package/catalog provenance assets, release QA scripts and docs/handoff notes; coordinates with ROOT before touching launcher UI.
 - **Status:** Outfit locker is now fully private/offline: 16,365 renders mirrored into 15 local WebP sprite sheets (`public/cosmetics/atlas/`, 61.6 MB) and rendered through the launcher SVG sprite helper. Catalogs share opaque `rw-*` ids, scrub Fortnite/Athena labels and contain no third-party image URLs; `launcher/scripts/sync-cosmetics.cjs` copies catalog+sheets into the renderer before dev/dist. Evidence: `npm run verify:cosmetics` passed (3,062 outfits, 16,365 locators, 15 sheets); `npm run build` passed; headless Chrome launcher check opened Locker (72 cards), preview modal (11 styles), equipped (custom avatar), zero JS errors, only localhost + `adiwaddy.github.io` (remote season manifest) requests. Retrac engine tests now 15/15 with SEASONS agent additions.
-- **Commit:** `badd85e`.
-- **Next:** rebuild v1.1.0 launcher artifacts with the new offline hero/locker assets, refresh `SHA256SUMS.txt`, upload, and verify the live downloads; then audit remaining engine/browser provenance.
+- **Commits:** `badd85e`, `2f174c5`.
+- **Release QA:** added `npm run verify:release` (checks site + launcher checksum manifests, local artifact SHA-256/size, and `--remote` GitHub release asset digest/size via `gh`; passes against v1.1.0) and `npm run audit:branding` (scans public site source, dist, launcher renderer/main and both catalogs for Re:Tilted/Fortnite/PongooDev/Core/RebootFN/Yadiel/RewyndHQ; currently passes 48 files). Also retired `launcher/game` from the audit because ROOT removed the bundled arena from the launcher.
+- **Provenance findings for other lanes (left untouched):**
+  - WPF `engine/source/ReTilted/Launcher/MainWindow.xaml` still renders the Core credit card (`Core_Logo.png`, "PongooDev & the Core team", CoreV2 copy, `discord.gg/coreuni`); `Services/DiscordPresence.cs` uses "RewyndHQ - Chapters 1 & 2" and `discord.gg/rewyndhq`; `AccountService.cs`/`RemoteAccounts.cs`/`LauncherAccess.cs` point at `retilted-accounts.yadielnegron250.workers.dev`; `ShopClient.cs` still calls `fortnite-api.com`; `Updates.cs` uses `Sacttt/Updates`.
+  - Packaged `RewyndEngine.exe` still embeds all season server-asset manifest URLs on `github.com/PongooDev/Core-ServerAssets` (needed for Retrac/server asset downloads unless mirrored).
+  - `engine/package/backend/src` still has hardcoded `cdn2.unrealengine.com` content URLs (currently HTTP 403) and visible `RewyndHQ` labels in currency/bundle/tournament/event text.
+  - Website screenshots `public/launcher-*.png` and `public/game-preview.png` predate arena removal/offline locker; refresh after ROOT lands the real-Engine-only UI.
+- **Next:** once ROOT commits the arena-removal launcher changes, rebuild v1.1.0 launcher artifacts with offline cosmetics, refresh `SHA256SUMS.txt`, upload, and verify with `npm run verify:release -- --remote`; refresh website screenshots if UI copy changed.
 
 ### BUSINESS — Features and monetization
 
@@ -91,3 +97,4 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 - Do not rebrand proprietary signed executables and pretend they are open source. Obtain permission for third-party CDN/API use.
 - Do not claim a website is guaranteed unblocked on every school network. Use HTTPS, TURN and WebSocket fallback, plus honest instructions.
 - Updates here do not replace tests, commits, or user-facing summaries.
+- SUPPORT audit (16:17 CET): `npm run audit:branding` and `npm run verify:release` are available. WPF source/provenance items to clean in the WPF lane are listed under SUPPORT; backend CDN/RewyndHQ strings are listed for BACKEND. Website screenshots need refreshing after the arena is removed.

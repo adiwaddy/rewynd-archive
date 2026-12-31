@@ -37,15 +37,20 @@ function fullSeasonPackageReceipt(build, root, platform, prefixDir) {
     return { required: true, ready: false };
   }
   const content = marker?.content;
-  const ready = marker?.contract === FULL_SEASON_CONTRACT
+  const declaredReceipt = ['SeasonPackage', 'SeasonPackageContentSha256', 'LiveEvent', 'LiveEventPlaylist']
+    .some((key) => build?.[key] !== undefined);
+  const registrationMatches = !declaredReceipt || (
+    build?.SeasonPackage === FULL_SEASON_CONTRACT
+    && build?.SeasonPackageContentSha256 === content?.sha256
+    && build?.LiveEvent === expected.liveEvent
+    && build?.LiveEventPlaylist === expected.ltm
+  );
+  const ready = registrationMatches
+    && marker?.contract === FULL_SEASON_CONTRACT
     && marker?.id === expected.id
     && marker?.changelist === changelist
     && marker?.eraId === expected.eraId
     && marker?.launchExe === FULL_SEASON_LAUNCH_EXE
-    && build?.SeasonPackage === FULL_SEASON_CONTRACT
-    && build?.SeasonPackageContentSha256 === content?.sha256
-    && build?.LiveEvent === expected.liveEvent
-    && build?.LiveEventPlaylist === expected.ltm
     && content?.contract === FULL_SEASON_CONTRACT
     && /^[0-9a-f]{64}$/.test(content?.sha256 || '')
     && content?.liveEvent === expected.liveEvent

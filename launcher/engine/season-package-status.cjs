@@ -54,11 +54,18 @@ async function inspectSeasonPackage({
   const registered = Array.isArray(settings?.Library)
     ? settings.Library.find((entry) => sameRoot(entry?.Root, windowsRoot) && Number(entry?.Changelist) === descriptor.changelist)
     : null;
-  if (!registered
-    || registered.SeasonPackage !== FULL_SEASON_PACKAGE_CONTRACT
+  if (!registered) return result(false);
+  const declaredReceipt = ['SeasonPackage', 'SeasonPackageContentSha256', 'LiveEvent', 'LiveEventPlaylist']
+    .some((key) => registered[key] !== undefined);
+  // The stock Engine can rewrite Library and discard unknown fields. The marker
+  // is the durable receipt; if any registration metadata survives, it must be
+  // complete and agree with that marker instead of pointing at stale support.
+  if (declaredReceipt && (
+    registered.SeasonPackage !== FULL_SEASON_PACKAGE_CONTRACT
     || registered.SeasonPackageContentSha256 !== build.content.sha256
     || registered.LiveEvent !== build.content.liveEvent
-    || registered.LiveEventPlaylist !== build.content.ltm) return result(false);
+    || registered.LiveEventPlaylist !== build.content.ltm
+  )) return result(false);
 
   let support;
   try {

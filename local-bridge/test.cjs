@@ -287,6 +287,11 @@ test('full-season local status requires a matching client and event receipt', as
   assert.equal(status().offlineReady, true);
   assert.equal(JSON.stringify(status()).includes(root), false, 'no native profile paths leak to Chrome');
 
+  const stockRegistration = { Root: windowsRoot, Version: '14.60', Changelist: 14786821, EraId: 14 };
+  await fsp.writeFile(settingsPath, JSON.stringify({ BuildPath: windowsRoot, Library: [stockRegistration] }));
+  assert.equal(status().seasons[0].installed, true, 'stock Engine saves may discard custom fields without discarding the durable marker');
+  assert.equal(status().seasons[0].packageReady, true);
+
   await fsp.writeFile(settingsPath, JSON.stringify({ BuildPath: windowsRoot, Library: [{ ...registration, SeasonPackageContentSha256: 'b'.repeat(64) }] }));
   assert.equal(status().seasons[0].installed, false, 'a stale Engine registration cannot bypass the package receipt');
   assert.equal(status().seasons[0].packageReady, false);

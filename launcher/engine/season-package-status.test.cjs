@@ -85,6 +85,33 @@ test('package status requires client, registration and matching historical event
   fs.writeFileSync(files.settingsPath, JSON.stringify(settings));
   const unregistered = await inspectSeasonPackage(options);
   assert.equal(unregistered.installed, false);
+
+  for (const key of ['SeasonPackage', 'SeasonPackageContentSha256', 'LiveEvent', 'LiveEventPlaylist']) {
+    delete settings.Library[0][key];
+  }
+  fs.writeFileSync(files.settingsPath, JSON.stringify(settings));
+  const stockEngineSave = await inspectSeasonPackage(options);
+  assert.equal(stockEngineSave.installed, true, 'normal Engine saves do not invalidate the durable marker');
+
+  Object.assign(settings.Library[0], {
+    SeasonPackage: FULL_SEASON_PACKAGE_CONTRACT,
+    SeasonPackageContentSha256: support.sha256,
+    LiveEvent: support.liveEvent.id,
+    LiveEventPlaylist: support.ltm.id,
+  });
+  for (const [key, staleValue] of [
+    ['SeasonPackage', 'stale-package'],
+    ['SeasonPackageContentSha256', 'b'.repeat(64)],
+    ['LiveEvent', 'staleEvent'],
+    ['LiveEventPlaylist', 'stalePlaylist'],
+  ]) {
+    const original = settings.Library[0][key];
+    settings.Library[0][key] = staleValue;
+    fs.writeFileSync(files.settingsPath, JSON.stringify(settings));
+    const staleRegistration = await inspectSeasonPackage(options);
+    assert.equal(staleRegistration.installed, false, `surviving ${key} metadata must agree with the marker`);
+    settings.Library[0][key] = original;
+  }
 });
 
 test('client files without a verified package marker are not a complete season', async (t) => {

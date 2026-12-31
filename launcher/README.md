@@ -17,7 +17,7 @@ For browser integration, also run `npm run dev` in the repository root and open 
 
 - Home/Eras/Library controls open the real Engine; they do not open a browser game window.
 - On macOS, **Install Engine** downloads the pinned Wine/Sikarugir, DXMT and Engine packages, verifies their SHA-256 values, and creates `~/Applications/Rewynd Engine.app`. No Terminal or administrator password is required.
-- On Windows, an installed `RewyndEngine.exe` launches directly from its package directory. Engine package setup is currently guided.
+- On Windows, **Install Engine** downloads the immutable SHA-256-pinned Engine archive with verified resume, extracts it with the bundled 7-Zip executable, verifies every signed file, and swaps the package into place without touching adjacent account/build data. An installed `RewyndEngine.exe` then launches directly from its package directory.
 - The Smooth Mac profile targets 60 FPS, disables motion blur, lowers expensive effects and uses one Battle Royale server.
 - Launcher state and cosmetic catalog stay in per-user storage. Engine career, locker, backend and build data remain in the real Engine.
 - The `rewynd://play` protocol starts/focuses the launcher. Native approval binds a Chrome origin to a session token.

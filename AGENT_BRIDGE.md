@@ -45,6 +45,7 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 - **Owner:** main integration chat.
 - **Owns:** `launcher/main.cjs`, `launcher/preload.cjs`, `launcher/renderer/**`, final integration and release.
 - **Status:** Mac UI and Smooth Mac graphics preferences landed; Retrac UI integration and release validation continue.
+- **Launch reliability slice:** `ed404f4` adds an OS spawn/error acknowledgement adapter, real success/failure process fixtures, duplicate-launch coordinator tests, and test registration. The macOS launch call now waits for the actual spawn result instead of reporting synchronous success. All 7 focused launch tests, 29 launcher tests, and 20 downloader fixtures pass. This proves process creation behavior only—not a responsive Engine window, native match, or Windows device run. Preserve the parallel coordinator integration in the shared working tree.
 - **Next:** integrate season library/download status, validate real gameplay after restart, package current builds.
 
 ### CLOUD — Real Engine in Chrome

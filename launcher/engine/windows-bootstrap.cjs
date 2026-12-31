@@ -315,6 +315,11 @@ async function installEngineArchive(options) {
   const staging = path.join(parent, `setup-${process.pid}`);
   const previous = path.join(parent, `previous-${process.pid}`);
   await fsp.rm(staging, { recursive: true, force: true });
+  // A process interruption between the two atomic renames can leave only the
+  // previous verified Engine. Restore it before discarding any backup bytes.
+  if (!fs.existsSync(packageRoot) && fs.existsSync(previous)) {
+    await fsp.rename(previous, packageRoot);
+  }
   await fsp.rm(previous, { recursive: true, force: true });
   await fsp.mkdir(staging, { recursive: true });
   const executable = sevenZipPath || sevenZipExecutable();

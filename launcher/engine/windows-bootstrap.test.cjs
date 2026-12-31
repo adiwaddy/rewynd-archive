@@ -186,6 +186,26 @@ test('failed verification preserves the previous Engine and account-adjacent fol
   assert.equal(await fsp.readFile(career, 'utf8'), 'career');
 });
 
+test('an interrupted package swap restores the previous Engine before retrying', async (t) => {
+  const dir = await fixture(t);
+  const packageRoot = path.join(dir, 'package');
+  const previous = path.join(dir, `previous-${process.pid}`);
+  await fsp.mkdir(previous);
+  await fsp.writeFile(path.join(previous, 'old.txt'), 'previous-verified-engine');
+  const result = await installEngineArchive({
+    archivePath: path.join(dir, 'engine.zip'), packageRoot, sevenZipPath: 'runner', installedBytes: 3,
+    runner: async (_command, args) => {
+      assert.equal(await fsp.readFile(path.join(packageRoot, 'old.txt'), 'utf8'), 'previous-verified-engine');
+      const staging = args.find((arg) => arg.startsWith('-o')).slice(2);
+      await fsp.writeFile(path.join(staging, 'new.txt'), 'new-verified-engine');
+    },
+    verify: async () => ({ ok: true, state: 'verified', checkedFiles: 1, totalFiles: 1 }),
+  });
+  assert.equal(result.ok, true);
+  assert.equal(await fsp.readFile(path.join(packageRoot, 'new.txt'), 'utf8'), 'new-verified-engine');
+  assert.equal(fs.existsSync(previous), false);
+});
+
 test('the public Engine version receipt is written atomically after setup', async (t) => {
   const dir = await fixture(t);
   const file = path.join(dir, 'version');

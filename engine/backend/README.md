@@ -90,6 +90,8 @@ The dedicated-server `POST /fortnite/api/game/v2/battleroyale/recordresults` pat
 
 The regression test fails the tournament rename once, retries the same match, and then replays it after recreating every store. Tournament points, Season XP/Battle Pass progress, stats, and the original answer are preserved; the match is recorded exactly once and replaying it does not change the tournament, Athena, shared-profile, or stats files. This is recovery through the existing match ID deduplication flow, not a claim of a single atomic transaction across all backend stores.
 
+Arena Solo results use the same route-level checks with failures injected separately at `arena.json`, `athena.json`, and `stats.json`. Retry and post-restart replay preserve one Hype award, one XP award, one stats match, and the original answer without changing those files or the tournament/shared-profile state.
+
 ## Ranked and tournament persistence
 
 - Arena Hype is stored per account in `accounts/<accountId>/arena.json`; match IDs are deduplicated and Hype cannot become negative.

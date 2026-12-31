@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import express from "express";
 import fs from "node:fs";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -10,6 +10,7 @@ import { dedicatedServerClient } from "../src/accounts/clients.js";
 import { inBuild } from "../src/builds/context.js";
 import { battleRoyaleRoutes } from "../src/services/arena/battleroyale.js";
 import { profileRoutes } from "../src/services/mcp/profile.js";
+import { createArenaStore } from "../src/tournaments/arena.js";
 import { createTournamentEntries } from "../src/tournaments/entries.js";
 import { createTournamentStore } from "../src/tournaments/store.js";
 import { createProfileStore } from "../src/profiles/store.js";
@@ -25,6 +26,7 @@ function backend(dataDir, eventId) {
   const profiles = createProfileStore(dataDir);
   const stats = createStatsStore(dataDir);
   const tournaments = createTournamentStore(dataDir);
+  const arena = createArenaStore(dataDir);
   const context = {
     tokens: {
       find: (token) => token === "server"
@@ -37,6 +39,7 @@ function backend(dataDir, eventId) {
     profiles,
     stats,
     tournaments,
+    arena,
     tournamentEntries: createTournamentEntries({ tournaments }),
     settings: { get: () => ({}) },
     dataDir,
@@ -53,6 +56,7 @@ function backend(dataDir, eventId) {
   return {
     server,
     tournaments,
+    arena,
     stats,
     eventId,
     async close() {
@@ -100,12 +104,46 @@ function statePaths(dataDir) {
     athena: path.join(account, "profiles", "athena.json"),
     profile0: path.join(account, "profiles", "profile0.json"),
     stats: path.join(account, "stats.json"),
+    arena: path.join(account, "arena.json"),
     tournaments: path.join(dataDir, "tournaments.json"),
   };
 }
 
 function snapshot(paths) {
-  return Object.fromEntries(Object.entries(paths).map(([name, file]) => [name, readFileSync(file, "utf8")]));
+  return Object.fromEntries(Object.entries(paths).map(([name, file]) => [
+    name,
+    existsSync(file) ? readFileSync(file, "utf8") : null,
+  ]));
+}
+
+function arenaResultBody() {
+  return {
+    playlistId: 58074,
+    playlistName: "Playlist_ShowdownAlt_Solo",
+    build,
+    matchId: "arena-reward-transaction-1",
+    results: [{ accountId, place: 1, kills: 2, secondsAlive: 600 }],
+  };
+}
+
+function injectRenameFailure(destinationPath) {
+  const renameSync = fs.renameSync;
+  let injected = false;
+  fs.renameSync = function (source, destination) {
+    if (!injected && String(source).endsWith(".tmp") && String(destination) === destinationPath) {
+      injected = true;
+      const error = new Error(`injected rename failure for ${path.basename(destinationPath)}`);
+      error.code = "EIO";
+      throw error;
+    }
+    return renameSync.call(this, source, destination);
+  };
+  return {
+    injected: () => injected,
+    restore: () => {
+      fs.renameSync = renameSync;
+    },
+  };
 }
 
 test("match rewards recover from a failed tournament write and replay exactly once", async (t) => {
@@ -176,3 +214,63 @@ test("match rewards recover from a failed tournament write and replay exactly on
   assert.deepEqual(afterRestart.body, recorded.body);
   assert.deepEqual(snapshot(paths), beforeReplay);
 });
+
+for (const [label, pathKey] of [["Arena", "arena"], ["Athena", "athena"], ["stats", "stats"]]) {
+  test(`Arena result recovers from a failed ${label} write without duplicate rewards`, async (t) => {
+    const dataDir = mkdtempSync(path.join(tmpdir(), `rewynd-arena-result-${label}-test-`));
+    t.after(() => rmSync(dataDir, { recursive: true, force: true }));
+    let current = backend(dataDir);
+    t.after(async () => current.close());
+
+    const queried = await queryProfile(current);
+    assert.equal(queried.status, 200, JSON.stringify(queried.body));
+    const queriedCore = await queryProfile(current, "common_core");
+    assert.equal(queriedCore.status, 200, JSON.stringify(queriedCore.body));
+    const paths = statePaths(dataDir);
+    const beforeFailure = snapshot(paths);
+    const failure = injectRenameFailure(paths[pathKey]);
+    let failed;
+    try {
+      failed = await request(current, recordResultsPath, arenaResultBody());
+    } finally {
+      failure.restore();
+    }
+    assert.equal(failure.injected(), true);
+    assert.equal(failed.status, 500);
+
+    const afterFailure = snapshot(paths);
+    assert.equal(current.arena.get(accountId, 12).matches.length, pathKey === "arena" ? 0 : 1);
+    assert.equal(current.stats.playlists(accountId)?.["58074"]?.matchesplayed ?? 0, 0);
+    if (pathKey === "stats") {
+      assert.notEqual(afterFailure.athena, beforeFailure.athena);
+    } else {
+      assert.equal(afterFailure.athena, beforeFailure.athena);
+    }
+    assert.equal(afterFailure.stats, null);
+
+    const recorded = await request(current, recordResultsPath, arenaResultBody());
+    assert.equal(recorded.status, 200, JSON.stringify(recorded.body));
+    assert.equal(recorded.body.results.length, 1);
+    assert.ok(recorded.body.results[0].totalSeasonXpGained > 0);
+    assert.ok(current.arena.get(accountId, 12).hype > 0);
+    assert.equal(current.arena.get(accountId, 12).matches.length, 1);
+    assert.equal(current.stats.playlists(accountId)?.["58074"]?.matchesplayed, 1);
+
+    const beforeReplay = snapshot(paths);
+    const replayed = await request(current, recordResultsPath, arenaResultBody());
+    assert.equal(replayed.status, 200, JSON.stringify(replayed.body));
+    assert.deepEqual(replayed.body, recorded.body);
+    assert.deepEqual(snapshot(paths), beforeReplay);
+
+    await current.close();
+    current = backend(dataDir);
+    assert.ok(current.arena.get(accountId, 12).hype > 0);
+    assert.equal(current.arena.get(accountId, 12).matches.length, 1);
+    assert.equal(current.stats.playlists(accountId)?.["58074"]?.matchesplayed, 1);
+
+    const afterRestart = await request(current, recordResultsPath, arenaResultBody());
+    assert.equal(afterRestart.status, 200, JSON.stringify(afterRestart.body));
+    assert.deepEqual(afterRestart.body, recorded.body);
+    assert.deepEqual(snapshot(paths), beforeReplay);
+  });
+}

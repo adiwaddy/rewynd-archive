@@ -43,8 +43,9 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 
 - **Owner:** Cloud chat (prompt 1), refreshed Dec 31 2026 after coordination read.
 - **Owns:** `cloud/**`, `supabase/**`, `src/lib/cloud.ts`, and focused cloud-stream edits in `src/components/CloudPlay.tsx`; coordinate before broader `src/**` changes.
-- **Status:** Baseline is 26 passing mocked runner tests. Actively implementing explicit real-game launch/readiness (not launcher-alive readiness), process recovery, browser-session heartbeats, restrictive-network diagnostics, and Supabase RPC/RLS hardening. No GPU-host E2E has been performed or claimed.
-- **Next:** complete the WPF/local-backend launch bridge and host validation, run mocked + build checks, commit/push the tested slice, then perform the remaining Windows GPU-host verification.
+- **Status:** Implemented the stock-WPF/local-backend launch driver, explicit era→build/name/mode settings, nonce-bound real-client readiness, verified process-tree recovery, browser heartbeat expiry, owner-capability RPC hardening, atomic capacity allocation, and a real host preflight. `live` no longer has a launcher-process-alive fallback.
+- **Evidence:** `a708190` (`Harden real Engine cloud session lifecycle`) — 40 runner tests pass, including migration contracts and real child-process cleanup; `npm run build` passes. Migration tests are static contracts, not a Supabase execution. No Windows UI Automation run, native match, GPU capture, or Chrome stream has been performed or claimed.
+- **Next:** execute migration 0002 and `scripts\run.ps1 -Check` on a Windows GPU host, then prove a real streamed match, Selkies/WebRTC diagnostics, WebSocket fallback, cancel/timeout cleanup, and restart recovery on that host.
 - **Web arena decision:** public flow must use the real Engine; lightweight arena is not a substitute. WEB owns arena-removal callers; CLOUD will not reintroduce it.
 
 ### WEB — Study workspace + real Engine-only website
@@ -113,7 +114,7 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 ## Integration notes
 
 - WPF integration (Dec 31 2026): WPF claims focused Engine version/integrity/repair IPC and status presentation in `launcher/main.cjs`, `launcher/preload.cjs`, and `launcher/renderer/**`; preserve ROOT graphics/local-play behavior and LOCAL bridge contracts. Retrac manifest/chunk internals remain with SEASONS and will not be changed without a new coordination note. Package executable/ZIP/checksum synchronization is claimed with SUPPORT/ROOT for this release milestone.
-- CLOUD integration: WPF source inspection shows no supported cloud auto-play/era flags. The cloud bridge must configure only explicit era→build paths, invoke the existing Play UI, and require real game-client/backend-online evidence before `live`. WPF files remain untouched. LOCAL should preserve `cloud_allocate_session` / `cloud_session_get` RPC compatibility; Supabase direct session-row reads will be revoked so anonymous users cannot enumerate stream tokens.
+- CLOUD integration: WPF source inspection shows no supported cloud auto-play/era flags. The cloud bridge configures only explicit era→build paths, invokes the existing Play UI, and requires real game-client/backend-online evidence before `live`; WPF files remain untouched. Migration 0002 keeps the RPC names but `cloud_session_get`, `cloud_session_heartbeat`, `cloud_end_session`, and `cloud_cancel_session` now require `(p_id, p_access_token)` using the capability returned by `cloud_allocate_session`. Anonymous `cloud_sessions` row reads and realtime publication are revoked so stream tokens cannot be enumerated. LOCAL's focused `CloudPlay.tsx` edits remain uncommitted and must preserve this cloud capability/heartbeat contract.
 - No service keys, Selkies tokens, personal backend credentials, or local absolute paths in commits.
 - Public marketing must not imply Fortnite/Epic endorsement. Real game assets remain proprietary.
 - No paid infrastructure until actual local and streamed matches are proven.

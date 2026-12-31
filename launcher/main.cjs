@@ -3,6 +3,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { spawn, spawnSync } = require('node:child_process');
 const { PRESETS: GRAPHICS_PRESETS, normalizePreset, applyGraphicsPreset } = require('./engine/graphics.cjs');
+const { startEngineProcess } = require('./engine/launch-process.cjs');
 
 const ENGINE_VERSION = '1.1.0';
 const PREVIEW = process.argv.includes('--preview');
@@ -376,7 +377,7 @@ function installEngine() {
   return { ok: true, started: true };
 }
 
-function launchEngine() {
+async function launchEngine() {
   const status = getEngineStatus();
   if (process.platform === 'darwin') {
     if (!status.installed) return { ok: false, error: 'Install Rewynd Engine first.' };
@@ -388,9 +389,11 @@ function launchEngine() {
     } catch (error) {
       broadcast('engine:log', { line: `Graphics profile could not be written: ${error.message || error}`, tone: 'err' });
     }
-    const child = spawn('open', [status.appPath], { detached: true, stdio: 'ignore' });
-    child.unref();
-    return { ok: true };
+    return startEngineProcess({
+      command: 'open',
+      args: [status.appPath],
+      options: { detached: true, stdio: 'ignore' },
+    });
   }
   return { ok: false, error: 'Rewynd Engine is available for Mac from this launcher. On Windows, download it from the release page.' };
 }

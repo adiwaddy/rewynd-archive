@@ -663,6 +663,46 @@ test('14.60 full season resume keeps partial assembly progress monotonic', async
   });
 });
 
+test('14.60 full season resume keeps partial materialization progress monotonic', async () => {
+  const fixture = makeFullSeasonFixture();
+  await withTemp(async (root) => {
+    const handler = chunkRequestHandler(fixture);
+    await withServer(handler, async (base) => {
+      const outputDir = path.join(root, 'output');
+      const cacheDir = path.join(root, 'cache');
+      const enginePackageRoot = path.join(__dirname, '..', '..', 'engine', 'package');
+      const initial = await planFullSeasonPackage({ manifest: fixture.manifest, outputDir, cacheDir, enginePackageRoot, materialize: 'copy' });
+      const controller = new AbortController();
+      await assert.rejects(installFullSeasonPackage({
+        plan: initial,
+        mirrors: [base],
+        materialize: 'copy',
+        signal: controller.signal,
+        onProgress(event) {
+          if (event.event === 'file-materialize-progress') controller.abort();
+        },
+      }), (error) => error.name === 'AbortError');
+      const requests = handler.requests.length;
+      const plan = await planFullSeasonPackage({ manifest: fixture.manifest, outputDir, cacheDir, enginePackageRoot, materialize: 'copy' });
+      assert.equal(plan.client.plan.outputPartBytes, fixture.file1.length);
+      assert.equal(plan.client.installBytes, initial.client.installBytes - fixture.file1.length);
+      const events = [];
+      const result = await installFullSeasonPackage({
+        plan,
+        mirrors: [base],
+        materialize: 'copy',
+        onProgress: (event) => events.push(event),
+      });
+      assert.equal(result.ready, true);
+      assert.equal(result.clientResult.resumedMaterializationBytes, fixture.file1.length);
+      assert.equal(events.at(-1).type, 'full-season-complete');
+      assert.equal(events.at(-1).completedBytes, plan.totalBytes);
+      assert.ok(events.every((event, index) => index === 0 || event.completedBytes >= events[index - 1].completedBytes));
+      assert.equal(handler.requests.length, requests, 'resume reuses verified content and partial output');
+    });
+  });
+});
+
 test('full season completion fails closed if historical content changes', async () => {
   const fixture = makeFullSeasonFixture();
   await withTemp(async (root) => {
@@ -779,7 +819,7 @@ test('cancelled file assembly resumes its verified partial object without networ
   });
 });
 
-test('cancelled materialization preserves assembled data and resumes without network', async () => {
+test('cancelled materialization resumes partial output without network', async () => {
   const fixture = makeFixture();
   await withTemp(async (root) => {
     const handler = chunkRequestHandler(fixture);
@@ -798,16 +838,25 @@ test('cancelled materialization preserves assembled data and resumes without net
           if (event.type === 'file-materialize-progress') controller.abort();
         },
       }), (error) => error.name === 'AbortError');
-      assert.equal(fs.existsSync(path.join(outputDir, 'docs/readme.txt.part')), false);
+      const outputPart = path.join(outputDir, 'docs/readme.txt.part');
+      assert.equal((await fsp.stat(outputPart)).size, fixture.file1.length);
       assert.equal(await verifyFile(fileObjectPath(cacheDir, fixture.manifest.files[0]), fixture.manifest.files[0]), true);
       const requests = handler.requests.length;
-      const resumed = await installBuild({ manifest: fixture.manifest, mirrors: [base], outputDir, cacheDir, materialize: 'copy' });
-      assert.equal(resumed.materializedBytes, fixture.manifest.installSize);
+      const events = [];
+      const resumed = await installBuild({
+        manifest: fixture.manifest, mirrors: [base], outputDir, cacheDir, materialize: 'copy',
+        onProgress: (event) => events.push(event),
+      });
+      assert.equal(resumed.resumedMaterializationBytes, fixture.file1.length);
+      assert.equal(resumed.materializedBytes, fixture.manifest.installSize - fixture.file1.length);
+      assert.equal(resumed.materializedCopiedBytes, resumed.materializedBytes);
       assert.equal(resumed.fileObjectHits, 1);
-      assert.equal(handler.requests.length, requests, 'all required verified content is reused');
+      assert.ok(events.some((event) => event.type === 'file-materialize-progress' && event.resumed && event.completedFileBytes === fixture.file1.length));
+      assert.equal(handler.requests.length, requests, 'partial output and verified content require no more network');
       assert.deepEqual(await fsp.readFile(path.join(outputDir, 'docs/readme.txt')), fixture.file1);
       assert.deepEqual(await fsp.readFile(path.join(outputDir, 'docs/partial.txt')), fixture.file2);
       assert.equal((await fsp.stat(path.join(outputDir, 'empty.txt'))).size, 0);
+      assert.equal(fs.existsSync(outputPart), false);
     });
   });
 });

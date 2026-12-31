@@ -612,6 +612,24 @@ async function fileObjectResumeBytes(fileObject, expected, options = {}) {
   }
 }
 
+async function outputPartResumeBytes(outputPart, expected, options = {}) {
+  if (options.verifyExisting === false) return 0;
+  throwIfAborted(options.signal);
+  try {
+    const stats = await fsp.lstat(outputPart);
+    if (!stats.isFile() || stats.isSymbolicLink()) {
+      throw new DownloadError('Unsafe output .part: expected a regular file, not a symlink');
+    }
+    if (!Number.isSafeInteger(stats.size) || stats.size < 0 || stats.size > expected.size) {
+      throw new DownloadError(`Partial output for ${expected.relativePath} has an invalid size`);
+    }
+    return stats.size;
+  } catch (error) {
+    if (error.code === 'ENOENT') return 0;
+    throw error;
+  }
+}
+
 async function planInstall(options) {
   const { manifest } = options;
   if (!manifest?.files || !manifest?.chunks) throw new DownloadError('A parsed build manifest is required');
@@ -633,6 +651,14 @@ async function planInstall(options) {
       const fileObjectCached = options.verifyExisting === false ? false : await verifyFile(fileObject, file, options);
       pendingFiles.push({ file, outputPath, outputPart, fileObject, fileObjectCached });
     }
+  }
+  let outputPartBytes = 0;
+  for (const entry of pendingFiles) {
+    const resumableCopy = (options.materialize || 'auto') === 'auto' || options.materialize === 'copy';
+    entry.outputResumeBytes = resumableCopy
+      ? await outputPartResumeBytes(entry.outputPart, entry.file, options)
+      : 0;
+    outputPartBytes += entry.outputResumeBytes;
   }
   const neededChunks = new Map();
   const resumedObjects = new Set();
@@ -675,7 +701,7 @@ async function planInstall(options) {
   }
   return {
     outputDir, cacheDir, pendingFiles, verifiedFiles, neededChunks, downloadSize, installSize,
-    cachedChunkBytes, missingChunkBytes, cachedFileObjectBytes, fileObjectPartBytes,
+    cachedChunkBytes, missingChunkBytes, cachedFileObjectBytes, fileObjectPartBytes, outputPartBytes,
     cachedFileObjects: pendingFiles.filter((entry) => entry.fileObjectCached).length,
     resumedFileObjects: resumedObjects.size,
   };
@@ -763,12 +789,28 @@ async function ensureFileObject(entry, manifest, cacheDir, options) {
 async function copyFileVerified(source, destination, expected, options) {
   let sourceHandle;
   let destinationHandle;
+  let resumeBytes = 0;
   try {
     sourceHandle = await fsp.open(source, 'r');
-    destinationHandle = await fsp.open(destination, 'w');
+    resumeBytes = await outputPartResumeBytes(destination, expected, options);
+    destinationHandle = await fsp.open(destination, resumeBytes > 0 ? 'r+' : 'w');
     const hash = crypto.createHash('sha1');
     const buffer = Buffer.allocUnsafe(Math.min(1024 * 1024, Math.max(1, expected.size)));
     let position = 0;
+    while (position < resumeBytes) {
+      throwIfAborted(options.signal);
+      const readBuffer = buffer.subarray(0, Math.min(buffer.length, resumeBytes - position));
+      const { bytesRead } = await destinationHandle.read(readBuffer, 0, readBuffer.length, position);
+      if (!bytesRead) throw new DownloadError('Partial output changed while it was being verified');
+      hash.update(readBuffer.subarray(0, bytesRead));
+      position += bytesRead;
+    }
+    if (resumeBytes > 0) {
+      options.onProgress?.({
+        type: 'file-materialize-progress', filename: expected.relativePath,
+        fileBytes: expected.size, completedFileBytes: resumeBytes, resumed: true,
+      });
+    }
     while (position < expected.size) {
       throwIfAborted(options.signal);
       const readBuffer = buffer.subarray(0, Math.min(buffer.length, expected.size - position));
@@ -789,6 +831,7 @@ async function copyFileVerified(source, destination, expected, options) {
     destinationHandle = null;
     await sourceHandle.close();
     sourceHandle = null;
+    return resumeBytes;
   } finally {
     if (destinationHandle) await destinationHandle.close().catch(() => {});
     if (sourceHandle) await sourceHandle.close().catch(() => {});
@@ -802,25 +845,33 @@ async function materializeFile(entry, mode, options) {
   await fsp.mkdir(path.dirname(outputPath), { recursive: true });
   safeOutputPath(options.outputDir, file.relativePath);
   safeOutputPath(options.outputDir, `${file.relativePath}.part`);
-  await fsp.rm(outputPart, { force: true });
+  const outputResumeBytes = mode === 'copy' || mode === 'auto'
+    ? await outputPartResumeBytes(outputPart, file, options)
+    : 0;
+  if (mode === 'hardlink' || mode === 'reflink') await fsp.rm(outputPart, { force: true });
   let method;
   let verified = false;
+  let copyResumedBytes = 0;
   if (mode === 'hardlink') {
     await fsp.link(fileObject, outputPart);
     method = 'hardlink';
   } else if (mode === 'copy') {
-    await copyFileVerified(fileObject, outputPart, file, options);
+    copyResumedBytes = await copyFileVerified(fileObject, outputPart, file, options);
     method = 'copy';
     verified = true;
   } else if (mode === 'reflink') {
     await fsp.copyFile(fileObject, outputPart, fs.constants.COPYFILE_FICOW_FORCE);
     method = 'reflink';
+  } else if (outputResumeBytes > 0) {
+    copyResumedBytes = await copyFileVerified(fileObject, outputPart, file, options);
+    method = 'copy';
+    verified = true;
   } else {
     try {
       await fsp.copyFile(fileObject, outputPart, fs.constants.COPYFILE_FICOW_FORCE);
       method = 'reflink';
     } catch {
-      await copyFileVerified(fileObject, outputPart, file, options);
+      copyResumedBytes = await copyFileVerified(fileObject, outputPart, file, options);
       method = 'copy';
       verified = true;
     }
@@ -830,7 +881,8 @@ async function materializeFile(entry, mode, options) {
   throwIfAborted(options.signal);
   await fsp.rm(outputPath, { force: true });
   await fsp.rename(outputPart, outputPath);
-  return { method, logicalBytes: file.size, allocatedOutputBytes: method === 'copy' ? file.size : 0 };
+  const logicalBytes = method === 'copy' ? file.size - copyResumedBytes : file.size;
+  return { method, logicalBytes, allocatedOutputBytes: method === 'copy' ? logicalBytes : 0, resumedBytes: copyResumedBytes };
 }
 
 async function installBuild(options) {
@@ -942,7 +994,7 @@ async function installBuild(options) {
       assembledFiles += 1;
       emit({ type: 'file-complete', filename: file.relativePath, fileBytes: file.size, materialize: materialized.method });
     } catch (error) {
-      await fsp.rm(entry.outputPart, { force: true });
+      if (error.name !== 'AbortError') await fsp.rm(entry.outputPart, { force: true });
       throw error;
     }
   }
@@ -959,6 +1011,7 @@ async function installBuild(options) {
     cachedFileObjectBytes: plan.cachedFileObjectBytes,
     cachedFileObjects: plan.cachedFileObjects,
     resumedAssemblyBytes: plan.fileObjectPartBytes,
+    resumedMaterializationBytes: plan.outputPartBytes,
     resumedFileObjects: plan.resumedFileObjects,
     ...finalState,
   };

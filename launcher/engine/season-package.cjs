@@ -256,7 +256,7 @@ async function planFullSeasonPackage(options = {}) {
       outputDir: plan.outputDir, installRoot: plan.outputDir,
       downloadBytes: plan.downloadSize, intermediateBytes: 0,
       assemblyBytes: plan.installSize - plan.cachedFileObjectBytes - plan.fileObjectPartBytes,
-      installBytes: plan.installSize,
+      installBytes: plan.installSize - plan.outputPartBytes,
       completedBytes: 0,
     };
   }
@@ -285,13 +285,14 @@ function createFullSeasonProgress(plan, onProgress) {
   let materializedBytes = 0;
   let inFlightFileBytes = 0;
   let fileResumeBytes = 0;
+  let materializeResumeBytes = 0;
   let networkBytes = 0;
   let completed = false;
   const supportBytes = plan.content.totalBytes;
 
   function snapshot(event = 'full-season-progress') {
     const inFlight = Math.min(
-      Math.max(0, inFlightFileBytes - fileResumeBytes),
+      Math.max(0, inFlightFileBytes - fileResumeBytes - materializeResumeBytes),
       Math.max(0, plan.client.installBytes + plan.client.assemblyBytes - assemblyBytes - materializedBytes),
     );
     const completedBytes = completed
@@ -327,6 +328,7 @@ function createFullSeasonProgress(plan, onProgress) {
     if (type === 'file-start') {
       inFlightFileBytes = 0;
       fileResumeBytes = 0;
+      materializeResumeBytes = 0;
     }
     if (type === 'file-progress') {
       inFlightFileBytes = event.completedFileBytes || 0;
@@ -336,9 +338,17 @@ function createFullSeasonProgress(plan, onProgress) {
       assemblyBytes += Math.max(0, inFlightFileBytes - fileResumeBytes);
       inFlightFileBytes = 0;
       fileResumeBytes = 0;
+      materializeResumeBytes = 0;
     }
-    if (type === 'file-materialize-progress') inFlightFileBytes = event.completedFileBytes || 0;
-    if (type === 'file-complete' || type === 'install-complete') inFlightFileBytes = 0;
+    if (type === 'file-materialize-progress') {
+      inFlightFileBytes = event.completedFileBytes || 0;
+      if (event.resumed) materializeResumeBytes = inFlightFileBytes;
+    }
+    if (type === 'file-complete' || type === 'install-complete') {
+      inFlightFileBytes = 0;
+      fileResumeBytes = 0;
+      materializeResumeBytes = 0;
+    }
     const result = snapshot(type);
     onProgress?.(result);
     return result;

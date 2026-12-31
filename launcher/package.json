@@ -2,17 +2,18 @@
   "name": "rewynd-launcher",
   "version": "1.1.0",
   "private": true,
-  "description": "Rewynd desktop launcher \u2014 offline arena vault and Rewynd Engine installer for macOS and Windows",
+  "description": "Rewynd desktop launcher \u2014 real Engine setup, seasons, locker and local play for macOS and Windows",
   "author": "Rewynd",
   "main": "main.cjs",
   "scripts": {
-    "sync:game": "node scripts/sync-game.cjs && node scripts/sync-cosmetics.cjs",
-    "start": "node scripts/sync-game.cjs && electron .",
-    "preview": "node scripts/sync-game.cjs && electron . --preview",
+    "sync:cosmetics": "node scripts/sync-cosmetics.cjs",
+    "start": "node scripts/sync-cosmetics.cjs && electron .",
+    "preview": "node scripts/sync-cosmetics.cjs && electron . --preview",
+    "test": "node --test engine/graphics.test.cjs engine/test-retrac-engine.cjs",
     "dist": "npm run dist:mac && npm run dist:win",
-    "predist:mac": "node scripts/sync-game.cjs",
+    "predist:mac": "node scripts/sync-cosmetics.cjs && node --check main.cjs",
     "dist:mac": "electron-builder --mac dmg --arm64 --x64",
-    "predist:win": "node scripts/sync-game.cjs",
+    "predist:win": "node scripts/sync-cosmetics.cjs && node --check main.cjs",
     "dist:win": "electron-builder --win nsis zip --x64"
   },
   "devDependencies": {
@@ -35,7 +36,6 @@
       "main.cjs",
       "preload.cjs",
       "renderer/**/*",
-      "game/**/*",
       "engine/**/*",
       "package.json"
     ],

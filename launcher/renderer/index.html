@@ -56,8 +56,8 @@
           <div class="vault-card">
             <span class="vault-dot"></span>
             <div>
-              <strong>Local vault ready</strong>
-              <em id="vault-detail">Offline · bundled arena</em>
+              <strong>Local game services</strong>
+              <em id="vault-detail">Real Engine · this device</em>
             </div>
           </div>
           <div class="user-card">
@@ -114,7 +114,7 @@
                 <div class="hero-stat"><strong>15</strong><span>playable eras</span></div>
                 <div class="hero-stat"><strong>24</strong><span>player lobbies</span></div>
                 <div class="hero-stat"><strong>1.1.0</strong><span>real local engine</span></div>
-                <div class="hero-stat"><strong class="good">READY</strong><span>offline vault</span></div>
+                <div class="hero-stat"><strong class="good">READY</strong><span>local game services</span></div>
               </div>
             </div>
 
@@ -404,10 +404,10 @@
           <section class="tab-panel" id="tab-downloads" data-title="Downloads">
             <div class="section-heading">
               <div>
-                <span class="eyebrow lime">Offline vault</span>
-                <h1>Everything you need. <em>Already here.</em></h1>
+                <span class="eyebrow lime">Real Engine</span>
+                <h1>One launcher. <em>Real gameplay.</em></h1>
               </div>
-              <p>The whole arena is bundled inside this app. These downloads are for your other machines and friends.</p>
+              <p>Your launcher manages the actual game client, local services and season data. Desktop installers are also available for your other machines.</p>
             </div>
             <div class="download-layout">
               <article class="panel vault-panel">
@@ -415,18 +415,18 @@
                   <div class="vault-badge">LOCAL</div>
                   <div>
                     <span class="eyebrow lime">Installed</span>
-                    <h2>Offline arena vault</h2>
-                    <p>All 15 eras, maps, outfits and audio — served from <code>127.0.0.1</code> on this machine.</p>
+                    <h2>Local Engine services</h2>
+                    <p>The real client, local backend and selected season builds stay on this device.</p>
                   </div>
                   <span class="check-chip">Ready</span>
                 </div>
                 <div class="vault-rows">
                   <div><span>Launcher version</span><strong id="dl-version">1.1.0</strong></div>
-                  <div><span>Arena engine</span><strong>Rewynd Web 1.1.0</strong></div>
-                  <div><span>Era packs</span><strong>15 / 15 installed</strong></div>
-                  <div><span>Connection needed</span><strong>None</strong></div>
+                  <div><span>Game runtime</span><strong>Rewynd Engine 1.1.0</strong></div>
+                  <div><span>Season storage</span><strong>Shared chunk cache</strong></div>
+                  <div><span>Local backend</span><strong>Included</strong></div>
                 </div>
-                <button type="button" class="btn btn-lime btn-lg" id="vault-play">Drop in now</button>
+                <button type="button" class="btn btn-lime btn-lg" id="vault-play">Open real Engine</button>
               </article>
               <article class="panel dl-panel">
                 <span class="eyebrow">Get it everywhere</span>
@@ -478,7 +478,7 @@
               <div class="news-lead-copy">
                 <span class="eyebrow lime">Dec 31, 2026 · Release</span>
                 <h2>Rewynd 1.1 — the full engine now installs from your Mac launcher.</h2>
-                <p>Rewynd 1.1 adds one-click Rewynd Engine install on macOS, live console polish, WebGPU browser play and a native launcher for macOS and Windows.</p>
+                <p>Rewynd 1.1 adds one-click Engine setup on macOS, a redesigned desktop experience, full locker browsing and real local or streamed Engine play.</p>
                 <button type="button" class="btn btn-lime" id="news-play">Drop into Era 15</button>
               </div>
             </div>
@@ -486,13 +486,13 @@
               <article class="panel news-card">
                 <span class="eyebrow">Dec 31, 2026 · Launcher</span>
                 <h3>A desktop drop zone that works on the plane</h3>
-                <p>No sign-in, no queue, no server. The launcher serves a private copy of the arena from your own machine and keeps every career card on disk.</p>
+                <p>One launcher manages setup, seasons and local game services. Your career remains with the real Engine rather than a separate browser game.</p>
                 <div class="news-tag">Launcher</div>
               </article>
               <article class="panel news-card">
                 <span class="eyebrow">Dec 31, 2026 · Stealth</span>
                 <h3>Focus Mode now opens on tab switch</h3>
-                <p>Alt-tab out and the arena pauses behind a very convincing study note. Come back and the note stays up until you close it. Your secret stays yours.</p>
+                <p>The academic website provides a discreet workspace and a specific entry action. Real Engine access is available through the supported local or cloud path.</p>
                 <div class="news-tag">Focus Mode</div>
               </article>
               <article class="panel news-card">
@@ -518,7 +518,7 @@
                 <div class="setting-row">
                   <div>
                     <strong>Callsign</strong>
-                    <p>The name shown on your career card and in the arena.</p>
+                    <p>The name shown on your local launcher identity.</p>
                   </div>
                   <div class="setting-inline">
                     <input type="text" id="set-callsign" maxlength="18" spellcheck="false" autocomplete="off" aria-label="Callsign" />
@@ -534,17 +534,10 @@
                 </div>
                 <div class="setting-row">
                   <div>
-                    <strong>Sound</strong>
-                    <p>Ambient synth score and weapon feedback inside the arena.</p>
+                    <strong>Graphics profile</strong>
+                    <p>Choose Smooth Mac, Balanced or Quality for the real client.</p>
                   </div>
-                  <button type="button" class="toggle" id="set-sound" role="switch" aria-checked="true"><i></i></button>
-                </div>
-                <div class="setting-row">
-                  <div>
-                    <strong>Focus Mode on tab switch</strong>
-                    <p>Hide the arena behind a study note whenever the game window loses focus.</p>
-                  </div>
-                  <button type="button" class="toggle" id="set-focus" role="switch" aria-checked="true"><i></i></button>
+                  <button type="button" class="btn btn-ghost" data-goto="engine">Manage graphics</button>
                 </div>
               </article>
               <div class="side-stack">
@@ -555,7 +548,7 @@
                   <div class="about-rows">
                     <div><span>App</span><strong id="about-version">1.1.0</strong></div>
                     <div><span>Platform</span><strong id="about-platform">macOS · arm64</strong></div>
-                    <div><span>Vault port</span><strong id="about-port">41731</strong></div>
+                    <div><span>Game mode</span><strong id="about-engine-mode">Real Engine · local</strong></div>
                   </div>
                 </article>
                 <article class="panel settings-side">
@@ -566,7 +559,8 @@
                     <div><kbd>E</kbd><span>Open chest</span></div>
                     <div><kbd>F</kbd><span>Harvest</span></div>
                     <div><kbd>Q</kbd><span>Build wall</span></div>
-                    <div><kbd>~</kbd><span>Focus Mode</span></div>
+                    <div><kbd>1–7</kbd><span>Launcher sections</span></div>
+                    <div><kbd>/</kbd><span>Search locker</span></div>
                     <div><kbd>Esc</kbd><span>Pause</span></div>
                   </div>
                 </article>

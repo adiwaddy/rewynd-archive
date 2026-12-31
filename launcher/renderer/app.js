@@ -39,7 +39,7 @@
     outfitStyleImage: '',
     graphicsPreset: 'smooth',
   };
-  let info = { version: '1.1.0', platform: 'darwin', arch: 'arm64', gamePort: 41731, engineVersion: '1.1.0' };
+  let info = { version: '1.1.0', platform: 'darwin', arch: 'arm64', engineVersion: '1.1.0' };
   let engine = {
     platform: 'darwin', arch: 'arm64', supported: true, installed: false, installing: false,
     running: false, version: null, expectedVersion: '1.1.0', appPath: '', appExists: false,
@@ -182,7 +182,7 @@
       const result = await api.play(era.id);
       if (!result || result.ok === false) {
         hideLaunchCover();
-        toast(result?.error || 'The vault is not ready yet.');
+        toast(result?.error || 'Install the real Engine first.');
         return;
       }
       gameOpen = !result.focused;
@@ -190,7 +190,7 @@
       coverTimer = window.setTimeout(hideLaunchCover, result.focused ? 500 : 1500);
     } catch {
       hideLaunchCover();
-      toast('Could not open the arena window.');
+      toast('Could not open the real Engine.');
     }
   }
 
@@ -584,7 +584,8 @@
         ? `Windows · ${info.arch}`
         : `${info.platform} · ${info.arch}`;
     $('#about-platform').textContent = platformLabel;
-    $('#about-port').textContent = String(info.gamePort || 41731);
+    const mode = $('#about-engine-mode');
+    if (mode) mode.textContent = 'Real Engine · local';
   }
 
   function renderSettings() {
@@ -597,10 +598,6 @@
       select.dataset.ready = '1';
     }
     if (select) select.value = String(selectedEra);
-    const sound = $('#set-sound');
-    if (sound) sound.setAttribute('aria-checked', String(Boolean(state.sound)));
-    const focus = $('#set-focus');
-    if (focus) focus.setAttribute('aria-checked', String(Boolean(state.focusOnBlur)));
   }
 
   function renderAll() {
@@ -788,19 +785,6 @@
       selectEra(Number(event.target.value));
       toast(`${currentEra().name} set as default drop.`);
     });
-    $('#set-sound').addEventListener('click', async () => {
-      state.sound = !state.sound;
-      await api.setState({ sound: state.sound });
-      renderSettings();
-      toast(`Sound ${state.sound ? 'on' : 'off'}.`);
-    });
-    $('#set-focus').addEventListener('click', async () => {
-      state.focusOnBlur = !state.focusOnBlur;
-      await api.setState({ focusOnBlur: state.focusOnBlur });
-      renderSettings();
-      toast(`Focus Mode on tab switch ${state.focusOnBlur ? 'on' : 'off'}.`);
-    });
-
     $('#banner-engine-action').addEventListener('click', () => {
       if (engine.installed && !engine.installing) launchEngineNow();
       else installEngineNow();
@@ -872,12 +856,6 @@
         renderLocker();
       });
     }
-    api.onGameClosed(() => {
-      gameOpen = false;
-      hideLaunchCover();
-      renderSidebar();
-      toast('Welcome back. Career card updated.');
-    });
     if (api.onEngineStatus) {
       api.onEngineStatus((status) => {
         if (!status) return;

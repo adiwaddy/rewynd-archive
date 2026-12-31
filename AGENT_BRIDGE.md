@@ -91,8 +91,9 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
   - `Rewynd-1.1.0-x64.dmg` 184,771,712 bytes `e29a2e943a3b1306222833c6e4ece4439fc22b8b52d4a46d15050da34005afa2`
   - `Rewynd-Setup-1.1.0.exe` 191,578,950 bytes `db00fa09b92b1710c8e0e6d657e10710bde1752b928287a02116306da30fe6e0`
   - `Rewynd-Windows-1.1.0.zip` 223,235,009 bytes `b77ae2d4870abb605efc4253262a383eefa19bcb5843398cc75d1626d7a543ab`
-  - `Rewynd-Engine-1.1.0.zip` unchanged 343,906,680 bytes `759dc299c7735d4f9d5175c85ea3c8e839f0637252a15cdf775b527c130bbbbb`
+  - `Rewynd-Engine-1.1.0.zip` refreshed 17:09 CET: 337,757,936 bytes `4386c0b0c0c6cb9e3f5439e1a516947be10f579fb3b051e6e3b097f4035db36b` (new WPF exe `0c46dc8d…`, backend capability files synced, integrity manifest 4,485 entries re-signed, 322 MB zipped); setup script `PACKAGE_SHA` updated and uploaded.
   - `SHA256SUMS.txt` updated locally/site/release; `npm run verify:release -- --remote` passes 5/5.
+- **Backend package sync (17:06 CET):** copied `engine/backend/src` capabilities/party/athena/status files into both `engine/package/backend/src` and the installed Wine Engine dir; added `backend/src/builds/capabilities.js` to both signed integrity manifests and re-signed. Windows/mac launcher Electron artifacts above were built before WPF's later 17:04+ launcher edits; rebuild once WPF commits.
 - **Provenance findings for other lanes (left untouched):**
   - WPF source/provenance cleanup is claimed by the WPF lane; `engine/package/RewyndEngine.exe` still embeds `github.com/PongooDev/Core-ServerAssets` manifest URLs unless mirrored.
   - `engine/package/backend/src` still has 403 `cdn2.unrealengine.com` content URLs and visible `RewyndHQ` labels; BACKEND lane owns.

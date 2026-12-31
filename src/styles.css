@@ -2707,7 +2707,7 @@ details[open] .faq-chevron {
 }
 .focus-doc-brand span:not(.focus-doc-seal) {
   font-size: 0.69rem;
-  color: #7a7c73;
+  color: #555b52;
   white-space: nowrap;
 }
 .focus-doc-actions {
@@ -2719,7 +2719,7 @@ details[open] .faq-chevron {
   font-family: var(--mono);
   font-size: 0.62rem;
   letter-spacing: 0.04em;
-  color: #8a8b82;
+  color: #555b52;
   white-space: nowrap;
 }
 .focus-doc-close {
@@ -2772,7 +2772,7 @@ details[open] .faq-chevron {
   font-size: 0.6rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #8a8b82;
+  color: #555b52;
 }
 .focus-doc-toc ol {
   list-style: none;
@@ -2785,7 +2785,7 @@ details[open] .faq-chevron {
 .focus-doc-toc li {
   font-size: 0.77rem;
   line-height: 1.35;
-  color: #74786f;
+  color: #5f665c;
   padding-left: 11px;
   border-left: 2px solid transparent;
 }
@@ -2807,7 +2807,7 @@ details[open] .faq-chevron {
   font-size: 0.55rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #8a8b82;
+  color: #555b52;
 }
 .focus-doc-card strong {
   display: block;
@@ -2836,7 +2836,7 @@ details[open] .faq-chevron {
   font-size: 0.59rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #8a8b82;
+  color: #555b52;
 }
 .focus-doc-body h1 {
   margin-top: 25px;
@@ -2919,7 +2919,7 @@ details[open] .faq-chevron {
   font-family: var(--body);
   font-size: 0.72rem;
   line-height: 1.5;
-  color: #6b7068;
+  color: #596057;
 }
 .focus-doc-figure figcaption strong {
   color: #2f352f;
@@ -2950,7 +2950,7 @@ details[open] .faq-chevron {
   margin-top: 6px !important;
   font-size: 0.78rem !important;
   line-height: 1.55 !important;
-  color: #777b72 !important;
+  color: #5f665c !important;
 }
 .focus-doc-foot {
   width: min(1080px, 100%);
@@ -2962,7 +2962,7 @@ details[open] .faq-chevron {
   font-size: 0.58rem;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: #8a8b82;
+  color: #555b52;
 }
 .focus-doc-foot kbd {
   border-color: #bdb6a5;

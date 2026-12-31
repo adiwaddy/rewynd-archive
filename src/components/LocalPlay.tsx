@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Cloud, Download, HardDrive, LoaderCircle, MonitorPlay, Play } from 'lucide-react';
+import { isPackagedEra } from '../data/eras';
 import {
   cancelLocalSeason,
   connectLocalBridge,
@@ -38,9 +39,10 @@ function formatBytes(value: number): string {
 
 export default function LocalPlay({ eraId, eraName, onCloudFallback, launchRequest = 0 }: LocalPlayProps) {
   const desktopDevice = desktopBridgeDevice();
-  const packagedEra = eraId === 12 || eraId === 14;
+  const packagedEra = isPackagedEra(eraId);
   const [phase, setPhase] = useState<Phase>(desktopDevice ? 'checking' : 'unsupported');
   const [engine, setEngine] = useState<LocalEngineStatus | null>(null);
+  const [libraryCapable, setLibraryCapable] = useState(false);
   const [library, setLibrary] = useState<LocalLibraryStatus | null>(null);
   const [message, setMessage] = useState(
     desktopDevice
@@ -53,8 +55,9 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
   const refresh = useCallback(async (announce = false) => {
     try {
       const result = await detectLocalBridge();
-      const nextLibrary = result.paired && packagedEra ? await getLocalLibraryStatus(eraId) : null;
+      const nextLibrary = result.paired && packagedEra && result.capabilities.library ? await getLocalLibraryStatus(eraId) : null;
       setEngine(result.engine);
+      setLibraryCapable(result.capabilities.library);
       setLibrary(nextLibrary);
       setPhase(result.paired ? 'ready' : 'unpaired');
       if (result.paired && announce) setMessage('Local session approved. Career, locker and backend files stay in the real Engine.');
@@ -79,16 +82,19 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
     setMessage('Approve this exact Chrome origin in Rewynd Launcher. Nothing is approved silently.');
     try {
       const status = await connectLocalBridge(intent, controller.signal);
-      const nextLibrary = packagedEra ? await getLocalLibraryStatus(eraId) : null;
-      setEngine(status);
+      const bridge = await detectLocalBridge();
+      const nextLibrary = bridge.paired && packagedEra && bridge.capabilities.library ? await getLocalLibraryStatus(eraId) : null;
+      const currentEngine = bridge.engine ?? status;
+      setEngine(currentEngine);
+      setLibraryCapable(bridge.capabilities.library);
       setLibrary(nextLibrary);
       setPhase('ready');
-      if (intent === 'play' && status.supported) {
+      if (intent === 'play' && currentEngine.supported) {
         setPhase('busy');
-        if (!status.installed) {
+        if (!currentEngine.installed) {
           await installLocalEngine();
           setMessage('Engine installation started in Rewynd Launcher. Keep the launcher open.');
-        } else if (packagedEra && !nextLibrary?.installed) {
+        } else if (packagedEra && bridge.capabilities.library && !nextLibrary?.installed) {
           await installLocalSeason(eraId);
           setMessage('The full season and its events are downloading together in Rewynd Launcher.');
         } else {
@@ -119,14 +125,6 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
       controllerRef.current?.abort();
     };
   }, [desktopDevice, connect, refresh]);
-
-  useEffect(() => {
-    if (!packagedEra || !library?.job.active || controllerRef.current) return;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void refresh();
-    }, 2500);
-    return () => window.clearInterval(timer);
-  }, [library?.job.active, packagedEra, refresh]);
 
   const install = async () => {
     setPhase('busy');
@@ -171,7 +169,7 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
   };
 
   const play = async () => {
-    if (packagedEra && !library?.installed) {
+    if (packagedEra && libraryCapable && !library?.installed) {
       await installSeason();
       return;
     }
@@ -214,7 +212,7 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
     if (phase !== 'ready' || !engine?.supported) return undefined;
     if (!engine.installed) return install();
     if (packageWorking) return undefined;
-    if (packagedEra && !library?.installed) return installSeason();
+    if (packagedEra && libraryCapable && !library?.installed) return installSeason();
     return play();
   };
 
@@ -249,7 +247,7 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
   else if (packagePaused) label = 'Resume season + events';
   else if (phase === 'ready' && engine?.supported) label = !engine.installed
     ? 'Install the real Rewynd Engine'
-    : packagedEra && !library?.installed ? 'Download season + events' : 'Open the real Rewynd Engine';
+    : packagedEra && libraryCapable && !library?.installed ? 'Download season + events' : 'Open the real Rewynd Engine';
   else if (phase === 'ready') label = 'Local client unavailable on this device';
   else if (phase === 'checking') label = 'Checking local Engine…';
 
@@ -258,7 +256,7 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
       <div className="cloud-play local-play-row">
         {desktopDevice ? (
           <button type="button" className="btn btn-cloud btn-xl local-play-primary" onClick={() => void primary()} disabled={waiting || packageWorking || (phase === 'ready' && !engine?.supported)}>
-            {waiting || packageWorking ? <LoaderCircle size={18} className="local-spinner" /> : engine?.installed && phase === 'ready' && !(packagedEra && !library?.installed) ? <Play size={18} fill="currentColor" /> : <Download size={18} />}
+            {waiting || packageWorking ? <LoaderCircle size={18} className="local-spinner" /> : engine?.installed && phase === 'ready' && !(packagedEra && libraryCapable && !library?.installed) ? <Play size={18} fill="currentColor" /> : <Download size={18} />}
             <span>{label}</span>
             <span className="btn-arrow"><ArrowUpRight size={18} /></span>
           </button>
@@ -293,6 +291,9 @@ export default function LocalPlay({ eraId, eraName, onCloudFallback, launchReque
           <span>{engine.offlineReady ? 'Offline build detected' : 'Install/link a season in Engine'}</span>
           {engine.graphicsPreset === 'smooth' && <span>Smooth Mac · 60 FPS target · motion blur off · one BR server</span>}
           {selectedSeason && <span>Detected: {selectedSeason.name}</span>}
+          {packagedEra && !libraryCapable && (
+            <span>Full season: use Launcher Library · update Launcher for Chrome progress/pause/resume</span>
+          )}
         </div>
       )}
 

@@ -1,4 +1,4 @@
-import { eraMapUrl, type Era } from '../data/eras';
+import { eraMapUrl, isPackagedEra, type Era } from '../data/eras';
 
 /* Authentic island landmarks for each chapter. Kept in one place so the
    cards show real drop spots instead of placeholder names. */
@@ -71,10 +71,10 @@ export default function EraStage({ era }: { era: Era }) {
       <div className="era-stage-code" aria-hidden="true">{era.code}</div>
 
       <div className="era-stage-bottom">
-        <span className="stage-chip">Full-season package</span>
+        <span className="stage-chip">{isPackagedEra(era.id) ? 'Full-season package' : 'Reference only · not packaged'}</span>
         <span className="stage-chip">{era.label}</span>
         <span className="stage-chip">{era.build}</span>
-        <span className="stage-chip">Capabilities checked before Play</span>
+        <span className="stage-chip">{isPackagedEra(era.id) ? 'Capabilities checked before Play' : 'No download available'}</span>
       </div>
     </div>
   );

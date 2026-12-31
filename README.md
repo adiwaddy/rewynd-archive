@@ -24,7 +24,7 @@
 - No claim of authentication, guaranteed school-network access or filter circumvention.
 
 **Real Engine paths**
-- Fifteen season references (ids `0–14`) select full real-Engine packages; only one complete season is installed at a time.
+- Fifteen season references (ids `0–14`) provide archive context. Only era 12 (`12.61` / `CL-13498980`) and era 14 (`14.60` / `CL-14786821`) have full-season packages; every other era is marked **Reference only · Not packaged** with no full-season download, while exact installed builds can still use local Play.
 - Local Play pairs Chrome with Rewynd Launcher and opens the installed Engine on the same Mac or PC. Supported full-season packages expose real whole-package progress and pause/resume through the authenticated local bridge.
 - When a real GPU runner is available, CloudPlay can allocate the full Engine and stream it into Chrome. This is conditional infrastructure, not a claim that cloud is currently available.
 - Session allocation, capability-aware polling, secure owner capabilities, live iframe streaming, cancellation and retry remain in `CloudPlay.tsx`; there is no Battleworld or lightweight arena fallback.

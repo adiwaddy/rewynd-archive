@@ -8,7 +8,7 @@ import EraStage from './components/EraStage';
 import FaqSection from './components/FaqSection';
 import FocusDoc from './components/FocusDoc';
 import LauncherSection from './components/LauncherSection';
-import { DEFAULT_ERA_ID, ERAS, getEra } from './data/eras';
+import { DEFAULT_ERA_ID, ERAS, getEra, getSeasonPackage } from './data/eras';
 import { loadProfile, saveProfile, type Profile } from './lib/profile';
 
 function initialEraFromUrl(): number {
@@ -91,6 +91,7 @@ export default function App({ onShowIndex }: { onShowIndex: () => void }) {
   const railRef = useRef<HTMLDivElement>(null);
 
   const era = getEra(eraId);
+  const seasonPackage = getSeasonPackage(era.id);
 
   /* Keep the local callsign and preferences in sync when profile settings change. */
   useEffect(() => {
@@ -186,7 +187,7 @@ export default function App({ onShowIndex }: { onShowIndex: () => void }) {
           </nav>
           <div className="header-actions">
             <button type="button" className="btn btn-lime btn-small header-play" onClick={() => startPlay(eraId)}>
-              <Play size={14} fill="currentColor" /> Download / Play
+              <Play size={14} fill="currentColor" /> {seasonPackage ? 'Download / Play' : 'Play installed build'}
             </button>
             <button
               type="button"
@@ -223,8 +224,9 @@ export default function App({ onShowIndex }: { onShowIndex: () => void }) {
               <h1>{era.label}</h1>
               <p className="hero-tagline">{era.name} · {era.subtitle}</p>
               <p className="hero-sub">
-                Choose a season, download its full real Engine package, then Play or open Locker. Local play uses this Mac or PC;
-                GPU streaming is an explicit fallback only when a runner is available. One game, with no browser-arena substitute.
+                {seasonPackage
+                  ? `${seasonPackage.version} / CL-${seasonPackage.changelist} is the packaged full-season build. Download it through the real Launcher, then Play or open Locker. GPU streaming is an explicit fallback only when a runner is available.`
+                  : 'No full-season download is offered for this era. An exact installed build can still open through the real local Engine; unknown or missing builds fail closed in the Launcher.'}
               </p>
               <CloudPlay
                 eraId={eraId}
@@ -240,7 +242,7 @@ export default function App({ onShowIndex }: { onShowIndex: () => void }) {
               <div className="hero-proof">
                 <div><strong>HOME</strong><span>one season library</span></div>
                 <div><strong>1</strong><span>full season per install</span></div>
-                <div><strong>PLAY</strong><span>local or GPU Engine</span></div>
+                <div><strong>{seasonPackage ? 'PLAY' : 'REFERENCE'}</strong><span>{seasonPackage ? 'local or GPU Engine' : 'not packaged'}</span></div>
                 <div><strong>LOCKER</strong><span>local outfit choices</span></div>
               </div>
             </div>
@@ -254,16 +256,19 @@ export default function App({ onShowIndex }: { onShowIndex: () => void }) {
                 <img src="./art/modes/solo.jpg" alt="" />
                 <span className="hero-feature-shade" aria-hidden="true" />
                 <span className="hero-feature-copy">
-                  <em>Selected full season</em>
+                  <em>{seasonPackage ? 'Selected full season' : 'Reference only · not packaged'}</em>
                   <strong>{era.label}</strong>
-                  <span>{era.build} · capabilities checked before Play</span>
+                  <span>{seasonPackage ? `${era.build} · capabilities checked before Play` : 'No download offered · exact installed builds can still Play'}</span>
                 </span>
                 <span className="hero-feature-play" aria-hidden="true"><Play size={20} fill="currentColor" /></span>
               </button>
             </div>
           </div>
           <div className="hero-live-strip">
-            <button type="button" onClick={() => startPlay(eraId)}><strong className="good">PLAY</strong><span>download or open {era.label}</span></button>
+            <button type="button" onClick={() => startPlay(eraId)}>
+              <strong className="good">{seasonPackage ? 'PLAY' : 'REFERENCE'}</strong>
+              <span>{seasonPackage ? `download or open ${era.label}` : 'not packaged · open an exact installed build'}</span>
+            </button>
             <a href="#eras"><strong>{ERAS.length}</strong><span>season references</span></a>
             <a href="#locker"><strong>LOCKER</strong><span>local outfit choices</span></a>
             <a href="#launcher"><strong>MAC + WIN</strong><span>full-season installer</span></a>
@@ -297,8 +302,8 @@ export default function App({ onShowIndex }: { onShowIndex: () => void }) {
             </div>
             <div className="section-head-copy">
               <p>
-                Browse the season references, select one full package, then use Download / Play. The local launcher checks
-                the exact Engine build and installed capabilities rather than inventing a separate web version.
+                Era 12 (12.61 / CL-13498980) and era 14 (14.60 / CL-14786821) offer full-season packages.
+                All other eras are reference only and clearly marked Not packaged; no download is implied or offered.
               </p>
               <div className="rail-controls">
                 <button type="button" onClick={() => scrollRail(-1)} aria-label="Scroll eras left"><ChevronLeft size={18} /></button>
@@ -319,7 +324,7 @@ export default function App({ onShowIndex }: { onShowIndex: () => void }) {
                 tabIndex={item.id === era.id ? 0 : -1}
                 className={`era-pill ${item.id === era.id ? 'active' : ''}`}
                 style={{ ['--pill-accent' as string]: item.accent, ['--pill-secondary' as string]: item.accent2 }}
-                onClick={() => setEraId(item.id)}
+                onClick={() => { setEraId(item.id); setPlayRequest(0); }}
                 onKeyDown={(event) => {
                   let nextIndex: number | null = null;
                   if (event.key === 'ArrowRight') nextIndex = (index + 1) % ERAS.length;
@@ -362,15 +367,17 @@ export default function App({ onShowIndex }: { onShowIndex: () => void }) {
               >
                 <span className="era-perk-icon" style={{ background: era.accent, color: '#0b0d0c' }}><Sparkles size={17} /></span>
                 <div>
-                  <span>Real Engine package</span>
-                  <strong>One full-season install</strong>
-                  <p>Download this complete season, then Play or open Locker. The selected build’s real capabilities are checked before launch.</p>
+                  <span>{seasonPackage ? 'Real Engine package' : 'Season reference'}</span>
+                  <strong>{seasonPackage ? `${seasonPackage.version} · one full-season install` : 'Reference only · not packaged'}</strong>
+                  <p>{seasonPackage
+                    ? 'Download this complete season, then Play or open Locker. The selected build’s real capabilities are checked before launch.'
+                    : 'No full-season download is offered. An exact installed build can still open through the real local Engine.'}</p>
                 </div>
               </div>
 
               <div className="era-actions">
                 <button type="button" className="btn btn-lime btn-lg" onClick={() => startPlay(era.id)}>
-                  <Play size={17} fill="currentColor" /> Download / Play {era.label}
+                  <Play size={17} fill="currentColor" /> {seasonPackage ? `Download / Play ${era.label}` : `Play installed ${era.label}`}
                 </button>
               </div>
 
@@ -378,7 +385,7 @@ export default function App({ onShowIndex }: { onShowIndex: () => void }) {
                 <div><span>Chapter</span><strong>{era.chapter}</strong></div>
                 <div><span>Season</span><strong>{era.season}</strong></div>
                 <div><span>Build</span><strong>{era.build}</strong></div>
-                <div><span>Install</span><strong>One full season</strong></div>
+                <div><span>Install</span><strong>{seasonPackage ? 'Packaged full season' : 'Reference only'}</strong></div>
               </div>
             </div>
           </div>
@@ -416,7 +423,7 @@ export default function App({ onShowIndex }: { onShowIndex: () => void }) {
           <p>Choose one full season. Download or Play the real Engine, then open Locker.</p>
           <div className="final-cta-actions">
             <button type="button" className="btn btn-lime btn-xl" onClick={() => startPlay(eraId)}>
-              <Play size={19} fill="currentColor" /> Download / Play {era.label} <ArrowRight size={18} />
+              <Play size={19} fill="currentColor" /> {seasonPackage ? `Download / Play ${era.label}` : `Play installed ${era.label}`} <ArrowRight size={18} />
             </button>
             <a className="btn btn-outline btn-xl" href="#eras"><RotateCcw size={17} /> Browse season references</a>
           </div>
@@ -438,7 +445,7 @@ export default function App({ onShowIndex }: { onShowIndex: () => void }) {
             <div>
               <span>Play</span>
               <button type="button" onClick={() => startPlay(14)}>Chapter 2 Season 4</button>
-              <button type="button" onClick={() => startPlay(0)}>Pre-season</button>
+              <button type="button" onClick={() => { setEraId(0); setPlayRequest(0); }}>Pre-season · reference only</button>
               <a href="#eras">All season references</a>
             </div>
             <div>

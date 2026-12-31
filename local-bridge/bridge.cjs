@@ -48,6 +48,7 @@ function publicEngineStatus(status = {}) {
     seasons: Array.isArray(status.seasons) ? status.seasons.slice(0, 64).map((season) => ({
       name: String(season.name || 'Installed build').slice(0, 120),
       changelist: Number.isSafeInteger(season.changelist) ? season.changelist : null,
+      eraId: Number.isInteger(season.eraId) && season.eraId >= 0 && season.eraId <= 14 ? season.eraId : null,
       installed: Boolean(season.installed),
       selected: Boolean(season.selected),
       packageRequired: Boolean(season.packageRequired),
@@ -56,6 +57,44 @@ function publicEngineStatus(status = {}) {
   };
   if (Number.isFinite(status.freeGb)) result.freeGb = Number(status.freeGb);
   return result;
+}
+
+function publicLibraryStatus(status = {}) {
+  const number = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
+  const job = status.job || {};
+  const lastResult = job.lastResult || {};
+  return {
+    id: String(status.id || '').slice(0, 80),
+    label: String(status.label || 'Season package').slice(0, 120),
+    eraId: Number.isInteger(status.eraId) ? status.eraId : null,
+    installed: Boolean(status.installed),
+    build: status.build ? {
+      buildVersion: String(status.build.buildVersion || '').slice(0, 80),
+      changelist: Number.isSafeInteger(status.build.changelist) ? status.build.changelist : null,
+      eraId: Number.isInteger(status.build.eraId) ? status.build.eraId : null,
+    } : null,
+    cache: {
+      logicalBytes: number(status.cache?.logicalBytes),
+      allocatedBytes: number(status.cache?.allocatedBytes),
+      chunkBytes: number(status.cache?.chunkBytes),
+      fileBytes: number(status.cache?.fileBytes),
+      chunkObjects: number(status.cache?.chunkObjects),
+      fileObjects: number(status.cache?.fileObjects),
+    },
+    job: {
+      active: Boolean(job.active),
+      stage: String(job.stage || 'idle').slice(0, 80),
+      completedBytes: number(job.completedBytes),
+      totalBytes: number(job.totalBytes),
+      wholeCompletedBytes: number(job.wholeCompletedBytes),
+      wholeTotalBytes: number(job.wholeTotalBytes),
+      networkBytes: number(job.networkBytes),
+      lastResult: job.lastResult ? {
+        ok: Boolean(lastResult.ok), cancelled: Boolean(lastResult.cancelled),
+        error: lastResult.error ? String(lastResult.error).slice(0, 300) : undefined,
+      } : undefined,
+    },
+  };
 }
 
 function actionResult(result) {
@@ -117,6 +156,9 @@ class LocalBridge {
     this.store = options.store || new SessionStore({ stateDir: options.stateDir, now: options.now });
     this.getEngineStatus = options.getEngineStatus;
     this.installEngine = options.installEngine;
+    this.getLibraryStatus = options.getLibraryStatus;
+    this.installLibrary = options.installLibrary;
+    this.cancelLibrary = options.cancelLibrary;
     this.launchEngine = options.launchEngine;
     this.allowedOrigins = options.allowedOrigins || allowedOrigins(options.environment, options.development);
     this.port = options.port ?? Number(options.environment?.REWYND_BRIDGE_PORT || DEFAULT_PORT);
@@ -266,12 +308,19 @@ class LocalBridge {
       return;
     }
 
-    const pathname = new URL(request.url, 'http://127.0.0.1').pathname;
+    const requestUrl = new URL(request.url, 'http://127.0.0.1');
+    const pathname = requestUrl.pathname;
     if (request.method === 'GET' && pathname === '/health') {
       this.send(response, 200, {
         ok: true,
         bridge: 'rewynd-local',
         apiVersion: API_VERSION,
+        capabilities: [
+          'status.v1',
+          ...(typeof this.getLibraryStatus === 'function'
+            && typeof this.installLibrary === 'function'
+            && typeof this.cancelLibrary === 'function' ? ['library.v1'] : []),
+        ],
         protocol: 'rewynd://play',
         pairingRequired: true,
       }, headers);
@@ -304,13 +353,36 @@ class LocalBridge {
       return;
     }
 
-    if (request.method === 'POST' && ['/v1/install', '/v1/play', '/v1/revoke'].includes(pathname)) {
+    if (request.method === 'GET' && pathname === '/v1/library') {
+      this.authenticate(request);
+      const eraId = Number(requestUrl.searchParams.get('eraId'));
+      if (![12, 14].includes(eraId) || Array.from(requestUrl.searchParams.keys()).length !== 1 || typeof this.getLibraryStatus !== 'function') {
+        throw new HttpError(400, 'invalid_era', 'Choose a full Season 2 or Season 4 package.');
+      }
+      const library = await this.getLibraryStatus(eraId);
+      this.send(response, 200, { ok: true, library: publicLibraryStatus(library) }, headers);
+      return;
+    }
+
+    if (request.method === 'POST' && ['/v1/install', '/v1/play', '/v1/revoke', '/v1/library/install', '/v1/library/cancel'].includes(pathname)) {
       const record = this.authenticate(request, true);
       const body = await readBody(request);
       if (pathname === '/v1/revoke') {
         if (Object.keys(body).length !== 0) throw new HttpError(400, 'invalid_request', 'Revoke accepts an empty JSON object.');
         this.store.revoke(record.id);
         this.send(response, 200, { ok: true }, headers);
+        return;
+      }
+      if (pathname === '/v1/library/install') {
+        if (Object.keys(body).length !== 1 || ![12, 14].includes(body.eraId) || typeof this.installLibrary !== 'function') {
+          throw new HttpError(400, 'invalid_era', 'Choose a full Season 2 or Season 4 package.');
+        }
+        this.send(response, 200, await this.runAction(() => this.installLibrary(body.eraId)), headers);
+        return;
+      }
+      if (pathname === '/v1/library/cancel') {
+        if (Object.keys(body).length !== 0 || typeof this.cancelLibrary !== 'function') throw new HttpError(400, 'invalid_request', 'Pause accepts an empty JSON object.');
+        this.send(response, 200, await this.runAction(this.cancelLibrary), headers);
         return;
       }
       if (pathname === '/v1/install') {
@@ -339,4 +411,5 @@ module.exports = {
   MAX_BODY_BYTES,
   allowedOrigins,
   publicEngineStatus,
+  publicLibraryStatus,
 };

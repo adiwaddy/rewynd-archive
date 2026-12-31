@@ -118,6 +118,7 @@ Open the live URL and check:
 - **Study** opens the optional notes/checklist workspace; **Open Rewynd** or **Shift+R** returns to the public site,
 - local notes and checklist actions persist without an account,
 - Home → Season → Download/Play → Locker describes one full-season install at a time,
+- era 12 shows `12.61 / CL-13498980`, era 14 shows `14.60 / CL-14786821`, and every other era is Reference only with no full-season download; exact installed builds still offer local Play,
 - direct `?play=1` and site play actions open the same real Engine connector; no Battleworld or web-arena route exists,
 - local Play uses the installed real build; explicit GPU fallback allocates only when a runner is available, otherwise offers retry/close,
 - Battle Royale, Arena and tournament copy follows real build capabilities; Thanos is never presented as playable without exact Engine support,

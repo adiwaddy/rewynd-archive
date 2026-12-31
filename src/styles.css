@@ -4860,6 +4860,30 @@ details[open] .faq-chevron {
 .footer-cloud.is-online { color: #9af0c4; }
 .footer-status { white-space: normal; justify-content: flex-end; row-gap: 6px; }
 
+.btn:disabled,
+.nav-focus:disabled,
+.hero-feature-tile:disabled,
+.hero-live-strip button:disabled {
+  cursor: not-allowed;
+  opacity: 0.56;
+}
+.btn:disabled:hover,
+.hero-feature-tile:disabled:hover img { transform: none; }
+
+.reference-play-note {
+  display: grid;
+  gap: 8px;
+  max-width: 780px;
+  margin-top: 26px;
+  padding: 16px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--cream);
+}
+.reference-play-note strong { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.04em; }
+.reference-play-note span { color: var(--muted); font-size: 0.78rem; line-height: 1.55; }
+
 /* Local-first Engine bridge: Chrome controls the real client, never a substitute game. */
 .local-play { max-width: 780px; }
 .local-play-primary:disabled { cursor: wait; opacity: 0.76; }

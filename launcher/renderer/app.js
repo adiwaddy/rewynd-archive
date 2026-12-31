@@ -43,7 +43,7 @@
   let engine = {
     platform: 'darwin', arch: 'arm64', supported: true, installed: false, ready: false, installing: false, verifying: false,
     running: false, version: null, versionStatus: 'missing', expectedVersion: '1.1.0', appPath: '', appExists: false,
-    dataDir: '', freeGb: null, freeBytes: null, downloadBytes: 337427857, installedBytes: 2064664988, scriptAvailable: true,
+    dataDir: '', freeGb: null, freeBytes: null, downloadBytes: 337712147, installedBytes: 2064758695, scriptAvailable: true,
     integrity: { state: 'not-installed', signed: false, fileCount: 0 }, verification: null,
   };
   let engineLog = [];

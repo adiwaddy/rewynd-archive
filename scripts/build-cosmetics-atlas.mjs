@@ -9,7 +9,7 @@
  */
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -178,11 +178,16 @@ try {
   }
 
   const buffers = await downloadAll(urls);
-  await rm(atlasDir, { recursive: true, force: true });
   await mkdir(atlasDir, { recursive: true });
+  for (const name of await readdir(atlasDir)) {
+    if (/^(?:icon|featured|style)-\d+\.webp$/.test(name)) await unlink(path.join(atlasDir, name));
+  }
 
   const requestsByKind = { icon: [], featured: [], style: [] };
+  const customSheets = Object.fromEntries(Object.entries(catalog.sprites?.sheets || {})
+    .filter(([id]) => id.startsWith('custom-')));
   for (const item of catalog.items) {
+    if (item.custom) continue;
     if (!isRemoteUrl(item.icon)) throw new Error(`Outfit ${item.id} has no source icon URL`);
     requestsByKind.icon.push({ url: item.icon });
     requestsByKind.featured.push({ url: item.featured || item.icon });
@@ -191,7 +196,7 @@ try {
     }
   }
 
-  const sheets = {};
+  const sheets = { ...customSheets };
   for (const kind of ['icon', 'featured', 'style']) {
     Object.assign(sheets, await buildKindSheets(kind, requestsByKind[kind], buffers));
   }
@@ -200,6 +205,7 @@ try {
   let featuredIndex = 0;
   let styleIndex = 0;
   for (const item of catalog.items) {
+    if (item.custom) continue;
     item.name = scrubBrand(item.name);
     item.rarity = scrubBrand(item.rarity);
     item.series = scrubBrand(item.series);

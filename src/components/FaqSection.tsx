@@ -11,7 +11,7 @@ const FAQS = [
   },
   {
     q: 'How does season setup work?',
-    a: 'From Home, open Season and select one complete build. Download that full season, then use Play or open Locker. Rewynd does not ask you to manage a second browser game or a pile of separate mode installs.',
+    a: 'From Home, open Season and select a packaged build: era 12 (12.61 / CL-13498980) or era 14 (14.60 / CL-14786821). Download that full season, then use Play or open Locker. Other eras are Reference only · Not packaged with no full-season download; exact installed builds can still open locally.',
   },
   {
     q: 'Which modes and live events are offered?',

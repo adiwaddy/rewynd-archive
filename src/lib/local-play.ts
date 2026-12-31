@@ -171,17 +171,32 @@ function authenticated(init: RequestInit = {}): RequestInit {
   };
 }
 
-export async function detectLocalBridge(): Promise<{ paired: boolean; engine: LocalEngineStatus | null }> {
+export interface LocalBridgeCapabilities {
+  /** True only when the Launcher advertises the authenticated full-season API. */
+  library: boolean;
+}
+
+export interface LocalBridgeDetection {
+  paired: boolean;
+  engine: LocalEngineStatus | null;
+  capabilities: LocalBridgeCapabilities;
+}
+
+export async function detectLocalBridge(): Promise<LocalBridgeDetection> {
   const health = await requestLocal('/health');
   if (health.bridge !== 'rewynd-local' || health.apiVersion !== 1) throw new LocalPlayError('This is not a compatible Rewynd local bridge.', 0, 'bridge_mismatch');
-  if (!loadCredentials()) return { paired: false, engine: null };
+  // Released v1.1.0 has no capabilities field. It still supports status/install/play;
+  // absence means no library calls, rather than probing endpoints that return 404.
+  const advertised = Array.isArray(health.capabilities) ? health.capabilities : [];
+  const capabilities = { library: advertised.includes('library.v1') };
+  if (!loadCredentials()) return { paired: false, engine: null, capabilities };
   try {
     const status = await requestLocal('/v1/status', authenticated());
-    return { paired: true, engine: status.engine as unknown as LocalEngineStatus };
+    return { paired: true, engine: status.engine as unknown as LocalEngineStatus, capabilities };
   } catch (error) {
     if (error instanceof LocalPlayError && error.status === 401) {
       clearCredentials();
-      return { paired: false, engine: null };
+      return { paired: false, engine: null, capabilities };
     }
     throw error;
   }

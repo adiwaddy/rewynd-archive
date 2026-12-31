@@ -9,8 +9,9 @@ it is not access control, a legal safe harbour or a guarantee that a network wil
 1. Open the site root. The public experience appears without waiting for remote season metadata.
 2. Choose **Study** only if you want the notes/checklist workspace. **Open Rewynd**, **Rewynd home**, or
    **Shift+R** outside a text field returns to the public site.
-3. Choose one full season, then Download/Play or Locker. Local Play needs the installed season package;
-   an explicit GPU stream requires an available remote runner. No cloud availability is promised.
+3. Choose packaged era 12 (`12.61` / `CL-13498980`) or era 14 (`14.60` / `CL-14786821`), then Download/Play or Locker.
+   Other eras are Reference only · Not packaged, but an exact already-installed build can still open locally. An explicit
+   GPU stream requires an available remote runner. No cloud availability is promised.
 
 Direct session links containing `?play=1` or `?autoplay=1` open the same real Engine connector for
 launcher/deep-link compatibility. Merely loading or revisiting the public site does not start local Play

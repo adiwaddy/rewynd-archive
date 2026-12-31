@@ -84,7 +84,7 @@ Omit `--launch` to stop after authenticated Engine/season status. The smoke expe
 
 | Endpoint | Purpose | Authentication |
 | --- | --- | --- |
-| `GET /health` | Bridge discovery | Exact allowed origin/Host |
+| `GET /health` | Bridge discovery and `status.v1` / `library.v1` capability advertisement | Exact allowed origin/Host |
 | `POST /v1/pair` | Exchange session + proof after native approval | Origin bound, short pairing window |
 | `GET /v1/status` | Engine + detected season status | Bearer token |
 | `GET /v1/library?eraId=12\|14` | Exact full-season install/progress status without local paths | Bearer token |
@@ -100,7 +100,9 @@ Omit `--launch` to stop after authenticated Engine/season status. The smoke expe
 - Once Engine setup, sign-in requirements and the required season data are satisfied, local play can operate without the cloud session service. The website itself must already be loaded/cached.
 - Season detection reads the Engine's actual settings and checks whether each recorded executable exists. It is not a substitute for the Engine's full integrity verification.
 - The shared Retrac downloader is reused rather than reimplemented in Chrome. Its content-addressed chunk/file objects, verified resume, per-content locks and reflink/hardlink/copy materialization prevent duplicate downloads where supported.
-- Chapter 2 Season 2 (12.61) and Season 4 (14.60) use the shared verified downloader and full-season package contract. Their exact clients, live-event/event configuration and LTM support are installed together; no browser arena or separate event download is substituted. Chrome polls `/v1/library` every 1.5 seconds only while a package job is active and offers authenticated pause/resume. `wholeCompletedBytes`/`wholeTotalBytes` cover the complete client + event package; an unknown total is shown as “total pending,” never as a fabricated percentage. Additional builds are exposed only when their real manifests, storage needs and gameplay capabilities are known.
+- Chapter 2 Season 2 (12.61 / CL-13498980) and Season 4 (14.60 / CL-14786821) use the shared verified downloader and full-season package contract. Their exact clients, live-event/event configuration and LTM support are installed together; no browser arena or separate event download is substituted. All other eras are reference only / not packaged, though an exact already-installed build may still open locally.
+- Chrome negotiates features from `/health`. It calls `/v1/library` only when the bridge advertises `library.v1`; released v1.1.0 has no capability field, so absence means the full-season Library handoff stays in Launcher without a 404 probe. Existing status/install/play remains compatible. New bridges advertise `status.v1` and `library.v1`.
+- While `library.v1` is available, Chrome polls `/v1/library` every 1.5 seconds only during an active package job and offers authenticated pause/resume. `wholeCompletedBytes`/`wholeTotalBytes` cover the complete client + event package; an unknown total is shown as “total pending,” never as a fabricated percentage. Additional builds are exposed only when their real manifests, storage needs and gameplay capabilities are known.
 
 ## Smooth Mac profile
 

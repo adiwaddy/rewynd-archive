@@ -62,10 +62,12 @@ window.rewynd = {
   getProfile: async () => ({callsign:'Drifter-01',drops:128,wins:7,kills:342,points:1820}),
   isGameOpen: async () => false,
   play: async () => ({ok:true,focused:true}),
-  engineStatus: async () => ({platform:'darwin',arch:'arm64',supported:true,installed:true,ready:true,installing:false,verifying:false,running:false,version:'1.1.0',versionStatus:'current',expectedVersion:'1.1.0',appPath:'',appExists:true,dataDir:'',freeGb:120,freeBytes:128849018880,downloadBytes:337427857,installedBytes:2064664988,scriptAvailable:true,integrity:{state:'signed',signed:true,fileCount:4487,message:'Signed file list verified. 4,487 files can be checked on demand.'},verification:{ok:true,state:'verified',checkedFiles:4487,totalFiles:4487}}),
+  engineStatus: async () => ({platform:'darwin',arch:'arm64',supported:true,installed:true,ready:true,installing:false,verifying:false,running:false,version:'1.1.0',versionStatus:'current',expectedVersion:'1.1.0',appPath:'',appExists:true,dataDir:'',freeGb:120,freeBytes:128849018880,downloadBytes:337712147,installedBytes:2064758695,scriptAvailable:true,seasons:[{eraId:14,changelist:14786821,name:'Chapter 2 Season 4',installed:true,selected:true}],integrity:{state:'signed',signed:true,fileCount:4487,message:'Signed file list verified. 4,487 files can be checked on demand.'},verification:{ok:true,state:'verified',checkedFiles:4487,totalFiles:4487}}),
   getGraphicsPresets: async () => ({preset:'smooth',presets:[{id:'smooth',label:'Smooth Mac',detail:'Balanced for Apple silicon',recommended:true},{id:'quality',label:'Performance',detail:'Higher visual detail'}]}),
   setGraphicsPreset: async (preset) => ({preset}),
-  getLibraryStatus: async () => ({installed:true,job:{active:false},cache:{chunkObjects:412,fileObjects:182,logicalBytes:18000000000,allocatedBytes:17200000000}}),
+  getHostEvents: async () => ({ok:true,data:{build:14786821,eventsOn:true,events:[{id:'galactusEvent1460',kind:'Live event · 14.60',name:'The Devourer of Worlds',about:'Galactus arrives. Schedule the real Season 4 finale included with this exact build.',mode:'dates',modes:['dates','custom','off'],now:true,live:false}],ltms:{list:[{id:'galactusEvent',name:'The Devourer of Worlds',description:'The event playlist follows the live event schedule.',enabled:false,canSet:false,eventOnly:true}]}}}),
+  setHostEvent: async () => ({ok:true,data:{eventsOn:true,events:[],ltms:{list:[]}}}),
+  getLibraryStatus: async () => ({id:'chapter2-season4',installed:true,job:{active:false},cache:{chunkObjects:412,fileObjects:182,logicalBytes:18000000000,allocatedBytes:17200000000}}),
   planLibrary: async () => ({ok:true}), installLibrary: async () => ({ok:true}), cancelLibrary: async () => ({ok:true}),
   cleanupLibrary: async () => ({ok:true}), clearLibraryCache: async () => ({ok:true}), revealLibrary: async () => ({ok:true}),
   onLibraryStatus: () => () => {}, onLibraryProgress: () => () => {}, onLibraryDone: () => () => {},
@@ -106,17 +108,16 @@ await send('Page.addScriptToEvaluateOnNewDocument', { source: stub });
 
 const targets = [
   ['home', 'launcher-preview.png'],
-  ['eras', 'launcher-eras.png'],
+  ['events', 'launcher-events.png'],
   ['locker', 'launcher-locker.png'],
-  ['engine', 'launcher-engine.png'],
-  ['downloads', 'launcher-downloads.png'],
+  ['settings', 'launcher-engine.png'],
 ];
 await send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html` });
 await sleep(2600);
 const evalJs = async (expression) => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value;
 
 for (const [tab, filename] of targets) {
-  await evalJs(`document.querySelector('.nav-item[data-tab="${tab}"]').click(); true;`);
+  await evalJs(`document.querySelector('.nav-button[data-tab="${tab}"]').click(); true;`);
   await sleep(tab === 'locker' ? 1100 : 650);
   await evalJs(`Promise.all(Array.from(document.images).map((img) => img.complete ? 0 : new Promise((r) => { img.onload = r; img.onerror = r; }))).then(() => true)`);
   await sleep(250);

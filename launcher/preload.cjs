@@ -37,6 +37,8 @@ contextBridge.exposeInMainWorld('rewynd', {
   onLibraryDone: (callback) => subscribe('library:done', callback),
   getCosmetics: () => ipcRenderer.invoke('cosmetics:get'),
   refreshCosmetics: () => ipcRenderer.invoke('cosmetics:refresh'),
+  getNativeOutfitStatus: (request) => ipcRenderer.invoke('locker:native-status', request),
+  equipNativeOutfit: (request) => ipcRenderer.invoke('locker:native-equip', request),
   onCosmeticsUpdated: (callback) => subscribe('cosmetics:updated', callback),
   onEngineStatus: (callback) => subscribe('engine:status', callback),
   onEngineLog: (callback) => subscribe('engine:log', callback),

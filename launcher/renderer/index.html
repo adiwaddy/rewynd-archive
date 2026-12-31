@@ -12,10 +12,10 @@
         <div class="rail-drag"></div>
         <img class="wordmark" src="./assets/wordmark.png" alt="Rewynd" />
         <nav class="main-nav" aria-label="Rewynd sections">
-          <button class="nav-button active" data-tab="home"><span class="nav-icon">⌂</span><span>Play</span></button>
-          <button class="nav-button" data-tab="events"><span class="nav-icon">✦</span><span>Events</span></button>
-          <button class="nav-button" data-tab="locker"><span class="nav-icon">▦</span><span>Locker</span></button>
-          <button class="nav-button" data-tab="settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
+          <button class="nav-button active" data-tab="home"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9.5h11V10M10 19.5v-6h4v6"/></svg></span><span>Play</span></button>
+          <button class="nav-button" data-tab="events"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="m18.5 15 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/></svg></span><span>Events</span></button>
+          <button class="nav-button" data-tab="locker"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></span><span>Locker</span></button>
+          <button class="nav-button" data-tab="settings"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 13.5v-3l-2.2-.7-.5-1.2.9-2.1-2.1-2.1-2.1.9-1.2-.5-.7-2.2h-3l-.7 2.2-1.2.5-2.1-.9-2.1 2.1.9 2.1-.5 1.2-2.2.7v3l2.2.7.5 1.2-.9 2.1 2.1 2.1 2.1-.9 1.2.5.7 2.2h3l.7-2.2 1.2-.5 2.1.9 2.1-2.1-.9-2.1.5-1.2Z" transform="translate(1.5 1.5) scale(.875)"/></svg></span><span>Settings</span></button>
         </nav>
         <div class="rail-bottom">
           <button class="host-card" data-tab="settings" aria-label="Open host settings">
@@ -133,6 +133,7 @@
         <div class="cosmetic-art" id="cosmetic-art"></div>
         <div class="cosmetic-copy"><span class="section-kicker" id="cosmetic-rarity">OUTFIT</span><h2 id="cosmetic-name">Outfit</h2><p id="cosmetic-set"></p>
           <label id="cosmetic-style-label" for="cosmetic-style" hidden>Style<select id="cosmetic-style"></select></label>
+          <small id="cosmetic-native-note">Exact build, pak and native profile checks run before equip.</small>
           <button class="secondary-action" id="cosmetic-favorite">Add to favorites</button>
           <button class="primary-action" id="cosmetic-equip">Equip outfit <span class="action-arrow">→</span></button>
         </div>

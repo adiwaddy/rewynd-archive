@@ -9,9 +9,11 @@ const { EngineLaunchCoordinator, startEngineProcess } = require('./engine/launch
 const LOCAL_BRIDGE_DIR = app.isPackaged ? path.join(process.resourcesPath, 'local-bridge') : path.join(__dirname, '..', 'local-bridge');
 const { LocalBridge, parseProtocolRequest, readSeasonLibrary, browserProtocolUrl, windowsExecutablePath } = require(path.join(LOCAL_BRIDGE_DIR, 'index.cjs'));
 const { buildEraId, selectSeasonBuild } = require('./engine/seasons.cjs');
+const { createNativeLocker } = require('./engine/native-locker.cjs');
 const { readBuildCatalog } = require('./engine/archive-download.cjs');
 const { hostPlayArguments, hostPlayResultPaths, selectHostBuild, waitForHostResult } = require('./engine/host-play.cjs');
 const { readHostEvents, writeHostEvents } = require('./engine/host-events.cjs');
+const { resolveHostBackend } = require('./engine/host-backend.cjs');
 const { registerSeasonBuild } = require('./engine/season-registration.cjs');
 const { inspectSeasonPackage, writeFileAtomic } = require('./engine/season-package-status.cjs');
 const {
@@ -25,8 +27,8 @@ const {
 } = require('./engine/retrac-engine.cjs');
 
 const ENGINE_VERSION = '1.1.0';
-const ENGINE_DOWNLOAD_BYTES = 337427857;
-const ENGINE_INSTALLED_BYTES = 2064664988;
+const ENGINE_DOWNLOAD_BYTES = 337712147;
+const ENGINE_INSTALLED_BYTES = 2064758695;
 const PREVIEW = process.argv.includes('--preview');
 const SMOKE = process.argv.includes('--smoke');
 const DEFAULT_STATE = {
@@ -41,6 +43,7 @@ const DEFAULT_STATE = {
   outfitName: '',
   outfitImage: '',
   outfitStyleImage: '',
+  nativeOutfit: null,
   graphicsPreset: 'smooth',
 };
 
@@ -187,6 +190,119 @@ function getCosmetics() {
   return local;
 }
 
+/* ------------------------------------------------------------------ */
+/*  Real native locker: build support, OAuth, MCP and profile read-back */
+/* ------------------------------------------------------------------ */
+
+let nativeCatalogCache = null;
+let nativeLockerInstance = null;
+let nativeBackendPromise = null;
+let nativeEquipJob = null;
+
+function nativeCatalog() {
+  if (nativeCatalogCache) return nativeCatalogCache;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(__dirname, 'renderer', 'cosmetics-native.json'), 'utf8'));
+    nativeCatalogCache = parsed?.items && typeof parsed.items === 'object' ? parsed : { version: 1, items: {} };
+  } catch {
+    nativeCatalogCache = { version: 1, items: {} };
+  }
+  return nativeCatalogCache;
+}
+
+async function nativeBackendModules(root) {
+  if (nativeBackendPromise) return nativeBackendPromise;
+  nativeBackendPromise = (async () => {
+    const module = (relative) => import(pathToFileURL(path.join(root, 'backend', 'src', relative)).href);
+    const [context, athena, custom, capabilities, variants] = await Promise.all([
+      module('builds/context.js'),
+      module('gamedata/athena.js'),
+      module('gamedata/custom.js'),
+      module('builds/capabilities.js'),
+      module('profiles/variants.js'),
+    ]);
+    return { context, athena, custom, capabilities, variants };
+  })();
+  try { return await nativeBackendPromise; }
+  catch (error) { nativeBackendPromise = null; throw error; }
+}
+
+function nativeBuildSupport(root) {
+  return async (build, templateId) => {
+    const modules = await nativeBackendModules(root);
+    const manifest = modules.capabilities.capabilityManifest(build);
+    if (manifest?.manifestVersion !== 1 || manifest.known !== true || manifest.capabilities?.locker !== true) return { known: false };
+    return modules.context.inBuild(String(build), () => {
+      const customId = modules.custom.customCosmeticId(templateId, String(build));
+      if (customId) {
+        const customItem = modules.custom.customCosmetics(String(build))[customId];
+        const pack = modules.custom.customPacks()[customItem?.pack];
+        return {
+          known: true,
+          templateId: customId,
+          variants: modules.variants.dataStyleChannels(customId),
+          custom: { id: customItem.pack, build: String(pack?.build || ''), everyone: pack?.everyone === true },
+        };
+      }
+      const officialId = Object.keys(modules.athena.athenaCosmetics()).find((id) => id.toLowerCase() === String(templateId).toLowerCase());
+      return {
+        known: Boolean(officialId),
+        templateId: officialId,
+        variants: officialId ? modules.variants.dataStyleChannels(officialId) : [],
+      };
+    });
+  };
+}
+
+function nativeLocker() {
+  if (nativeLockerInstance) return nativeLockerInstance;
+  const paths = enginePaths();
+  const packageRoot = process.platform === 'win32' ? path.join(paths.dir, 'package') : path.join(paths.dir, 'prefix', 'drive_c', 'Rewynd');
+  nativeLockerInstance = createNativeLocker({
+    catalog: nativeCatalog(),
+    settingsPath: engineSettingsPath(paths),
+    hostingSettingsPath: hostLauncherSettingsPath(paths),
+    platform: process.platform,
+    prefixDir: path.join(paths.dir, 'prefix'),
+    windowsPath: windowsExecutablePath,
+    loadBuildSupport: nativeBuildSupport(packageRoot),
+  });
+  return nativeLockerInstance;
+}
+
+function nativeStatus(request) {
+  return nativeLocker().status({ outfitId: request?.outfitId, styleIndex: request?.styleIndex ?? -1 });
+}
+
+async function nativeEquip(request) {
+  if (nativeEquipJob) return { ok: false, playable: false, code: 'native-equip-busy', error: 'Finish the current native outfit change first.' };
+  nativeEquipJob = (async () => {
+    const outfitId = request?.outfitId;
+    const outfit = readLocalCosmetics().items.find((item) => item.id === outfitId);
+    if (!outfit) return { ok: false, playable: false, code: 'native-outfit-unknown', error: 'This outfit is not in the offline catalog.' };
+    const result = await nativeLocker().equip({ outfitId, styleIndex: request?.styleIndex ?? -1 });
+    if (!result.ok) return result;
+    const style = result.styleIndex >= 0 ? outfit.styles?.[result.styleIndex] : null;
+    state = {
+      ...state,
+      outfitId: outfit.id,
+      outfitName: outfit.name,
+      outfitImage: outfit.featured,
+      outfitStyleImage: style?.image || outfit.featured,
+      nativeOutfit: {
+        templateId: result.templateId,
+        build: result.build,
+        styleIndex: result.styleIndex,
+      },
+    };
+    saveState();
+    broadcast('state:changed', state);
+    return result;
+  })();
+  try { return await nativeEquipJob; }
+  finally { nativeEquipJob = null; }
+}
+
 function broadcast(channel, payload) {
   if (launcherWin && !launcherWin.isDestroyed()) {
     launcherWin.webContents.send(channel, payload);
@@ -328,11 +444,16 @@ async function hostEventRequest(eraId, change) {
   const build = (settings.Library || []).find((entry) => buildEraId(entry) === era);
   const installed = (await getEngineStatus()).seasons.some((season) => season.eraId === era && season.installed);
   if (!build || !installed) return { ok: false, code: 'event-season-required', error: 'Install this season before loading its real event controls.' };
-  const options = { port: Number(settings.BackendPort) || 8640, build: Number(build.Changelist) };
+  let hosting = {};
+  try { hosting = JSON.parse(fs.readFileSync(hostLauncherSettingsPath(), 'utf8')); } catch { /* current settings remain a valid fallback */ }
   try {
-    return change === undefined
-      ? await readHostEvents(options)
-      : await writeHostEvents({ ...options, change });
+    return await resolveHostBackend({
+      settings: { ...settings, Backend: hosting.Backend },
+      run: (port) => {
+        const options = { port, build: Number(build.Changelist) };
+        return change === undefined ? readHostEvents(options) : writeHostEvents({ ...options, change });
+      },
+    });
   } catch {
     return { ok: false, code: 'engine-events-offline', error: 'Start the real game host, then reload these event controls. No browser-only event is substituted.' };
   }
@@ -533,8 +654,11 @@ async function verifyEngine({ action = 'verify', notify = true } = {}) {
 
 async function installEngine() {
   if (process.platform !== 'darwin') {
+    const status = getEngineStatus();
+    fs.mkdirSync(status.packageRoot, { recursive: true });
     shell.openExternal('https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Engine-1.1.0.zip');
-    return { ok: true, openedDownload: true };
+    shell.openPath(status.packageRoot).catch(() => undefined);
+    return { ok: true, openedDownload: true, requiresManualSetup: true };
   }
   if (engineInstalling || engineVerifying) return { ok: true, already: true };
   const before = await getEngineStatus();
@@ -969,7 +1093,7 @@ ipcMain.handle('library:plan', async (_event, eraId = 14) => {
     plan: libraryPlanSummary(prepared.packagePlan),
   };
 });
-ipcMain.handle('library:install', (_event, eraId = 14) => {
+function installSeasonLibrary(eraId = 14) {
   const requestedEra = Number(eraId);
   const descriptor = seasonLibrary(requestedEra);
   if (libraryJob) {
@@ -1059,12 +1183,14 @@ ipcMain.handle('library:install', (_event, eraId = 14) => {
     }
   })();
   return { ok: true, started: true };
-});
-ipcMain.handle('library:cancel', () => {
+}
+ipcMain.handle('library:install', (_event, eraId = 14) => installSeasonLibrary(eraId));
+function cancelSeasonLibrary() {
   if (!libraryController) return { ok: false, error: 'No active season download.' };
   libraryController.abort();
   return { ok: true };
-});
+}
+ipcMain.handle('library:cancel', () => cancelSeasonLibrary());
 ipcMain.handle('library:cleanup', async () => {
   if (libraryJob) throw new Error('Finish or cancel the active download before cleanup.');
   const eraId = SEASON_LIBRARIES[state.era] ? state.era : 14;
@@ -1085,11 +1211,16 @@ ipcMain.handle('library:reveal', () => {
 });
 ipcMain.handle('cosmetics:get', () => getCosmetics());
 ipcMain.handle('cosmetics:refresh', () => refreshCosmetics());
+ipcMain.handle('locker:native-status', (_event, request) => nativeStatus(request));
+ipcMain.handle('locker:native-equip', (_event, request) => nativeEquip(request));
 
 ipcMain.handle('state:get', () => state);
 ipcMain.handle('state:set', (_event, patch) => {
   if (patch && typeof patch === 'object') {
-    state = { ...state, ...patch };
+    const next = { ...patch };
+    // Native confirmation is written only after the main-process MCP read-back.
+    delete next.nativeOutfit;
+    state = { ...state, ...next };
     saveState();
     broadcast('state:changed', state);
   }
@@ -1247,14 +1378,23 @@ async function runSmoke() {
     first.click();
     const detailName = document.querySelector('#cosmetic-name').textContent;
     const modalOpen = document.querySelector('#cosmetic-modal').classList.contains('open');
-    document.querySelector('#cosmetic-equip').click();
-    const equipped = await window.rewynd.getState();
+    const equip = document.querySelector('#cosmetic-equip');
+    for (let attempt = 0; attempt < 100 && equip.textContent.includes('Checking'); attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    const before = await window.rewynd.getState();
+    equip.click();
+    const after = await window.rewynd.getState();
+    const previewOnly = equip.disabled && equip.textContent.includes('Preview only');
+    const nativeNote = document.querySelector('#cosmetic-native-note').textContent;
     document.querySelector('.nav-button[data-tab="home"]').click();
     return {
-      ok: modalOpen && detailName === 'Solid Snake' && equipped.outfitName === 'Solid Snake',
+      ok: modalOpen && detailName === 'Solid Snake' && previewOnly && !after.nativeOutfit && after.outfitName === before.outfitName,
       count,
       detailName,
-      equipped: equipped.outfitName,
+      previewOnly,
+      nativeNote,
+      nativeOutfit: after.nativeOutfit || null,
       hasRender: Boolean(document.querySelector('#profile-art img, #profile-art svg')),
     };
   })()`, true);
@@ -1331,6 +1471,9 @@ if (!gotLock) {
         port: SMOKE ? 0 : undefined,
         getEngineStatus,
         installEngine,
+        getLibraryStatus: (eraId) => libraryStatus(eraId),
+        installLibrary: (eraId) => installSeasonLibrary(eraId),
+        cancelLibrary: () => cancelSeasonLibrary(),
         launchEngine: (eraId) => openGame(eraId),
       });
       try {

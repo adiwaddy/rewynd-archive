@@ -4,8 +4,8 @@
  * Only public display metadata and render URLs are retained; engine internals,
  * source attribution and unused cosmetic categories are deliberately omitted.
  */
-import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { nativeCatalogItem, nativeManifest, stableOutfitId } from './cosmetics-native.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,9 +33,7 @@ function text(value, fallback = '') {
   return typeof value === 'string' && value.trim() ? value.trim() : fallback;
 }
 
-function stableId(value) {
-  return `rw-${createHash('sha1').update(String(value)).digest('hex').slice(0, 16)}`;
-}
+const stableId = stableOutfitId;
 
 function scrubBrand(value) {
   return String(value || '')
@@ -67,6 +65,7 @@ function normalize(raw) {
       ));
       return {
         id: stableId(rawId),
+        native: nativeCatalogItem(item),
         name: scrubBrand(text(item.name)),
         rarity: scrubBrand(text(item.rarity?.displayValue, 'Common')),
         rarityId: text(item.rarity?.value, 'common'),
@@ -84,8 +83,11 @@ function normalize(raw) {
     .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 
   const latest = items.reduce((value, item) => (item.added > value ? item.added : value), '');
+  const nativeItems = Object.fromEntries(items.map((item) => [item.id, item.native]));
+  for (const item of items) delete item.native;
   return {
     version: 1,
+    nativeItems,
     generatedAt: new Date().toISOString(),
     latestItemAt: latest || null,
     total: items.length,
@@ -93,7 +95,18 @@ function normalize(raw) {
   };
 }
 
-async function writeCatalog(catalog) {
+async function writeCatalog({ nativeItems, ...catalog }) {
+  let customItems = [];
+  let customSheets = {};
+  try {
+    const previous = JSON.parse(await readFile(path.join(root, 'public', 'cosmetics', 'outfits.json'), 'utf8'));
+    customItems = (previous.items || []).filter((item) => item?.custom && item?.id);
+    customSheets = Object.fromEntries(Object.entries(previous.sprites?.sheets || {}).filter(([id]) => id.startsWith('custom-')));
+  } catch { /* The custom builder creates these entries on its first run. */ }
+  catalog.items.push(...customItems);
+  catalog.items.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  catalog.total = catalog.items.length;
+  if (customItems.length) catalog.sprites = { base: './cosmetics/atlas/', sheets: customSheets };
   const json = `${JSON.stringify(catalog)}\n`;
   const destinations = [
     path.join(root, 'launcher', 'renderer', 'cosmetics.json'),
@@ -103,6 +116,13 @@ async function writeCatalog(catalog) {
     await mkdir(path.dirname(destination), { recursive: true });
     await writeFile(destination, json);
   }));
+  const nativePath = path.join(root, 'launcher', 'renderer', 'cosmetics-native.json');
+  let customNative = {};
+  try {
+    const previous = JSON.parse(await readFile(nativePath, 'utf8'));
+    customNative = Object.fromEntries(Object.entries(previous.items || {}).filter(([, value]) => value?.pack));
+  } catch { /* The custom builder creates this file on its first run. */ }
+  await writeFile(nativePath, `${JSON.stringify(nativeManifest({ ...customNative, ...nativeItems }))}\n`);
   return destinations;
 }
 

@@ -52,6 +52,10 @@
   let lockerFilter = 'all';
   let activeOutfit = null;
   let activeStyle = '';
+  let activeStyleIndex = -1;
+  let nativeStatus = null;
+  let nativeStatusTicket = 0;
+  let nativeEquipBusy = false;
   let favorites = new Set();
   try { favorites = new Set(JSON.parse(localStorage.getItem('rewynd.locker.favorites') || '[]').filter((id) => typeof id === 'string')); } catch { /* fresh locker */ }
 
@@ -223,8 +227,10 @@
     $('settings-host-title').textContent = engine.installed ? `Rewynd host ${engine.version || ''}` : 'Set up the game host';
     $('settings-host-copy').textContent = engine.installed
       ? 'The real game host is installed. It handles accounts, builds, events and gameplay behind this combined interface.'
-      : 'One-time setup installs the local game host. Your selected season then continues in the same flow.';
-    $('host-open').textContent = engine.installed ? 'Play selected season' : 'Set up game host';
+      : engine.platform === 'win32'
+        ? 'Download the Engine ZIP, then extract its contents into %LOCALAPPDATA%\\Rewynd\\Engine\\package. That folder opens for you. Return here and click Play when it finishes.'
+        : 'One-time setup installs the local game host. Your selected season then continues in the same flow.';
+    $('host-open').textContent = engine.installed ? 'Play selected season' : engine.platform === 'win32' ? 'Download game host' : 'Set up game host';
     $('host-open').disabled = working;
     $('host-verify').disabled = !engine.installed || working;
     $('host-cancel').hidden = !working;
@@ -249,11 +255,19 @@
     return `<img class="${esc(className)}" src="${esc(source || './assets/skins/era-14.webp')}" alt="${esc(alt)}" loading="lazy" />`;
   }
 
+  function nativeOutfitConfirmed(item) {
+    const selectedBuild = (engine.seasons || []).find((season) => season.selected && season.installed);
+    return item.id === appState.outfitId
+      && typeof appState.nativeOutfit?.templateId === 'string'
+      && typeof appState.nativeOutfit?.build === 'string'
+      && Number(selectedBuild?.changelist) === Number(appState.nativeOutfit.build);
+  }
+
   function outfitRows() {
     const needle = lockerQuery.trim().toLowerCase();
     return cosmetics.items.filter((item) => {
       if (lockerFilter === 'favorites' && !favorites.has(item.id)) return false;
-      if (lockerFilter === 'equipped' && appState.outfitId !== item.id) return false;
+      if (lockerFilter === 'equipped' && !nativeOutfitConfirmed(item)) return false;
       if (needle && !`${item.name} ${item.set || ''} ${item.rarity || ''}`.toLowerCase().includes(needle)) return false;
       return true;
     });
@@ -262,7 +276,7 @@
   function renderLocker() {
     const rows = outfitRows();
     const visible = rows.slice(0, visibleOutfits);
-    $('locker-grid').innerHTML = visible.length ? visible.map((item) => `<button class="locker-card ${item.id === appState.outfitId ? 'selected' : ''}" data-outfit="${esc(item.id)}">
+    $('locker-grid').innerHTML = visible.length ? visible.map((item) => `<button class="locker-card ${nativeOutfitConfirmed(item) ? 'selected' : ''}" data-outfit="${esc(item.id)}">
       ${favorites.has(item.id) ? '<span class="favorite-mark">★</span>' : ''}${imageMarkup(item.icon, 'locker-art', item.name)}
       <span class="locker-info"><strong>${esc(item.name)}</strong><small>${esc(item.rarity || 'Outfit')}</small></span></button>`).join('')
       : '<div class="locker-empty">No outfits match this view. Try another search or filter.</div>';
@@ -271,31 +285,74 @@
     $('locker-more').textContent = `Load ${Math.min(60, rows.length - visible.length)} more`;
     const selected = cosmetics.items.find((item) => item.id === appState.outfitId);
     $('peek-outfit-name').textContent = selected?.name || 'Choose an outfit';
-    $('peek-outfit-detail').textContent = selected ? 'Equipped in your Rewynd locker.' : 'Outfit-first browsing with styles and favorites.';
-    $('peek-outfit').innerHTML = `${imageMarkup(appState.outfitStyleImage || appState.outfitImage || selected?.featured || './assets/skins/era-14.webp', '', selected?.name || 'Outfit')}<span><strong>${esc(selected?.name || 'Choose an outfit')}</strong><small>${esc(selected ? 'Equipped in your Rewynd locker.' : 'Outfit-first browsing with styles and favorites.')}</small></span>`;
+    const nativeDetail = selected && nativeOutfitConfirmed(selected)
+      ? `Native game profile confirmed · CL-${appState.nativeOutfit.build}`
+      : 'Preview only · native game equip is not confirmed.';
+    $('peek-outfit-detail').textContent = selected ? nativeDetail : 'Outfit-first browsing with styles and favorites.';
+    $('peek-outfit').innerHTML = `${imageMarkup(appState.outfitStyleImage || appState.outfitImage || selected?.featured || './assets/skins/era-14.webp', '', selected?.name || 'Outfit')}<span><strong>${esc(selected?.name || 'Choose an outfit')}</strong><small>${esc(selected ? nativeDetail : 'Outfit-first browsing with styles and favorites.')}</small></span>`;
     $('profile-art').innerHTML = imageMarkup(appState.outfitStyleImage || appState.outfitImage || selected?.featured || './assets/skins/era-14.webp', '', selected?.name || 'Outfit');
     $('profile-name').textContent = selected?.name || 'Your locker';
   }
 
   function renderOutfitModal() {
     if (!activeOutfit) return;
+    const styles = activeOutfit.styles || [];
     $('cosmetic-art').innerHTML = imageMarkup(activeStyle || activeOutfit.featured, '', activeOutfit.name);
     $('cosmetic-name').textContent = activeOutfit.name;
     $('cosmetic-rarity').textContent = activeOutfit.rarity || 'Outfit';
     $('cosmetic-set').textContent = activeOutfit.set || 'Your Rewynd locker';
-    const styles = activeOutfit.styles || [];
     $('cosmetic-style-label').hidden = !styles.length;
-    $('cosmetic-style').innerHTML = `<option value="${esc(activeOutfit.featured)}">Original style</option>${styles.map((style) => `<option value="${esc(style.image)}">${esc(style.name)}</option>`).join('')}`;
-    $('cosmetic-style').value = activeStyle || activeOutfit.featured;
+    $('cosmetic-style').innerHTML = `<option value="-1">Original style</option>${styles.map((style, index) => `<option value="${index}">${esc(style.name)}</option>`).join('')}`;
+    $('cosmetic-style').value = String(activeStyleIndex);
     $('cosmetic-favorite').textContent = favorites.has(activeOutfit.id) ? '★ Favorite' : 'Add to favorites';
-    $('cosmetic-equip').textContent = appState.outfitId === activeOutfit.id ? 'Equipped ✓' : 'Equip outfit →';
+    const alreadyEquipped = nativeOutfitConfirmed(activeOutfit)
+      && Number(appState.nativeOutfit?.styleIndex ?? -1) === activeStyleIndex;
+    $('cosmetic-equip').textContent = nativeEquipBusy
+      ? 'Equipping in game…'
+      : nativeStatus?.playable
+        ? (alreadyEquipped ? 'Native profile equipped ✓' : 'Equip in game →')
+        : nativeStatus
+          ? 'Preview only'
+          : 'Checking game availability…';
+    $('cosmetic-equip').disabled = nativeEquipBusy || !nativeStatus?.playable;
+    $('cosmetic-native-note').textContent = nativeEquipBusy
+      ? 'Waiting for MCP and the Athena profile read-back.'
+      : nativeStatus?.playable
+        ? nativeStatus.canGrant
+          ? 'Exact 8.51 build and verified custom pak ready. The local pack is granted before the native equip.'
+          : 'Exact build and native profile ownership confirmed. Equip verifies them again.'
+        : nativeStatus?.error || 'Checking the exact build, pak and native profile ownership…';
+  }
+
+  async function loadNativeOutfitStatus() {
+    const ticket = ++nativeStatusTicket;
+    const outfitId = activeOutfit?.id;
+    const styleIndex = activeStyleIndex;
+    nativeStatus = null;
+    renderOutfitModal();
+    if (!outfitId || typeof api.getNativeOutfitStatus !== 'function') {
+      nativeStatus = { ok: false, playable: false, error: 'This launcher needs an update before native game equip is available.' };
+      renderOutfitModal();
+      return;
+    }
+    const result = await api.getNativeOutfitStatus({ outfitId, styleIndex }).catch((error) => ({
+      ok: false,
+      playable: false,
+      error: error?.message || 'The native game profile could not be checked.',
+    }));
+    if (ticket !== nativeStatusTicket || activeOutfit?.id !== outfitId || activeStyleIndex !== styleIndex) return;
+    nativeStatus = result || { ok: false, playable: false, error: 'The native game profile could not be checked.' };
+    renderOutfitModal();
   }
 
   function closeOutfit() {
+    nativeStatusTicket += 1;
     $('cosmetic-modal').classList.remove('open');
     $('cosmetic-modal').setAttribute('aria-hidden', 'true');
     activeOutfit = null;
     activeStyle = '';
+    activeStyleIndex = -1;
+    nativeStatus = null;
   }
 
   async function refreshLibrary() {
@@ -334,11 +391,19 @@
   }
 
   async function seasonAction() {
+    const latest = await api.engineStatus().catch(() => null);
+    if (latest) engine = { ...engine, ...latest };
     if (!engine.installed) {
-      pendingSeasonInstall = selectedEra;
       const result = await api.installEngine().catch(() => null);
       if (result?.ok === false) { pendingSeasonInstall = null; toast(result.error || 'Could not set up the game host.'); }
-      else toast('Setting up the game host. Your season will continue automatically.');
+      else if (result?.requiresManualSetup) {
+        pendingSeasonInstall = null;
+        switchTab('settings');
+        toast('Engine download opened. Extract it into the opened game-host folder, then click Play again.');
+      } else {
+        pendingSeasonInstall = selectedEra;
+        toast('Setting up the game host. Your season will continue automatically.');
+      }
       return;
     }
     if (downloadableEra(selectedEra) && !installedEra(selectedEra)) {
@@ -388,14 +453,21 @@
       activeOutfit = cosmetics.items.find((item) => item.id === card.dataset.outfit);
       if (!activeOutfit) return;
       activeStyle = activeOutfit.featured;
+      activeStyleIndex = -1;
+      nativeStatus = null;
       renderOutfitModal();
       $('cosmetic-modal').classList.add('open');
       $('cosmetic-modal').setAttribute('aria-hidden', 'false');
       $('cosmetic-equip').focus();
+      loadNativeOutfitStatus();
     });
     $('cosmetic-close').addEventListener('click', closeOutfit);
     $('cosmetic-backdrop').addEventListener('click', closeOutfit);
-    $('cosmetic-style').addEventListener('change', (event) => { activeStyle = event.target.value; renderOutfitModal(); });
+    $('cosmetic-style').addEventListener('change', (event) => {
+      activeStyleIndex = Number(event.target.value);
+      activeStyle = activeStyleIndex >= 0 ? activeOutfit.styles[activeStyleIndex]?.image || activeOutfit.featured : activeOutfit.featured;
+      loadNativeOutfitStatus();
+    });
     $('cosmetic-favorite').addEventListener('click', () => {
       if (!activeOutfit) return;
       if (favorites.has(activeOutfit.id)) favorites.delete(activeOutfit.id); else favorites.add(activeOutfit.id);
@@ -403,10 +475,35 @@
       renderOutfitModal(); renderLocker();
     });
     $('cosmetic-equip').addEventListener('click', async () => {
-      if (!activeOutfit) return;
-      appState = { ...appState, outfitId: activeOutfit.id, outfitName: activeOutfit.name, outfitImage: activeOutfit.featured, outfitStyleImage: activeStyle || activeOutfit.featured };
-      await api.setState({ outfitId: appState.outfitId, outfitName: appState.outfitName, outfitImage: appState.outfitImage, outfitStyleImage: appState.outfitStyleImage }).catch(() => undefined);
-      renderLocker(); closeOutfit(); toast(`${activeOutfit?.name || appState.outfitName} equipped.`);
+      if (!activeOutfit || nativeEquipBusy || !nativeStatus?.playable) return;
+      const outfit = activeOutfit;
+      const styleIndex = activeStyleIndex;
+      const styleImage = activeStyle || outfit.featured;
+      nativeEquipBusy = true;
+      renderOutfitModal();
+      const result = await api.equipNativeOutfit({ outfitId: outfit.id, styleIndex }).catch((error) => ({
+        ok: false,
+        playable: false,
+        error: error?.message || 'The native equip request failed.',
+      }));
+      nativeEquipBusy = false;
+      if (!result?.ok || result.confirmed !== true) {
+        nativeStatus = { ...result, playable: false };
+        renderOutfitModal();
+        toast(result?.error || 'The native profile did not confirm this outfit. Nothing was marked equipped.');
+        return;
+      }
+      appState = {
+        ...appState,
+        outfitId: outfit.id,
+        outfitName: outfit.name,
+        outfitImage: outfit.featured,
+        outfitStyleImage: styleImage,
+        nativeOutfit: { templateId: result.templateId, build: result.build, styleIndex: result.styleIndex },
+      };
+      renderLocker();
+      closeOutfit();
+      toast(`${outfit.name} equipped in the native game profile.`);
     });
     $('host-verify').addEventListener('click', async () => {
       const result = await api.verifyEngine().catch(() => null);

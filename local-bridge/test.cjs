@@ -38,7 +38,7 @@ async function api(base, method, route, { token, csrf, origin = ORIGIN, body, ho
 
 async function fixture(options = {}) {
   const stateDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'rewynd-local-bridge-'));
-  const calls = { install: 0, launch: [] };
+  const calls = { install: 0, launch: [], libraryInstall: [], cancel: 0 };
   const bridge = new LocalBridge({
     stateDir,
     port: 0,
@@ -53,6 +53,20 @@ async function fixture(options = {}) {
     installEngine: () => {
       calls.install += 1;
       return { ok: true, started: true };
+    },
+    getLibraryStatus: (eraId) => ({
+      id: `chapter2-season${eraId === 12 ? 2 : 4}`, label: 'Full season', eraId, installed: false,
+      build: { buildVersion: eraId === 12 ? '12.61' : '14.60', changelist: eraId === 12 ? 13498980 : 14786821, eraId },
+      outputDir: '/must/not/leak', cacheDir: '/must/not/leak', cache: { logicalBytes: 123, allocatedBytes: 100 },
+      job: { active: true, stage: 'downloading-and-preparing', completedBytes: 40, totalBytes: 100, wholeCompletedBytes: 40, wholeTotalBytes: 100, networkBytes: 20 },
+    }),
+    installLibrary: (eraId) => {
+      calls.libraryInstall.push(eraId);
+      return { ok: true, started: true };
+    },
+    cancelLibrary: () => {
+      calls.cancel += 1;
+      return { ok: true };
     },
     launchEngine: (eraId) => {
       calls.launch.push(eraId);
@@ -94,6 +108,7 @@ test('health, preflight and Host/origin defenses', async (t) => {
   const health = await api(bridge, 'GET', '/health');
   assert.equal(health.status, 200);
   assert.equal(health.body.bridge, 'rewynd-local');
+  assert.ok(health.body.capabilities.includes('library.v1'));
   assert.equal(health.body.pairingRequired, true);
   assert.equal(health.headers.get('access-control-allow-origin'), ORIGIN);
   assert.equal(health.headers.get('cache-control'), 'no-store');
@@ -161,6 +176,19 @@ test('native-approved pairing yields origin-bound session and CSRF tokens', asyn
   const installed = await api(bridge, 'POST', '/v1/install', { token, csrf: csrfToken, body: {} });
   assert.equal(installed.status, 200);
   assert.equal(calls.install, 1);
+  const library = await api(bridge, 'GET', '/v1/library?eraId=12', { token });
+  assert.equal(library.status, 200);
+  assert.equal(library.body.library.id, 'chapter2-season2');
+  assert.equal(library.body.library.job.wholeTotalBytes, 100);
+  assert.equal('outputDir' in library.body.library, false);
+  assert.equal('cacheDir' in library.body.library, false);
+  const libraryInstall = await api(bridge, 'POST', '/v1/library/install', { token, csrf: csrfToken, body: { eraId: 12 } });
+  assert.equal(libraryInstall.status, 200);
+  assert.deepEqual(calls.libraryInstall, [12]);
+  assert.equal((await api(bridge, 'POST', '/v1/library/install', { token, csrf: csrfToken, body: { eraId: 13 } })).status, 400);
+  const paused = await api(bridge, 'POST', '/v1/library/cancel', { token, csrf: csrfToken, body: {} });
+  assert.equal(paused.status, 200);
+  assert.equal(calls.cancel, 1);
   const denied = await api(bridge, 'POST', '/v1/play', {
     token, csrf: csrfToken, body: { eraId: 1, command: 'open -a Calculator' },
   });
@@ -179,6 +207,46 @@ test('native-approved pairing yields origin-bound session and CSRF tokens', asyn
   const revoked = await api(bridge, 'POST', '/v1/revoke', { token, csrf: csrfToken, body: {} });
   assert.equal(revoked.status, 200);
   assert.equal((await api(bridge, 'GET', '/v1/status', { token })).status, 401);
+});
+
+test('full-season bridge exposes one authenticated install/status/pause contract without paths', async (t) => {
+  const { bridge, calls, stateDir } = await fixture();
+  t.after(async () => {
+    await bridge.stop();
+    await fsp.rm(stateDir, { recursive: true, force: true });
+  });
+  const request = pairRequest('install');
+  bridge.beginPair(request);
+  await api(bridge, 'POST', '/v1/pair', { body: { session: request.session, proof: request.proof } });
+  bridge.settlePair(request.session, true);
+  const paired = await api(bridge, 'POST', '/v1/pair', { body: { session: request.session, proof: request.proof } });
+  assert.equal(paired.status, 200);
+  const { token, csrfToken } = paired.body;
+
+  const noCsrf = await api(bridge, 'POST', '/v1/library/install', { token, body: { eraId: 12 } });
+  assert.equal(noCsrf.status, 403);
+  assert.deepEqual(calls.libraryInstall, []);
+  const installed = await api(bridge, 'POST', '/v1/library/install', { token, csrf: csrfToken, body: { eraId: 12 } });
+  assert.equal(installed.status, 200);
+  assert.equal(installed.body.started, true);
+  assert.deepEqual(calls.libraryInstall, [12]);
+
+  const library = await api(bridge, 'GET', '/v1/library?eraId=14', { token });
+  assert.equal(library.status, 200);
+  assert.equal(library.body.library.eraId, 14);
+  assert.equal(library.body.library.job.wholeCompletedBytes, 40);
+  assert.equal(library.body.library.job.wholeTotalBytes, 100);
+  assert.equal('outputDir' in library.body.library, false);
+  assert.equal('cacheDir' in library.body.library, false);
+  assert.equal(JSON.stringify(library.body).includes('/must/not/leak'), false);
+  assert.equal((await api(bridge, 'GET', '/v1/library?eraId=1', { token })).status, 400);
+  assert.equal((await api(bridge, 'GET', '/v1/library?eraId=14&command=calc', { token })).status, 400);
+  assert.equal((await api(bridge, 'POST', '/v1/library/install', { token, csrf: csrfToken, body: { eraId: 14, command: 'calc' } })).status, 400);
+  assert.deepEqual(calls.libraryInstall, [12]);
+
+  const cancelled = await api(bridge, 'POST', '/v1/library/cancel', { token, csrf: csrfToken, body: {} });
+  assert.equal(cancelled.status, 200);
+  assert.equal(calls.cancel, 1);
 });
 
 test('denied, invalid and bounded requests never reach the Engine', async (t) => {

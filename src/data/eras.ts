@@ -29,6 +29,19 @@ export interface Era {
   skinUrl?: string;
 }
 
+export const SEASON_PACKAGES = {
+  12: { version: '12.61', changelist: 13498980 },
+  14: { version: '14.60', changelist: 14786821 },
+} as const;
+
+export function getSeasonPackage(eraId: number) {
+  return SEASON_PACKAGES[eraId as keyof typeof SEASON_PACKAGES] ?? null;
+}
+
+export function isPackagedEra(eraId: number): boolean {
+  return getSeasonPackage(eraId) !== null;
+}
+
 export const ERAS: Era[] = [
   {
     id: 0,
@@ -39,7 +52,7 @@ export const ERAS: Era[] = [
     name: 'First Light',
     subtitle: 'Where it all began.',
     description:
-      'Pre-season archive reference. Select the full package, then use the real Engine’s Play or Locker flow.',
+      'Reference only · not packaged. Browse this season’s map and archive details; no full-season download is offered for this era.',
     headline: 'The drop that started everything.',
     released: 'Sep 2017',
     accent: '#ffd166',
@@ -67,7 +80,7 @@ export const ERAS: Era[] = [
     name: 'New Ground',
     subtitle: 'A map starts to take shape.',
     description:
-      'Chapter 1 Season 1. Download one complete season and continue in the real Engine.',
+      'Reference only · not packaged. Browse this season’s map and archive details; no full-season download is offered for this era.',
     headline: 'Land, loot, build something unreasonable.',
     released: 'Oct 2017',
     accent: '#93a8ff',
@@ -95,7 +108,7 @@ export const ERAS: Era[] = [
     name: 'Knightfall',
     subtitle: 'A little medieval trouble.',
     description:
-      'Chapter 1 Season 2. A full-season selector backed by real build capabilities.',
+      'Reference only · not packaged. Browse this season’s map and archive details; no full-season download is offered for this era.',
     headline: 'Build it twice as tall.',
     released: 'Dec 2017',
     accent: '#7aa7ff',
@@ -123,7 +136,7 @@ export const ERAS: Era[] = [
     name: 'Falling Sky',
     subtitle: 'Look up. Then keep looking.',
     description:
-      'Chapter 1 Season 3. One complete package, not a custom browser match.',
+      'Reference only · not packaged. Browse this season’s map and archive details; no full-season download is offered for this era.',
     headline: 'Jump first. Worry later.',
     released: 'Mar 2018',
     accent: '#ff8a3d',
@@ -151,7 +164,7 @@ export const ERAS: Era[] = [
     name: 'Impact',
     subtitle: 'Afterburn on everything.',
     description:
-      'Chapter 1 Season 4. Thanos and other live events are curated only when the exact real build supports them.',
+      'Reference only · not packaged. Browse this season’s map and archive details; no full-season download is offered for this era.',
     headline: 'Catch the afterburn.',
     released: 'May 2018',
     accent: '#ff5a3c',
@@ -179,7 +192,7 @@ export const ERAS: Era[] = [
     name: 'Worlds Collide',
     subtitle: 'Reality takes a coffee break.',
     description:
-      'Chapter 1 Season 5. Download the full season, then Play or open Locker.',
+      'Reference only · not packaged. Browse this season’s map and archive details; no full-season download is offered for this era.',
     headline: 'One jump is never enough.',
     released: 'Jul 2018',
     accent: '#b48cff',
@@ -207,7 +220,7 @@ export const ERAS: Era[] = [
     name: 'Afterdark',
     subtitle: 'The island gets strange after sunset.',
     description:
-      'Chapter 1 Season 6. A season reference with no separate browser-game features.',
+      'Reference only · not packaged. Browse this season’s map and archive details; no full-season download is offered for this era.',
     headline: 'Stay out past the streetlights.',
     released: 'Sep 2018',
     accent: '#c48cff',
@@ -235,7 +248,7 @@ export const ERAS: Era[] = [
     name: "Winter's Edge",
     subtitle: 'Snowed in. Power plays only.',
     description:
-      'Chapter 1 Season 7. A complete build with features resolved by the real Engine.',
+      'Reference only · not packaged. Browse this season’s map and archive details; no full-season download is offered for this era.',
     headline: 'Cold hands. Full shield.',
     released: 'Dec 2018',
     accent: '#7de3ff',
@@ -263,7 +276,7 @@ export const ERAS: Era[] = [
     name: 'Gold Rush',
     subtitle: 'X marks every single spot.',
     description:
-      'Chapter 1 Season 8. One full-season install with local Play and Locker.',
+      'Reference only · not packaged. Browse this season’s map and archive details; no full-season download is offered for this era.',
     headline: 'There is gold in them there trees.',
     released: 'Feb 2019',
     accent: '#ffcf3f',
@@ -291,7 +304,7 @@ export const ERAS: Era[] = [
     name: 'Future Tense',
     subtitle: 'The skyline got an upgrade.',
     description:
-      'Chapter 1 Season 9. Arena availability follows the selected real Engine capability report.',
+      'Reference only · not packaged. Browse this season’s map and archive details; no full-season download is offered for this era.',
     headline: 'Fire rate: yes.',
     released: 'May 2019',
     accent: '#5ef2ff',
@@ -319,7 +332,7 @@ export const ERAS: Era[] = [
     name: 'Out of Time',
     subtitle: 'One last lap around the sun.',
     description:
-      'Chapter 1 Season X. One full-season install and one real client.',
+      'Reference only · not packaged. Browse this season’s map and archive details; no full-season download is offered for this era.',
     headline: 'The long way home.',
     released: 'Aug 2019',
     accent: '#ffd35c',
@@ -347,7 +360,7 @@ export const ERAS: Era[] = [
     name: 'First Wave',
     subtitle: 'New water. New rules.',
     description:
-      'Chapter 2 Season 1. The next chapter uses the same Home, Season, Play and Locker flow.',
+      'Reference only · not packaged. Browse this season’s map and archive details; no full-season download is offered for this era.',
     headline: 'A fresh coast and a calm tide.',
     released: 'Oct 2019',
     accent: '#17c8c8',
@@ -392,7 +405,7 @@ export const ERAS: Era[] = [
     water: '#4e7197',
     sun: '#fff1ca',
     night: false,
-    build: 'v12.50 · 2020',
+    build: '12.61 · CL-13498980',
   },
   {
     id: 13,
@@ -403,7 +416,7 @@ export const ERAS: Era[] = [
     name: 'High Tide',
     subtitle: 'The whole island is a water park.',
     description:
-      'Chapter 2 Season 3. A complete season reference, with no substitute web arena.',
+      'Reference only · not packaged. Browse this season’s map and archive details; no full-season download is offered for this era.',
     headline: 'Make waves.',
     released: 'Jun 2020',
     accent: '#3cf2d0',
@@ -448,7 +461,7 @@ export const ERAS: Era[] = [
     water: '#556cff',
     sun: '#ffd978',
     night: true,
-    build: 'v14.60 · 2020',
+    build: '14.60 · CL-14786821',
   },
 ];
 

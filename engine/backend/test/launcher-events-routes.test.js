@@ -91,6 +91,16 @@ test("launcher events expose The Device and Galactus only on their real builds w
   assert.equal(ltm(device.body, "theDevice").eventOnly, true);
   assert.equal(ltm(device.body, "theDevice").canSet, false);
 
+  const deviceLobby = await request(server, 13315662);
+  assert.equal(deviceLobby.status, 200);
+  assert.equal(deviceLobby.body.build, 13315662);
+  assert.equal(event(deviceLobby.body, "theDevice1261"), undefined);
+  assert.equal(ltm(deviceLobby.body, "theDevice"), undefined);
+  const lobbySettingsBefore = settings.get().events;
+  const unsupportedLobbyWrite = await request(server, 13315662, { event: "theDevice1261", mode: "dates" });
+  assert.equal(unsupportedLobbyWrite.status, 400);
+  assert.deepEqual(settings.get().events, lobbySettingsBefore);
+
   const eventSettingsBefore = settings.get().events;
   const wrongDeviceBuild = await request(server, 14786821, { event: "theDevice1261", mode: "dates" });
   assert.equal(wrongDeviceBuild.status, 400);

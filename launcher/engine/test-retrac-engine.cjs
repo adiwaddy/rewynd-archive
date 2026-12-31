@@ -408,7 +408,7 @@ test('AbortSignal cancels an in-flight chunk and leaves .part data', async () =>
       const partPath = `${chunkObjectPath(cacheDir, fixture.manifest.chunks.get(fixture.guidA))}.part`;
       const stat = await fsp.stat(partPath);
       assert.ok(stat.size > 0 && stat.size < fixture.chunkA.length);
-      assert.equal(fs.existsSync(path.join(cacheDir, `${fixture.guidA}.chunk`)), false);
+      assert.equal(fs.existsSync(chunkObjectPath(cacheDir, fixture.manifest.chunks.get(fixture.guidA))), false);
     });
   });
 });

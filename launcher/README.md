@@ -47,7 +47,7 @@ npm run dist:win            # NSIS + portable ZIP → ./release
 - `scripts/sync-game.cjs` copies `../dist` into `game/` for legacy bundled assets; it does not make an arena.
 - `local-bridge/` is included through `extraResources`, and `protocols` registers `rewynd://play` in packaged builds.
 - macOS/Windows artifacts are currently unsigned. Users may need Right-click → Open on macOS or More info → Run anyway under SmartScreen. A signed/notarized release is still required before calling the deployed helper signed.
-- Apple silicon Windows packaging may need Rosetta for electron-builder's x64 `makensis` binary.
+- Windows packaging pins electron-builder's NSIS 1.2.1 toolset, whose native `makensis` entrypoint avoids the legacy Rosetta `makensis` stall on Apple silicon.
 
 ## Layout
 

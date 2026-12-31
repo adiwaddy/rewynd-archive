@@ -40,6 +40,9 @@
       "output": "release",
       "buildResources": "build"
     },
+    "toolsets": {
+      "nsis": "1.2.1"
+    },
     "files": [
       "main.cjs",
       "preload.cjs",

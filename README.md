@@ -67,7 +67,7 @@ npm run launcher:dist:win   # launcher/release/Rewynd-Setup-1.1.0.exe + Rewynd-1
 ```
 
 - Builds are unsigned (`identity: null`). macOS Gatekeeper and Windows SmartScreen will warn on first launch until the app is signed/notarized.
-- Windows `nsis` packaging on Apple silicon needs Rosetta 2 (`softwareupdate --install-rosetta --agree-to-license`) because electron-builder invokes an x64 `makensis`.
+- Windows packaging pins electron-builder's NSIS 1.2.1 toolset, whose native `makensis` entrypoint avoids the legacy Rosetta `makensis` stall on Apple silicon.
 - Rename the Windows zip to `Rewynd-Windows-1.1.0.zip` and installers are attached to a GitHub Release (see `DEPLOY.md`).
 
 ## Public downloads

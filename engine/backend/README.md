@@ -57,6 +57,40 @@ Game sessions also expire from their actual heartbeat timestamps. Restarting the
 
 Coverage includes valid player/server tickets, the exact ticket/session expiry boundaries, clock skew, malformed fields, bad signatures/kinds, real matchmaker integration, heartbeat extension, restart invalidation, and invalid persisted timestamps. These are protocol/store tests, not a native-client or live-match result.
 
+## Launcher event capability contract
+
+Electron can use the loopback admin endpoint without exposing the broader matchmaking overview:
+
+```text
+GET /admin/api/launcher/events?build=13498980
+```
+
+The response contains `build`, `eventsOn`, the build-scoped `events` cards, `shop`, and `ltms`. Event cards expose `id`, `kind`, `name`, `about`, `flags`, current `mode`, allowed `modes`, `labels`, `live`, `now`, `span`, `startAt`, `endAt`, `tone`, and `text`. The `now` boolean separately advertises the Start now action even though `now` is not one of the persisted modes.
+
+Write to the same path with JSON and one of these bodies:
+
+- Global event switch: `{ "build": 13498980, "on": true }`.
+- Event schedule: `{ "build": 13498980, "event": "theDevice1261", "mode": "dates" }`, or use `off`, `custom`, or `now` where accepted. A custom schedule supplies an ISO `startAt`; these two live events take a start time only. `now` schedules five minutes ahead to leave time to queue and land.
+
+The verified live-event IDs are:
+
+| Build | Event card | Event playlist | Support limit |
+| --- | --- | --- | --- |
+| 12.61 / CL-13498980 | `theDevice1261` — The Device | LTM `theDevice`, playlist 323 / `Playlist_Fritter_40` | The actual show and playlist are 12.61; 12.60 only has lobby lead-up support. |
+| 14.60 / CL-14786821 | `galactusEvent1460` — The Devourer of Worlds | LTM `galactusEvent`, playlist 322 / `Playlist_Junior_32` | Real Galactus event support, not a generic Season 14 claim. |
+
+`ltms.originalDates` and `ltms.allGameModes` describe the global switches. Each build-scoped `ltms.list` entry contains `id`, `name`, `name351`, `playlistId`, `playlistName`, `teams`, `playlistTeams`, `description`, `original`, `windows`, `inWindow`, `eventOnly`, effective `enabled`, and `canSet`. Entries absent from a build's list are not supported on that build and must not become decorative UI controls. Event-only playlists have `canSet: false` and follow their event schedule. Other LTMs have `canSet: false` while Original dates or All game modes makes an individual switch ineffective.
+
+For a regular LTM, write:
+
+```json
+{ "build": 4072250, "ltm": { "id": "infinityGauntlet", "enabled": true } }
+```
+
+The Infinity Gauntlet/Thanos contract is `infinityGauntlet`, playlist 33 / `Playlist_Carmine`, on **4.1 / CL-4053532 and 4.2 / CL-4072250 only**. It is not a 14.60 mode. Its description records the real behavior: the Gauntlet arrives by meteor, turns a player into Thanos, and drops when Thanos is eliminated.
+
+The existing global configuration endpoint is `POST /admin/api/matchmaking/config`; `{ "ltmOriginalDates": false, "allGameModes": false }` enables manual per-mode switches. The launcher LTM write returns 400 rather than silently changing a switch that would have no effect when either global option is on. Invalid mode/build pairs and non-boolean `enabled` values also fail with 400 without changing settings.
+
 ## Party join confirmation
 
 Party routes remain under `/party/api/v1/:namespace`, including the compatibility namespace used by existing clients.

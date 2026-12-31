@@ -1,0 +1,129 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+import express from "express";
+import { adminRoutes } from "../src/admin/routes.js";
+import { createSettingsStore } from "../src/settings/store.js";
+
+async function backend(t) {
+  const dataDir = mkdtempSync(path.join(tmpdir(), "rewynd-launcher-events-test-"));
+  const settings = createSettingsStore(dataDir);
+  const app = express();
+  app.use(express.json());
+  app.use(adminRoutes({
+    settings,
+    accounts: { list: () => [] },
+    profiles: {},
+    sessions: { list: () => [] },
+  }));
+  const server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+  return { settings, server };
+}
+
+async function request(server, build, body) {
+  const { port } = server.address();
+  const response = await fetch(`http://127.0.0.1:${port}/admin/api/launcher/events${body ? "" : `?build=${build}`}`, {
+    method: body ? "POST" : "GET",
+    headers: body ? { "content-type": "application/json" } : undefined,
+    body: body ? JSON.stringify({ build, ...body }) : undefined,
+  });
+  return { status: response.status, body: await response.json() };
+}
+
+function event(body, id) {
+  return body.events.find((entry) => entry.id === id);
+}
+
+function ltm(body, id) {
+  return body.ltms.list.find((entry) => entry.id === id);
+}
+
+test("launcher events expose The Device and Galactus only on their real builds with schedule controls", async (t) => {
+  const { server } = await backend(t);
+
+  const device = await request(server, 13498980);
+  assert.equal(device.status, 200);
+  assert.equal(device.body.build, 13498980);
+  assert.ok(event(device.body, "theDevice1261"));
+  assert.equal(event(device.body, "theDevice1261").name, "The Device (live event)");
+  assert.deepEqual([...event(device.body, "theDevice1261").modes].sort(), ["custom", "dates", "off"]);
+  assert.equal(event(device.body, "theDevice1261").now, true);
+  assert.equal(event(device.body, "galactusEvent1460"), undefined);
+  assert.equal(ltm(device.body, "theDevice").playlistId, 323);
+  assert.equal(ltm(device.body, "theDevice").playlistName, "Playlist_Fritter_40");
+  assert.equal(ltm(device.body, "theDevice").eventOnly, true);
+  assert.equal(ltm(device.body, "theDevice").canSet, false);
+
+  const galactus = await request(server, 14786821);
+  assert.equal(galactus.status, 200);
+  assert.equal(galactus.body.build, 14786821);
+  assert.equal(event(galactus.body, "theDevice1261"), undefined);
+  assert.equal(event(galactus.body, "galactusEvent1460").name, "The Devourer of Worlds (live event)");
+  assert.deepEqual([...event(galactus.body, "galactusEvent1460").modes].sort(), ["custom", "dates", "off"]);
+  assert.equal(event(galactus.body, "galactusEvent1460").now, true);
+  assert.equal(ltm(galactus.body, "galactusEvent").playlistId, 322);
+  assert.equal(ltm(galactus.body, "galactusEvent").playlistName, "Playlist_Junior_32");
+  assert.equal(ltm(galactus.body, "galactusEvent").eventOnly, true);
+  assert.equal(ltm(galactus.body, "galactusEvent").canSet, false);
+
+  const started = await request(server, 14786821, { event: "galactusEvent1460", mode: "now" });
+  assert.equal(started.status, 200);
+  assert.equal(event(started.body, "galactusEvent1460").mode, "custom");
+  assert.ok(Date.parse(event(started.body, "galactusEvent1460").startAt) > Date.now());
+});
+
+test("launcher events expose and set Infinity Gauntlet on 4.1 and 4.2, never as a 14.60 mode", async (t) => {
+  const { settings, server } = await backend(t);
+  settings.update({ ltmOriginalDates: false, allGameModes: false });
+
+  for (const build of [4053532, 4072250]) {
+    const response = await request(server, build);
+    assert.equal(response.status, 200);
+    assert.ok(ltm(response.body, "infinityGauntlet"));
+    assert.equal(ltm(response.body, "infinityGauntlet").name, "Infinity Gauntlet");
+    assert.equal(ltm(response.body, "infinityGauntlet").playlistId, 33);
+    assert.equal(ltm(response.body, "infinityGauntlet").playlistName, "Playlist_Carmine");
+    assert.match(ltm(response.body, "infinityGauntlet").description, /Thanos/);
+    assert.equal(ltm(response.body, "infinityGauntlet").canSet, true);
+  }
+
+  const latest = await request(server, 14786821);
+  assert.equal(ltm(latest.body, "infinityGauntlet"), undefined);
+
+  const enabled = await request(server, 4072250, { ltm: { id: "infinityGauntlet", enabled: true } });
+  assert.equal(enabled.status, 200);
+  assert.equal(ltm(enabled.body, "infinityGauntlet").enabled, true);
+
+  const disabled = await request(server, 4072250, { ltm: { id: "infinityGauntlet", enabled: false } });
+  assert.equal(disabled.status, 200);
+  assert.equal(ltm(disabled.body, "infinityGauntlet").enabled, false);
+
+  const wrongBuild = await request(server, 14786821, { ltm: { id: "infinityGauntlet", enabled: true } });
+  assert.equal(wrongBuild.status, 400);
+  assert.equal(wrongBuild.body.errorCode, "errors.com.rewyndinc.common.invalid_parameter");
+  assert.equal(wrongBuild.body.ltms, undefined);
+});
+
+test("launcher LTM writes fail closed when manual switches cannot take effect", async (t) => {
+  const { settings, server } = await backend(t);
+
+  settings.update({ ltmOriginalDates: true });
+  const originalDates = await request(server, 4072250, { ltm: { id: "infinityGauntlet", enabled: true } });
+  assert.equal(originalDates.status, 400);
+  assert.equal(settings.get().matchmakingModes.infinityGauntlet, false);
+  assert.equal(originalDates.body.ltms, undefined);
+
+  settings.update({ ltmOriginalDates: false, allGameModes: true });
+  const allModes = await request(server, 4072250, { ltm: { id: "infinityGauntlet", enabled: false } });
+  assert.equal(allModes.status, 400);
+  assert.equal(settings.get().matchmakingModes.infinityGauntlet, false);
+  assert.equal(allModes.body.ltms, undefined);
+});

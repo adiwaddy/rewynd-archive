@@ -1,21 +1,25 @@
 # Web access and restrictive networks
 
-Rewynd opens on a neutral reference index instead of showing the full game site immediately. This is
-a presentation and discoverability measure, **not access control, a legal safe harbour or a guarantee
-that a network will allow the site**.
+Rewynd opens on a useful study workspace instead of showing the full game site immediately. Notes and
+a study checklist work locally before unlock. This is a presentation and discoverability measure,
+**not access control, a legal safe harbour or a guarantee that a network will allow the site**.
 
 ## Default access flow
 
-1. Open the site and select **View access instructions**.
+1. Open the site and select **Session access**, or press **Shift+R** outside a text field.
 2. Read the connection notes and type the instruction word shown there (`OPEN`). It is not a secret
    or a password.
-3. Select **Unlock web access**. The full experience then loads on demand.
+3. Select **Unlock web access**. The full experience loads on demand and continues to CloudPlay.
+4. CloudPlay allocates a real remote GPU session for the full Rewynd Engine and streams it into Chrome.
+   If no cloud session is available, the separate offline browser arena remains the fallback.
 
 The choice is stored in `localStorage` when the browser permits it. Choose **Index** in the unlocked
-site header to clear that choice and return to the neutral landing. Direct session links containing
+site header to clear that choice and return to the study workspace. Direct session links containing
 `?play=1` or `?autoplay=1` still open the experience for the desktop launcher and shared room links.
+A saved unlock does not start a new cloud session on every reload; allocation happens on the unlock
+action or when the user selects CloudPlay.
 
-The landing uses neutral page/manifest metadata, `noindex, nofollow, noarchive`, and a `robots.txt`
+The workspace uses neutral page/manifest metadata, `noindex, nofollow, noarchive`, and a `robots.txt`
 that asks crawlers not to index the site. Search engines and takedown processes are outside the app's
 control. Static JavaScript and files under `public/` remain addressable if someone knows their URLs;
 review their names, imagery and third-party provenance before publishing. Do not describe the unlock
@@ -31,8 +35,9 @@ as private hosting or authentication.
   storage and device policy. A first successful connection is required.
 - The desktop launcher is the reliable fully offline option because it bundles the complete arena.
 
-Before relying on offline access, open and unlock the site, start the desired browser session once,
-and test offline mode on the same device and browser profile.
+Study notes and checklist state use separate local browser keys and are not sent to CloudPlay. Before
+relying on offline access, open and unlock the site, start the desired browser session once, and test
+offline mode on the same device and browser profile.
 
 ## Network requirements
 

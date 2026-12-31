@@ -1,7 +1,7 @@
 {
-  "name": "Rewynd — Reference Index",
-  "short_name": "Rewynd Index",
-  "description": "A neutral reference index with instructions for opening interactive web access.",
+  "name": "Rewynd — Study Workspace",
+  "short_name": "Rewynd Study",
+  "description": "A local study workspace for notes and study plans, with discreet instructions for opening web access.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

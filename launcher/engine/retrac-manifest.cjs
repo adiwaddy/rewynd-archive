@@ -412,7 +412,7 @@ module.exports = {
   safeOutputPath,
   buildChunkUrl,
   buildManifestUrl,
-  decodeChunk: (buffer, expected) => validateDecodedChunk(expected, buffer, expected),
+  decodeChunk: decodeChunkData,
   decodeBlobBytes,
   bytesToBigInt,
   numberFromValue,

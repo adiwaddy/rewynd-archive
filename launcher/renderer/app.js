@@ -390,10 +390,12 @@
       catalogState.textContent = cosmetics.source === 'live'
         ? 'Live catalog · just synced'
         : cosmetics.source === 'cache'
-          ? 'Saved live catalog · available offline'
-          : cosmetics.items.length
-            ? 'Offline snapshot · full renders when online'
-            : 'Catalog unavailable · era outfits still ready';
+          ? 'Saved catalog · available offline'
+          : cosmetics.source === 'bundled'
+            ? 'Bundled catalog · private and offline'
+            : cosmetics.items.length
+              ? 'Offline catalog ready'
+              : 'Catalog unavailable · era outfits still ready';
     }
     const more = $('#locker-more');
     if (more) {
@@ -734,7 +736,7 @@
         const next = await api.refreshCosmetics();
         if (next?.items) cosmetics = next;
         renderLocker();
-        toast(`${formatNumber(cosmetics.total)} outfits synced.`);
+        toast(next?.source === 'bundled' ? `${formatNumber(cosmetics.total)} outfits ready.` : `${formatNumber(cosmetics.total)} outfits synced.`);
       } catch {
         toast('Could not reach the live catalog. Your saved locker still works.');
       } finally {

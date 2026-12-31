@@ -159,7 +159,7 @@ export default function GameShell({ era, focusOpen, setFocusOpen, onExit, onChan
     return () => {
       cancelled = true;
       window.clearTimeout(toastTimerRef.current);
-      document.title = 'Rewynd — Reference Index';
+      document.title = 'Rewynd — Study Workspace';
       net?.disconnect();
       netRef.current = null;
       game?.dispose();

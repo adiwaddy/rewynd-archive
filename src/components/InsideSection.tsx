@@ -122,7 +122,7 @@ export default function InsideSection({ profile, onPlay, onFocus, onSelectEra, o
           <div className="school-url" aria-hidden="true">
             <span className="url-dots"><i /><i /><i /></span>
             <span className="url-lock"><ShieldCheck size={12} /></span>
-            <span className="url-text">rewynd / reference-index</span>
+            <span className="url-text">rewynd / study-workspace</span>
             <span className="url-tag">PWA</span>
           </div>
         </article>

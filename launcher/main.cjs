@@ -135,8 +135,7 @@ function saveState() {
 /*  Full outfit catalog: live refresh + bundled/offline fallback        */
 /* ------------------------------------------------------------------ */
 
-const COSMETICS_URL = process.env.REWYND_COSMETICS_URL
-  || 'https://fortnite-api.com/v2/cosmetics/br?language=en&responseOptions=ignore_none';
+const COSMETICS_URL = process.env.REWYND_COSMETICS_URL || '';
 const COSMETICS_REFRESH_MS = 12 * 60 * 60 * 1000;
 let cosmeticsRefresh = null;
 
@@ -209,6 +208,7 @@ function normalizeLiveCosmetics(raw) {
 }
 
 async function refreshCosmetics() {
+  if (!COSMETICS_URL) return { ...readLocalCosmetics(), source: 'bundled' };
   if (cosmeticsRefresh) return cosmeticsRefresh;
   cosmeticsRefresh = (async () => {
     const response = await fetch(COSMETICS_URL, {
@@ -237,7 +237,7 @@ async function refreshCosmetics() {
 function getCosmetics() {
   const local = readLocalCosmetics();
   const downloadedAt = Date.parse(local.downloadedAt || local.generatedAt || '') || 0;
-  if (Date.now() - downloadedAt > COSMETICS_REFRESH_MS) {
+  if (COSMETICS_URL && Date.now() - downloadedAt > COSMETICS_REFRESH_MS) {
     refreshCosmetics().catch(() => undefined);
   }
   return local;

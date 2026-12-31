@@ -114,12 +114,13 @@ curl -sI https://adiwaddy.github.io/rewynd-archive/sw.js | head -3
 ```
 
 Open the live URL and check:
-- the neutral index appears by default and contains no game marketing,
-- **View access instructions** → type `OPEN` → **Unlock web access** loads the full experience,
-- **Index** in the site header returns to the neutral landing and clears the saved choice,
+- the study workspace appears by default and contains no game marketing,
+- local notes and checklist actions work and persist without an account,
+- **Session access** or **Shift+R** → type `OPEN` → **Unlock web access** loads the full experience and opens CloudPlay,
+- **Index** in the site header returns to the study workspace and clears the saved choice,
 - a direct `?play=1` link still starts the arena for launcher/shared-room compatibility,
-- **Play free** starts a match with the selected era map in the minimap,
-- CloudPlay still allocates a real session when configured, and otherwise offers browser play,
+- **Play offline arena** starts a match with the selected era map in the minimap,
+- CloudPlay still allocates a real Engine session when configured, and otherwise offers the offline arena,
 - `~` opens Focus Mode, tabbing away pauses and shows the study note,
 - all four download buttons resolve to the release assets,
 - cached content works offline only after it has been loaded in that browser.

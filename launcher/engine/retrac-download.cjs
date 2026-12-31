@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const fsp = fs.promises;
 const path = require('node:path');
+const os = require('node:os');
 const crypto = require('node:crypto');
 
 const {
@@ -21,6 +22,67 @@ class DownloadError extends Error {
     super(message, options);
     this.name = 'DownloadError';
     this.code = 'ERR_DOWNLOAD';
+  }
+}
+
+function defaultCacheDir() {
+  if (process.env.REWYND_CACHE_DIR) return path.resolve(process.env.REWYND_CACHE_DIR);
+  if (process.platform === 'darwin') return path.join(os.homedir(), 'Library', 'Application Support', 'Rewynd', 'chunk-cache');
+  if (process.platform === 'win32') return path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'Rewynd', 'chunk-cache');
+  return path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'rewynd', 'chunk-cache');
+}
+
+function objectPath(cacheDir, kind, sha1) {
+  if (!/^[0-9a-f]{40}$/.test(sha1)) throw new DownloadError('A lowercase SHA-1 content key is required');
+  return path.join(path.resolve(cacheDir), kind, sha1.slice(0, 2), `${sha1}${kind === 'chunks' ? '.chunk' : ''}`);
+}
+
+function chunkObjectPath(cacheDir, chunk) {
+  return objectPath(cacheDir, 'chunks', chunk.sha1);
+}
+
+function fileObjectPath(cacheDir, file) {
+  return objectPath(cacheDir, 'files', file.sha1);
+}
+
+async function withObjectLock(objectPathValue, options, operation) {
+  const lockPath = `${objectPathValue}.lock`;
+  await fsp.mkdir(path.dirname(objectPathValue), { recursive: true });
+  const token = `${process.pid}:${Date.now()}:${crypto.randomBytes(12).toString('hex')}`;
+  const staleLockMs = options.lockStaleMs ?? 6 * 60 * 60 * 1000;
+  let handle;
+  while (!handle) {
+    throwIfAborted(options.signal);
+    try {
+      handle = await fsp.open(lockPath, 'wx', 0o600);
+      await handle.writeFile(token, 'utf8');
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      try {
+        const stats = await fsp.lstat(lockPath);
+        if (!stats.isFile() || stats.isSymbolicLink()) throw new DownloadError(`Unsafe lock file: ${lockPath}`);
+        if (Date.now() - stats.mtimeMs > staleLockMs) {
+          await fsp.rm(lockPath, { force: true });
+          continue;
+        }
+      } catch (statError) {
+        if (statError.code === 'ENOENT') continue;
+        throw statError;
+      }
+      options.onProgress?.({ type: 'object-lock-wait', path: objectPathValue, lockPath });
+      await sleep(250, options.signal);
+    }
+  }
+  // The token avoids deleting a replacement lock if stale-lock recovery ever races.
+  try {
+    return await operation();
+  } finally {
+    try { await handle.close(); } catch { /* already closed */ }
+    try {
+      if (await fsp.readFile(lockPath, 'utf8') === token) await fsp.rm(lockPath, { force: true });
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
   }
 }
 
@@ -186,7 +248,8 @@ async function fileExists(filePath) {
 async function validateCachedChunk(cachePath, chunk) {
   try {
     const buffer = await fsp.readFile(cachePath);
-    decodeChunk(buffer, chunk);
+    const decoded = decodeChunk(buffer);
+    if (decoded.sha1 !== chunk.sha1) throw new ManifestError(`Cached chunk ${chunk.sha1} has the wrong content SHA-1`);
     return true;
   } catch (error) {
     if (error.code === 'ENOENT') return false;
@@ -217,7 +280,7 @@ async function writeAll(handle, buffer, position) {
   return written;
 }
 
-async function downloadChunk(options) {
+async function downloadChunkUnlocked(options) {
   const { manifest, mirrors } = options;
   const chunk = typeof options.chunk === 'string' ? manifest.chunks.get(options.chunk) : options.chunk;
   if (!manifest?.chunks || !chunk) throw new DownloadError('A parsed manifest and valid chunk are required');
@@ -225,8 +288,8 @@ async function downloadChunk(options) {
   if (!options.cacheDir) throw new DownloadError('cacheDir is required');
   const retries = options.retries ?? 2;
   if (!Number.isInteger(retries) || retries < 0) throw new DownloadError('retries must be a non-negative integer');
-  await fsp.mkdir(options.cacheDir, { recursive: true });
-  const cachePath = path.join(options.cacheDir, `${chunk.guid}.chunk`);
+  await fsp.mkdir(path.dirname(chunkObjectPath(options.cacheDir, chunk)), { recursive: true });
+  const cachePath = chunkObjectPath(options.cacheDir, chunk);
   const partPath = `${cachePath}.part`;
 
   try {
@@ -345,6 +408,14 @@ async function downloadChunk(options) {
   });
 }
 
+async function downloadChunk(options) {
+  const chunk = typeof options.chunk === 'string' ? options.manifest?.chunks.get(options.chunk) : options.chunk;
+  if (!options.manifest?.chunks || !chunk) throw new DownloadError('A parsed manifest and valid chunk are required');
+  if (!options.cacheDir) options.cacheDir = defaultCacheDir();
+  const object = chunkObjectPath(options.cacheDir, chunk);
+  return withObjectLock(object, options, () => downloadChunkUnlocked({ ...options, chunk }));
+}
+
 async function verifyFile(filePath, expected) {
   try {
     const stats = await fsp.stat(filePath);
@@ -364,6 +435,7 @@ async function planInstall(options) {
   if (!manifest?.files || !manifest?.chunks) throw new DownloadError('A parsed build manifest is required');
   if (!options.outputDir) throw new DownloadError('outputDir is required');
   const outputDir = path.resolve(options.outputDir);
+  const cacheDir = path.resolve(options.cacheDir || defaultCacheDir());
   await fsp.mkdir(outputDir, { recursive: true });
   const pendingFiles = [];
   const verifiedFiles = [];
@@ -372,34 +444,156 @@ async function planInstall(options) {
     const outputPath = safeOutputPath(outputDir, file.relativePath);
     // safeOutputPath also rejects an existing symlink at the destination.
     const outputPart = safeOutputPath(outputDir, `${file.relativePath}.part`);
+    const fileObject = fileObjectPath(cacheDir, file);
     const verified = options.verifyExisting === false ? false : await verifyFile(outputPath, file);
     if (verified) verifiedFiles.push(file);
-    else pendingFiles.push({ file, outputPath, outputPart });
+    else {
+      const fileObjectCached = options.verifyExisting === false ? false : await verifyFile(fileObject, file);
+      pendingFiles.push({ file, outputPath, outputPart, fileObject, fileObjectCached });
+    }
   }
-  const neededChunks = new Set();
-  for (const { file } of pendingFiles) for (const part of file.parts) neededChunks.add(part.guid);
+  const neededChunks = new Map();
+  for (const entry of pendingFiles) {
+    if (entry.fileObjectCached) continue;
+    for (const part of entry.file.parts) {
+      const chunk = manifest.chunks.get(part.guid);
+      if (!neededChunks.has(chunk.sha1)) neededChunks.set(chunk.sha1, chunk);
+    }
+  }
   let downloadSize = 0;
-  for (const guid of neededChunks) downloadSize += manifest.chunks.get(guid).fileSize;
+  let cachedChunkBytes = 0;
+  let missingChunkBytes = 0;
+  for (const chunk of neededChunks.values()) {
+    downloadSize += chunk.fileSize;
+    try {
+      const stats = await fsp.stat(chunkObjectPath(cacheDir, chunk));
+      if (stats.isFile()) cachedChunkBytes += chunk.fileSize;
+      else missingChunkBytes += chunk.fileSize;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      missingChunkBytes += chunk.fileSize;
+    }
+  }
   let installSize = 0;
-  for (const { file } of pendingFiles) installSize += file.size;
-  return { outputDir, pendingFiles, verifiedFiles, neededChunks, downloadSize, installSize };
+  let cachedFileObjectBytes = 0;
+  for (const entry of pendingFiles) {
+    installSize += entry.file.size;
+    if (entry.fileObjectCached) cachedFileObjectBytes += entry.file.size;
+  }
+  return {
+    outputDir, cacheDir, pendingFiles, verifiedFiles, neededChunks, downloadSize, installSize,
+    cachedChunkBytes, missingChunkBytes, cachedFileObjectBytes,
+    cachedFileObjects: pendingFiles.filter((entry) => entry.fileObjectCached).length,
+  };
+}
+
+async function ensureFileObject(entry, manifest, cacheDir, options) {
+  const { file, fileObject } = entry;
+  return withObjectLock(fileObject, options, async () => {
+    if (await verifyFile(fileObject, file)) return { assembled: false };
+    await fsp.rm(fileObject, { force: true });
+    const fileObjectPart = `${fileObject}.part`;
+    let handle;
+    const hash = crypto.createHash('sha1');
+    let completed = 0;
+    let lastChunkSha = null;
+    let lastPayload = null;
+    try {
+      handle = await fsp.open(fileObjectPart, 'w');
+      for (const part of file.parts) {
+        throwIfAborted(options.signal);
+        const chunk = manifest.chunks.get(part.guid);
+        if (chunk.sha1 !== lastChunkSha) {
+          const buffer = await fsp.readFile(chunkObjectPath(cacheDir, chunk));
+          const decoded = decodeChunk(buffer);
+          if (decoded.sha1 !== chunk.sha1) throw new ManifestError(`Cached chunk ${chunk.sha1} failed content SHA-1 verification`);
+          lastPayload = decoded.payload;
+          lastChunkSha = chunk.sha1;
+        }
+        if (part.offset + part.size > lastPayload.length) {
+          throw new ManifestError(`Chunk part ${part.guid}:${part.offset}+${part.size} exceeds decoded data ${lastPayload.length} for ${file.relativePath}`);
+        }
+        const data = lastPayload.subarray(part.offset, part.offset + part.size);
+        await writeAll(handle, data, completed);
+        hash.update(data);
+        completed += part.size;
+        options.onProgress?.({ type: 'file-progress', filename: file.relativePath, fileBytes: file.size, completedFileBytes: completed });
+      }
+      if (completed !== file.size || hash.digest('hex') !== file.sha1) {
+        throw new DownloadError(`File ${file.relativePath} failed its SHA-1 check`);
+      }
+      await handle.sync();
+      await handle.close();
+      handle = null;
+      await fsp.rename(fileObjectPart, fileObject);
+      return { assembled: true };
+    } catch (error) {
+      if (handle) {
+        try { await handle.close(); } catch { /* preserve original error */ }
+      }
+      await fsp.rm(fileObjectPart, { force: true });
+      throw error;
+    }
+  });
+}
+
+async function materializeFile(entry, mode, options) {
+  const { file, outputPath, outputPart, fileObject } = entry;
+  await fsp.mkdir(path.dirname(outputPath), { recursive: true });
+  safeOutputPath(options.outputDir, file.relativePath);
+  safeOutputPath(options.outputDir, `${file.relativePath}.part`);
+  await fsp.rm(outputPart, { force: true });
+  let method;
+  if (mode === 'hardlink') {
+    await fsp.link(fileObject, outputPart);
+    method = 'hardlink';
+  } else if (mode === 'copy') {
+    await fsp.copyFile(fileObject, outputPart);
+    method = 'copy';
+  } else if (mode === 'reflink') {
+    await fsp.copyFile(fileObject, outputPart, fs.constants.COPYFILE_FICOW_FORCE);
+    method = 'reflink';
+  } else {
+    try {
+      await fsp.copyFile(fileObject, outputPart, fs.constants.COPYFILE_FICOW_FORCE);
+      method = 'reflink';
+    } catch (error) {
+      if (mode === 'auto-strict') throw error;
+      await fsp.copyFile(fileObject, outputPart);
+      method = 'copy';
+    }
+  }
+  if (!await verifyFile(outputPart, file)) throw new DownloadError(`Materialized file ${file.relativePath} failed SHA-1 verification`);
+  await fsp.rm(outputPath, { force: true });
+  await fsp.rename(outputPart, outputPath);
+  return { method, logicalBytes: file.size, allocatedOutputBytes: method === 'copy' ? file.size : 0 };
 }
 
 async function installBuild(options) {
   const { manifest, mirrors } = options;
   if (!Array.isArray(mirrors) || mirrors.length === 0) throw new DownloadError('At least one mirror is required');
   const plan = await planInstall(options);
-  const cacheDir = path.resolve(options.cacheDir || path.join(plan.outputDir, '.rewynd', 'chunks'));
+  const cacheDir = plan.cacheDir;
   await fsp.mkdir(cacheDir, { recursive: true });
-  const queue = [...plan.neededChunks];
+  const queue = [...plan.neededChunks.values()];
   const totalChunks = queue.length;
   const totalBytes = plan.downloadSize;
+  const materialize = options.materialize || 'auto';
+  if (!['auto', 'reflink', 'copy', 'hardlink'].includes(materialize)) {
+    throw new DownloadError('materialize must be auto, reflink, copy, or hardlink');
+  }
   const state = {
     completedChunks: 0,
     completedBytes: 0,
     downloadedChunks: 0,
     cachedChunks: 0,
     networkBytes: 0,
+    fileObjectHits: 0,
+    fileObjectAssembled: 0,
+    materializedBytes: 0,
+    materializedSharedBytes: 0,
+    materializedCopiedBytes: 0,
+    materializedMethods: { reflink: 0, hardlink: 0, copy: 0 },
   };
   const emit = (event) => options.onProgress?.({ ...event, ...state, totalChunks, totalBytes });
   emit({ type: 'install-start', files: plan.pendingFiles.length, skippedFiles: plan.verifiedFiles.length });
@@ -421,22 +615,22 @@ async function installBuild(options) {
       throwIfAborted(controller.signal);
       const index = nextIndex++;
       if (index >= queue.length) return;
-      const guid = queue[index];
+      const chunk = queue[index];
       try {
         const result = await downloadChunk({
           ...options,
           mirrors,
           signal: controller.signal,
-          chunk: guid,
+          chunk,
           cacheDir,
           onProgress: emit,
         });
         state.completedChunks += 1;
-        state.completedBytes += manifest.chunks.get(guid).fileSize;
+        state.completedBytes += chunk.fileSize;
         state.networkBytes += result.networkBytes;
         if (result.cached) state.cachedChunks += 1;
         else state.downloadedChunks += 1;
-        emit({ type: 'chunk-settled', guid });
+        emit({ type: 'chunk-settled', guid: chunk.guid, sha1: chunk.sha1 });
       } catch (error) {
         if (!failure) {
           failure = error;
@@ -461,56 +655,30 @@ async function installBuild(options) {
     if (signal && onExternalAbort) signal.removeEventListener('abort', onExternalAbort);
   }
 
-  const finalState = { ...state };
   let assembledFiles = 0;
-  for (const { file, outputPath, outputPart } of plan.pendingFiles) {
+  for (const entry of plan.pendingFiles) {
     throwIfAborted(options.signal);
-    await fsp.mkdir(path.dirname(outputPath), { recursive: true });
-    safeOutputPath(plan.outputDir, file.relativePath);
-    safeOutputPath(plan.outputDir, `${file.relativePath}.part`);
+    const { file } = entry;
     emit({ type: 'file-start', filename: file.relativePath, fileBytes: file.size });
-    let handle;
-    const hash = crypto.createHash('sha1');
-    let completed = 0;
-    let lastGuid = null;
-    let lastPayload = null;
     try {
-      handle = await fsp.open(outputPart, 'w');
-      for (const part of file.parts) {
-        throwIfAborted(options.signal);
-        if (part.guid !== lastGuid) {
-          const buffer = await fsp.readFile(path.join(cacheDir, `${part.guid}.chunk`));
-          const decoded = decodeChunk(buffer, manifest.chunks.get(part.guid));
-          lastPayload = decoded.payload;
-          lastGuid = part.guid;
-        }
-        if (part.offset + part.size > lastPayload.length) {
-          throw new ManifestError(`Chunk part ${part.guid}:${part.offset}+${part.size} exceeds decoded data ${lastPayload.length} for ${file.relativePath}`);
-        }
-        const data = lastPayload.subarray(part.offset, part.offset + part.size);
-        await writeAll(handle, data, completed);
-        hash.update(data);
-        completed += part.size;
-        emit({ type: 'file-progress', filename: file.relativePath, fileBytes: file.size, completedFileBytes: completed });
-      }
-      if (completed !== file.size || hash.digest('hex') !== file.sha1) {
-        throw new DownloadError(`File ${file.relativePath} failed its SHA-1 check`);
-      }
-      await handle.sync();
-      await handle.close();
-      handle = null;
-      await fsp.rm(outputPath, { force: true });
-      await fsp.rename(outputPart, outputPath);
+      const objectResult = await ensureFileObject(entry, manifest, cacheDir, {
+        ...options, outputDir: plan.outputDir, onProgress: emit,
+      });
+      if (objectResult.assembled) state.fileObjectAssembled += 1;
+      else state.fileObjectHits += 1;
+      const materialized = await materializeFile(entry, materialize, { ...options, outputDir: plan.outputDir });
+      state.materializedBytes += materialized.logicalBytes;
+      if (materialized.method === 'copy') state.materializedCopiedBytes += materialized.logicalBytes;
+      else state.materializedSharedBytes += materialized.logicalBytes;
+      state.materializedMethods[materialized.method] += 1;
       assembledFiles += 1;
-      emit({ type: 'file-complete', filename: file.relativePath, fileBytes: file.size });
+      emit({ type: 'file-complete', filename: file.relativePath, fileBytes: file.size, materialize: materialized.method });
     } catch (error) {
-      if (handle) {
-        try { await handle.close(); } catch { /* preserve original error */ }
-      }
-      await fsp.rm(outputPart, { force: true });
+      await fsp.rm(entry.outputPart, { force: true });
       throw error;
     }
   }
+  const finalState = { ...state };
   const result = {
     outputDir: plan.outputDir,
     cacheDir,
@@ -518,18 +686,181 @@ async function installBuild(options) {
     assembledFiles,
     totalChunks,
     totalBytes,
+    cachedChunkBytes: plan.cachedChunkBytes,
+    missingChunkBytes: plan.missingChunkBytes,
+    cachedFileObjectBytes: plan.cachedFileObjectBytes,
+    cachedFileObjects: plan.cachedFileObjects,
     ...finalState,
   };
   options.onProgress?.({ type: 'install-complete', ...result });
   return result;
 }
 
+async function walkCacheFiles(root, relative = '') {
+  const directory = path.join(root, relative);
+  let entries;
+  try {
+    entries = await fsp.readdir(directory, { withFileTypes: true });
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
+  const result = [];
+  for (const entry of entries) {
+    const rel = relative ? path.join(relative, entry.name) : entry.name;
+    const full = path.join(root, rel);
+    if (entry.isSymbolicLink()) {
+      result.push({ path: full, relativePath: rel, symlink: true });
+    } else if (entry.isDirectory()) {
+      result.push(...await walkCacheFiles(root, rel));
+    } else if (entry.isFile()) {
+      result.push({ path: full, relativePath: rel, symlink: false });
+    }
+  }
+  return result;
+}
+
+async function getCacheStats(options = {}) {
+  const cacheDir = path.resolve(options.cacheDir || defaultCacheDir());
+  const files = await walkCacheFiles(cacheDir);
+  const stats = {
+    cacheDir,
+    files: files.length,
+    chunkObjects: 0,
+    fileObjects: 0,
+    temporaryFiles: 0,
+    lockFiles: 0,
+    logicalBytes: 0,
+    allocatedBytes: 0,
+    chunkBytes: 0,
+    fileBytes: 0,
+    temporaryBytes: 0,
+  };
+  for (const file of files) {
+    const stat = await fsp.lstat(file.path);
+    const logical = stat.size;
+    const allocated = stat.blocks === undefined ? logical : stat.blocks * 512;
+    stats.logicalBytes += logical;
+    stats.allocatedBytes += allocated;
+    const temporary = /\.(part|lock|tmp)$/.test(file.path);
+    if (temporary) {
+      stats.temporaryFiles += 1;
+      stats.temporaryBytes += logical;
+    }
+    if (/\.lock$/.test(file.path)) stats.lockFiles += 1;
+    const components = file.relativePath.split(path.sep);
+    const basename = path.basename(file.path);
+    if (components[0] === 'chunks' && /^[0-9a-f]{40}\.chunk$/.test(basename)) {
+      stats.chunkObjects += 1;
+      stats.chunkBytes += logical;
+    } else if (components[0] === 'files' && /^[0-9a-f]{40}$/.test(basename)) {
+      stats.fileObjects += 1;
+      stats.fileBytes += logical;
+    }
+  }
+  return stats;
+}
+
+async function cleanupCache(options = {}) {
+  const cacheDir = path.resolve(options.cacheDir || defaultCacheDir());
+  const olderThanMs = options.olderThanMs ?? 24 * 60 * 60 * 1000;
+  if (!Number.isFinite(olderThanMs) || olderThanMs < 0) throw new DownloadError('olderThanMs must be a non-negative duration');
+  const cutoff = Date.now() - olderThanMs;
+  const result = { cacheDir, dryRun: Boolean(options.dryRun), scannedFiles: 0, candidateFiles: 0, removedFiles: 0, logicalBytes: 0, allocatedBytes: 0 };
+  const files = await walkCacheFiles(cacheDir);
+  for (const file of files) {
+    throwIfAborted(options.signal);
+    result.scannedFiles += 1;
+    if (!/\.(part|lock|tmp)$/.test(file.path)) continue;
+    const stat = await fsp.lstat(file.path);
+    if (stat.mtimeMs > cutoff) continue;
+    result.candidateFiles += 1;
+    result.logicalBytes += stat.size;
+    result.allocatedBytes += stat.blocks === undefined ? stat.size : stat.blocks * 512;
+    if (!options.dryRun) {
+      await fsp.rm(file.path, { force: true });
+      result.removedFiles += 1;
+    }
+  }
+  return result;
+}
+
+async function cleanupInstallParts(options = {}) {
+  if (!options.manifest?.files || !options.outputDir) throw new DownloadError('manifest and outputDir are required');
+  const outputDir = path.resolve(options.outputDir);
+  const olderThanMs = options.olderThanMs ?? 24 * 60 * 60 * 1000;
+  if (!Number.isFinite(olderThanMs) || olderThanMs < 0) throw new DownloadError('olderThanMs must be a non-negative duration');
+  const cutoff = Date.now() - olderThanMs;
+  const result = { outputDir, dryRun: Boolean(options.dryRun), scannedFiles: 0, candidateFiles: 0, removedFiles: 0, logicalBytes: 0 };
+  for (const file of options.manifest.files) {
+    throwIfAborted(options.signal);
+    const part = safeOutputPath(outputDir, `${file.relativePath}.part`);
+    result.scannedFiles += 1;
+    let stat;
+    try {
+      stat = await fsp.lstat(part);
+    } catch (error) {
+      if (error.code === 'ENOENT') continue;
+      throw error;
+    }
+    if (stat.mtimeMs > cutoff || (!stat.isFile() && !stat.isSymbolicLink())) continue;
+    result.candidateFiles += 1;
+    result.logicalBytes += stat.size;
+    if (!options.dryRun) {
+      await fsp.rm(part, { force: true });
+      result.removedFiles += 1;
+    }
+  }
+  return result;
+}
+
+async function probeMaterialization(options = {}) {
+  if (!options.outputDir) throw new DownloadError('outputDir is required');
+  const cacheDir = path.resolve(options.cacheDir || defaultCacheDir());
+  const outputDir = path.resolve(options.outputDir);
+  await fsp.mkdir(cacheDir, { recursive: true });
+  await fsp.mkdir(outputDir, { recursive: true });
+  const token = `${process.pid}-${Date.now()}-${crypto.randomBytes(8).toString('hex')}`;
+  const source = path.join(cacheDir, `.probe-${token}.tmp`);
+  const destination = path.join(outputDir, `.rewynd-probe-${token}.tmp`);
+  const result = { reflink: false, hardlink: false, copy: true };
+  try {
+    await fsp.writeFile(source, Buffer.alloc(4096, 0x52));
+    try {
+      await fsp.copyFile(source, destination, fs.constants.COPYFILE_FICOW_FORCE);
+      result.reflink = true;
+      await fsp.rm(destination, { force: true });
+    } catch {
+      result.reflink = false;
+      await fsp.rm(destination, { force: true });
+    }
+    try {
+      await fsp.link(source, destination);
+      const [a, b] = await Promise.all([fsp.stat(source), fsp.stat(destination)]);
+      result.hardlink = a.dev === b.dev && a.ino === b.ino;
+    } catch {
+      result.hardlink = false;
+    }
+    return result;
+  } finally {
+    await fsp.rm(destination, { force: true });
+    await fsp.rm(source, { force: true });
+  }
+}
+
 module.exports = {
   DownloadError,
   abortError,
+  defaultCacheDir,
+  chunkObjectPath,
+  fileObjectPath,
   fetchBuildManifest,
   downloadChunk,
   verifyFile,
   planInstall,
   installBuild,
+  getCacheStats,
+  cleanupCache,
+  cleanupInstallParts,
+  probeMaterialization,
 };

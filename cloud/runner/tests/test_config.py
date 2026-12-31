@@ -44,7 +44,7 @@ class ConfigTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             config = config_for(Path(directory), SELKIES_FRAMERATE="30")
             # Config does not inherit a mutable test mapping, so put an override in os.environ.
-            self.assertEqual(config.selkies_environment()["SELKIES_FRAMERATE"], "60")
+            self.assertEqual(config.selkies_environment()["SELKIES_FRAMERATE"], "60,8-60")
             env = config.selkies_environment()
             self.assertEqual(env["SELKIES_MODE"], "webrtc")
             self.assertEqual(env["SELKIES_ENABLE_DUAL_MODE"], "true")

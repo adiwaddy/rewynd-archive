@@ -6,6 +6,10 @@ const FAQS = [
     a: 'Yes. Every era, every match and every launcher build is free. There are no accounts, no ads, no paid tiers and no “premium storm”. Career progress is stored on your own device.',
   },
   {
+    q: 'What does Chrome cloud play run?',
+    a: 'CloudPlay starts the full Rewynd Engine on an available remote GPU and streams the live session into Chrome. The separate offline browser arena is a fallback when no cloud session is available; it is not presented as the cloud Engine.',
+  },
+  {
     q: 'Do I need a gaming PC to play in the browser?',
     a: 'No. Rewynd Web runs on WebGL and loads in a few seconds on a normal laptop or Chromebook. It plays best with a keyboard and mouse on a desktop or laptop screen, and the launcher bundles the same arena for offline sessions.',
   },

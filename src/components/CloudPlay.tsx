@@ -21,6 +21,7 @@ interface CloudPlayProps {
   eraName: string;
   playerName: string;
   onFallback: () => void;
+  autoStart?: boolean;
 }
 
 const EMPTY_STATUS: CloudStatus = { online: 0, freeSlots: 0, activeSessions: 0, nodes: [] };
@@ -38,13 +39,14 @@ function stepIndex(status: CloudSession['status'] | undefined): number {
   return idx < 0 ? 0 : idx;
 }
 
-export default function CloudPlay({ eraId, eraName, playerName, onFallback }: CloudPlayProps) {
+export default function CloudPlay({ eraId, eraName, playerName, onFallback, autoStart = false }: CloudPlayProps) {
   const [status, setStatus] = useState<CloudStatus>(EMPTY_STATUS);
   const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [session, setSession] = useState<CloudSession | null>(null);
   const [message, setMessage] = useState('');
   const sessionRef = useRef<CloudSession | null>(null);
+  const autoStartedRef = useRef(false);
   sessionRef.current = session;
 
   const refreshStatus = useCallback(async () => {
@@ -148,13 +150,20 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback }: Cl
           ? 'Every cloud runner is busy right now.'
           : result.reason === 'not-configured'
             ? 'Cloud play is not configured on this build.'
-            : 'The session service could not allocate a cloud session. Check the connection or play the browser arena instead.',
+            : 'The session service could not allocate a cloud session. Check the connection or use the offline arena instead.',
       );
       return;
     }
     setSession(result.session);
     setPhase('waiting');
   }, [eraId, playerName, refreshStatus]);
+
+  /* The unlocked study-workspace action continues straight into real CloudPlay. */
+  useEffect(() => {
+    if (!autoStart || autoStartedRef.current) return;
+    autoStartedRef.current = true;
+    void launchCloud();
+  }, [autoStart, launchCloud]);
 
   const retry = useCallback(() => {
     void launchCloud();
@@ -181,7 +190,7 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback }: Cl
       <div className="cloud-play">
         <button type="button" className="btn btn-cloud btn-xl" onClick={() => void launchCloud()}>
           <Cloud size={18} />
-          <span>Play real Rewynd Engine via cloud</span>
+          <span>Play the real Engine in Chrome</span>
           <span className="btn-arrow"><ArrowUpRight size={18} /></span>
         </button>
         <span className={`cloud-pill ${online ? 'is-online' : ''}`}>
@@ -190,7 +199,7 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback }: Cl
             ? 'Cloud not configured'
             : online
               ? `${status.freeSlots} cloud ${status.freeSlots === 1 ? 'slot' : 'slots'} free right now`
-              : 'Cloud unavailable · browser play ready'}
+              : 'Cloud unavailable · offline arena ready'}
         </span>
       </div>
 
@@ -239,7 +248,7 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback }: Cl
                     </ol>
                     <div className="cloud-actions">
                       <button type="button" className="btn btn-ghost-dark btn-lg" onClick={playArena}>
-                        <Gamepad2 size={16} /> Skip · play browser arena
+                        <Gamepad2 size={16} /> Skip · use offline arena
                       </button>
                       <button type="button" className="btn btn-outline btn-lg" onClick={closeModal}>
                         Cancel
@@ -255,11 +264,11 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback }: Cl
                     <h3>{phase === 'failed' ? 'Cloud session ended' : 'Cloud play unavailable'}</h3>
                     <p className="cloud-sub">
                       {message ||
-                        'No cloud session is available. A runner may be offline, or this network may not reach the cloud services. The instant browser arena is ready — same eras, same storm.'}
+                        'No cloud session is available. A runner may be offline, or this network may not reach the cloud services. The separate offline arena is ready as a fallback.'}
                     </p>
                     <div className="cloud-actions">
                       <button type="button" className="btn btn-lime btn-lg" onClick={playArena}>
-                        <Play size={16} fill="currentColor" /> Play {eraName} in browser
+                        <Play size={16} fill="currentColor" /> Play {eraName} offline
                       </button>
                       <button type="button" className="btn btn-outline btn-lg" onClick={retry}>
                         <RefreshCw size={16} /> Try cloud again
@@ -278,7 +287,7 @@ export default function CloudPlay({ eraId, eraName, playerName, onFallback }: Cl
                     <ExternalLink size={14} /> Open full screen
                   </a>
                   <button type="button" onClick={playArena}>
-                    <MonitorPlay size={14} /> Switch to browser arena
+                    <MonitorPlay size={14} /> Switch to offline arena
                   </button>
                   <button type="button" onClick={closeModal}>End session</button>
                 </span>

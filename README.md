@@ -18,8 +18,9 @@
 ## Features
 
 **Web access**
-- Neutral reference index by default, with a short instructions-based local unlock.
-- Full experience loads on demand; direct launcher/session links remain supported.
+- Polished study workspace by default, with working local notes and a study checklist.
+- Documented click or **Shift+R** action opens the instructions-based local unlock.
+- Unlock continues to real Engine CloudPlay; direct launcher/session links remain supported.
 - No claim of authentication, guaranteed school-network access or filter circumvention.
 
 **Browser arena**
@@ -90,7 +91,7 @@ https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/SHA256SUMS.t
 ```
 src/
   App.tsx                  unlocked page composition, hotkeys, URL params, career state
-  components/AccessRoot.tsx neutral index, local unlock and lazy experience loading
+  components/AccessRoot.tsx study workspace, local notes/tasks, unlock and lazy loading
   components/              hero, era stage, locker, launcher section, game shell, Focus Mode
   data/eras.ts             the 15 eras and their tuning
   game/engine.ts           Three.js battle royale engine

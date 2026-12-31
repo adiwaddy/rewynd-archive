@@ -19,6 +19,11 @@ const {
   fetchBuildManifest,
   downloadChunk,
   installBuild,
+  chunkObjectPath,
+  getCacheStats,
+  cleanupCache,
+  cleanupInstallParts,
+  probeMaterialization,
 } = require('./retrac-engine.cjs');
 
 function encodeBytes(bytes) {
@@ -277,7 +282,8 @@ test('resume a .part file with an HTTP Range request', async () => {
     await withServer(handler, async (base) => {
       const cacheDir = path.join(root, 'cache');
       await fsp.mkdir(cacheDir);
-      const partPath = path.join(cacheDir, `${fixture.guidA}.chunk.part`);
+      const partPath = `${chunkObjectPath(cacheDir, fixture.manifest.chunks.get(fixture.guidA))}.part`;
+      await fsp.mkdir(path.dirname(partPath), { recursive: true });
       const split = Math.floor(fixture.chunkA.length / 2);
       await fsp.writeFile(partPath, fixture.chunkA.subarray(0, split));
       const result = await downloadChunk({ manifest: fixture.manifest, chunk: fixture.guidA, mirrors: [base], cacheDir, retries: 0 });
@@ -297,7 +303,8 @@ test('truncate a .part file when a mirror ignores Range', async () => {
     await withServer(handler, async (base) => {
       const cacheDir = path.join(root, 'cache');
       await fsp.mkdir(cacheDir);
-      const partPath = path.join(cacheDir, `${fixture.guidA}.chunk.part`);
+      const partPath = `${chunkObjectPath(cacheDir, fixture.manifest.chunks.get(fixture.guidA))}.part`;
+      await fsp.mkdir(path.dirname(partPath), { recursive: true });
       await fsp.writeFile(partPath, fixture.chunkA.subarray(0, 20));
       const result = await downloadChunk({ manifest: fixture.manifest, chunk: fixture.guidA, mirrors: [base], cacheDir, retries: 0 });
       assert.deepEqual(await fsp.readFile(result.path), fixture.chunkA);
@@ -320,8 +327,8 @@ test('corrupt mirror data fails without a success file', async () => {
         downloadChunk({ manifest: fixture.manifest, chunk: fixture.guidA, mirrors: [base], cacheDir, retries: 0 }),
         /SHA-1|failed on every mirror/,
       );
-      assert.equal(fs.existsSync(path.join(cacheDir, `${fixture.guidA}.chunk`)), false);
-      assert.equal(fs.existsSync(path.join(cacheDir, `${fixture.guidA}.chunk.part`)), false);
+      assert.equal(fs.existsSync(chunkObjectPath(cacheDir, fixture.manifest.chunks.get(fixture.guidA))), false);
+      assert.equal(fs.existsSync(`${chunkObjectPath(cacheDir, fixture.manifest.chunks.get(fixture.guidA))}.part`), false);
     });
   });
 });
@@ -376,7 +383,8 @@ test('install assembles files, verifies SHA-1, and skips verified files', async 
       const third = await installBuild(common);
       assert.equal(third.verifiedFiles, 2);
       assert.equal(third.assembledFiles, 1);
-      assert.equal(third.totalChunks, 2);
+      assert.equal(third.totalChunks, 0);
+      assert.equal(third.fileObjectHits, 1);
       assert.equal(handler.requests.length, requestsAfterInstall);
       assert.deepEqual(await fsp.readFile(path.join(outputDir, 'docs/readme.txt')), fixture.file1);
     });
@@ -397,7 +405,7 @@ test('AbortSignal cancels an in-flight chunk and leaves .part data', async () =>
           if (event.type === 'chunk-progress') controller.abort();
         },
       }), (error) => error.name === 'AbortError');
-      const partPath = path.join(cacheDir, `${fixture.guidA}.chunk.part`);
+      const partPath = `${chunkObjectPath(cacheDir, fixture.manifest.chunks.get(fixture.guidA))}.part`;
       const stat = await fsp.stat(partPath);
       assert.ok(stat.size > 0 && stat.size < fixture.chunkA.length);
       assert.equal(fs.existsSync(path.join(cacheDir, `${fixture.guidA}.chunk`)), false);

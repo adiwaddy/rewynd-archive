@@ -97,7 +97,6 @@ const MODES = [
 const HERO_MODES = ['solo', 'siphon', 'fifty', 'galactus'];
 
 export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowIndex: () => void; startCloudOnOpen?: boolean }) {
-  void startCloudOnOpen;
   const initialEra = useMemo(() => initialEraFromUrl(), []);
   const [eraId, setEraId] = useState(initialEra);
   const [gameEraId, setGameEraId] = useState<number | null>(() => (shouldAutoplay() ? initialEra : null));
@@ -276,25 +275,25 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
               <h1>{era.name}</h1>
               <p className="hero-tagline">{era.subtitle}</p>
               <p className="hero-sub">
-                Fifteen defining eras of battle royale, rebuilt for the browser. Land, loot, build and outlast the storm
-                in under five seconds — no download, no account, no waiting.
+                Start a real cloud session to play the full Rewynd Engine in Chrome, streamed from a remote GPU.
+                When cloud play is unavailable, a separate offline browser arena is ready as a fallback.
               </p>
-              <div className="hero-actions">
-                <button type="button" className="btn btn-lime btn-xl" onClick={() => startGame(eraId)}>
-                  <Play size={19} fill="currentColor" />
-                  <span>Play free in browser</span>
-                  <span className="btn-arrow"><ArrowUpRight size={18} /></span>
-                </button>
-                <a className="btn btn-outline btn-xl" href="#launcher">
-                  <Download size={18} /> Get the launcher
-                </a>
-              </div>
               <CloudPlay
                 eraId={eraId}
                 eraName={era.name}
                 playerName={profile.callsign}
                 onFallback={() => startGame(eraId)}
+                autoStart={startCloudOnOpen}
               />
+              <div className="hero-actions hero-offline-actions">
+                <button type="button" className="btn btn-outline btn-lg" onClick={() => startGame(eraId)}>
+                  <Play size={17} fill="currentColor" />
+                  <span>Play offline arena</span>
+                </button>
+                <a className="btn btn-ghost-dark btn-lg" href="#launcher">
+                  <Download size={17} /> Get the launcher
+                </a>
+              </div>
               <div className="hero-proof">
                 <div><strong>5 sec</strong><span>to first drop</span></div>
                 <div><strong>15</strong><span>playable eras</span></div>

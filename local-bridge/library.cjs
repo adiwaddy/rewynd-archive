@@ -14,6 +14,47 @@ function windowsExecutablePath(value, { platform = process.platform, prefixDir =
   return path.join(prefixDir, 'drive_c', ...components);
 }
 
+const FULL_SEASON_PACKAGES = {
+  13498980: { id: 'chapter2-season2', eraId: 12, liveEvent: 'theDevice1261', ltm: 'theDevice' },
+  14786821: { id: 'chapter2-season4', eraId: 14, liveEvent: 'galactusEvent1460', ltm: 'galactusEvent' },
+};
+const FULL_SEASON_CONTRACT = 'rewynd.full-season-package.v1';
+const FULL_SEASON_LAUNCH_EXE = 'FortniteGame/Binaries/Win64/FortniteLauncher.exe';
+
+function fullSeasonPackageReceipt(build, root, platform, prefixDir) {
+  const changelist = Number(build?.Changelist ?? build?.changelist);
+  const expected = FULL_SEASON_PACKAGES[changelist];
+  if (!expected) return { required: false, ready: null };
+  const nativeRoot = windowsExecutablePath(root, { platform, prefixDir });
+  if (!nativeRoot) return { required: true, ready: false };
+  let marker;
+  try {
+    const markerPath = path.join(nativeRoot, '.rewynd-build.json');
+    const stats = fs.lstatSync(markerPath);
+    if (!stats.isFile() || stats.isSymbolicLink() || stats.size <= 0 || stats.size > 65_536) return { required: true, ready: false };
+    marker = JSON.parse(fs.readFileSync(markerPath, 'utf8'));
+  } catch {
+    return { required: true, ready: false };
+  }
+  const content = marker?.content;
+  const ready = marker?.contract === FULL_SEASON_CONTRACT
+    && marker?.id === expected.id
+    && marker?.changelist === changelist
+    && marker?.eraId === expected.eraId
+    && marker?.launchExe === FULL_SEASON_LAUNCH_EXE
+    && build?.SeasonPackage === FULL_SEASON_CONTRACT
+    && build?.SeasonPackageContentSha256 === content?.sha256
+    && build?.LiveEvent === expected.liveEvent
+    && build?.LiveEventPlaylist === expected.ltm
+    && content?.contract === FULL_SEASON_CONTRACT
+    && /^[0-9a-f]{64}$/.test(content?.sha256 || '')
+    && content?.liveEvent === expected.liveEvent
+    && content?.ltm === expected.ltm
+    && Number.isSafeInteger(content?.totalBytes) && content.totalBytes > 0
+    && content?.networkBytes === 0;
+  return { required: true, ready: Boolean(ready) };
+}
+
 function readSeasonLibrary({ settingsPath, platform = process.platform, prefixDir = '' }) {
   const empty = { seasons: [], selectedSeason: null, offlineReady: false };
   let settings;
@@ -22,22 +63,42 @@ function readSeasonLibrary({ settingsPath, platform = process.platform, prefixDi
   } catch {
     return empty;
   }
-  if (!settings || typeof settings !== 'object' || !Array.isArray(settings.Builds)) return empty;
-  const seasons = settings.Builds.slice(0, 64).map((build, index) => {
-    const executable = windowsExecutablePath(build?.ExecutablePath, { platform, prefixDir });
+  if (!settings || typeof settings !== 'object') return empty;
+  const current = Array.isArray(settings.Library);
+  if (!current && !Array.isArray(settings.Builds)) return empty;
+  const builds = current ? settings.Library.slice(0, 64) : settings.Builds.slice(0, 64);
+  const seasons = builds.map((build, index) => {
+    const root = build?.Root || build?.root || build?.Path || build?.path || '';
+    const candidates = [
+      build?.ExecutablePath,
+      `${root}\\FortniteGame\\Binaries\\Win64\\FortniteLauncher.exe`,
+      `${root}\\FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe`,
+      `${root}\\FortniteGame\\Binaries\\Win32\\FortniteClient-Win32-Shipping.exe`,
+    ].filter(Boolean);
     let installed = false;
-    if (executable) {
-      try { installed = fs.statSync(executable).isFile(); } catch { /* An incomplete or unlinked build. */ }
+    for (const executablePath of candidates) {
+      const executable = windowsExecutablePath(executablePath, { platform, prefixDir });
+      if (!executable) continue;
+      try {
+        installed = fs.statSync(executable).isFile();
+        if (installed) break;
+      } catch { /* try the next real client executable */ }
     }
-    const changelist = Number(build?.Changelist);
-    const name = typeof build?.Name === 'string' && build.Name.trim()
-      ? build.Name.trim().slice(0, 120)
-      : `Installed build ${index + 1}`;
+    const changelist = Number(build?.Changelist ?? build?.changelist);
+    const name = current
+      ? `RewyndFN ${build?.Version || `build ${index + 1}`} (CL-${changelist})`
+      : typeof build?.Name === 'string' && build.Name.trim()
+        ? build.Name.trim().slice(0, 120)
+        : `Installed build ${index + 1}`;
+    const packageReceipt = fullSeasonPackageReceipt(build, root, platform, prefixDir);
+    if (packageReceipt.required) installed = installed && packageReceipt.ready;
     return {
       name,
       changelist: Number.isSafeInteger(changelist) ? changelist : null,
       installed,
-      selected: settings.SelectedBuild === build?.Name,
+      selected: current ? settings.BuildPath === root : settings.SelectedBuild === build?.Name,
+      packageRequired: packageReceipt.required,
+      packageReady: packageReceipt.ready,
     };
   });
   return {
@@ -48,6 +109,7 @@ function readSeasonLibrary({ settingsPath, platform = process.platform, prefixDi
 }
 
 module.exports = {
+  fullSeasonPackageReceipt,
   readSeasonLibrary,
   windowsExecutablePath,
 };

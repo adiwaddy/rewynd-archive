@@ -48,7 +48,7 @@ function throwIfAborted(signal) {
 function resolveSeasonPackage(reference) {
   const source = reference && typeof reference === 'object' ? reference : {};
   const text = typeof reference === 'string' ? reference : `${source.buildVersion || source.version || ''}`;
-  const explicit = source.changelist ?? source.Changelist;
+  const explicit = typeof reference === 'number' ? reference : source.changelist ?? source.Changelist;
   const parsedChangelist = explicit ?? (/CL-(\d+)/i.exec(text)?.[1] || undefined);
   const changelist = parsedChangelist === undefined ? null : Number(parsedChangelist);
   if (changelist !== null && (!Number.isSafeInteger(changelist) || changelist <= 0)) {
@@ -147,6 +147,17 @@ function validateSupportModules(season, modules) {
   }
   if (manifest.era?.season !== season.eraSeason || manifest.build !== String(season.changelist)) {
     throw seasonPackageError('the Engine build identity does not match the selected season.');
+  }
+  if (manifest.seasonPackage !== undefined) {
+    const declared = manifest.seasonPackage;
+    if (declared?.contract !== FULL_SEASON_PACKAGE_CONTRACT
+      || declared.id !== season.id
+      || declared.liveEvent?.id !== season.liveEvent
+      || declared.liveEvent?.name !== season.liveEventName
+      || declared.ltm?.id !== season.ltm
+      || declared.ltm?.event !== season.liveEvent) {
+      throw seasonPackageError('the Engine full-season package identity does not match the selected season.');
+    }
   }
   if (!['battleRoyale', 'matchmaking', 'bots'].every((name) => manifest.capabilities?.[name] === true)) {
     throw seasonPackageError('the exact build is missing required real gameplay support.');
@@ -338,6 +349,20 @@ function createFullSeasonProgress(plan, onProgress) {
   return { start, update, complete, snapshot };
 }
 
+async function verifySeasonExecutable(installRoot, launchExe, signal) {
+  throwIfAborted(signal);
+  const executablePath = safeOutputPath(installRoot, launchExe);
+  const stats = await fsp.lstat(executablePath).catch((error) => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+  if (!stats || !stats.isFile() || stats.isSymbolicLink() || stats.size <= 0) {
+    throw seasonPackageError('the exact game executable is missing after installation.');
+  }
+  throwIfAborted(signal);
+  return executablePath;
+}
+
 async function completeFullSeasonPackage(plan, options = {}) {
   throwIfAborted(options.signal);
   const support = await (options.verifySupport || verifySeasonPackageSupport)({
@@ -349,15 +374,7 @@ async function completeFullSeasonPackage(plan, options = {}) {
   if (support.sha256 !== plan.content.sha256 || support.changelist !== plan.changelist) {
     throw seasonPackageError('historical content support changed during installation. Verify or update the Engine, then retry.');
   }
-  const executablePath = safeOutputPath(plan.client.installRoot, plan.launchExe);
-  const stats = await fsp.lstat(executablePath).catch((error) => {
-    if (error.code === 'ENOENT') return null;
-    throw error;
-  });
-  if (!stats || !stats.isFile() || stats.isSymbolicLink() || stats.size <= 0) {
-    throw seasonPackageError('the exact game executable is missing after installation.');
-  }
-  throwIfAborted(options.signal);
+  await verifySeasonExecutable(plan.client.installRoot, plan.launchExe, options.signal);
   const registration = {
     Changelist: plan.changelist,
     EraId: plan.eraId,

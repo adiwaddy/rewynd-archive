@@ -3,14 +3,15 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ERA_VERSIONS = ['1.7', '1.8', '2.5', '3.5', '4.5', '5.10', '6.20', '7.40', '8.50', '9.40', '10.40', '11.00', '12.50', '13.40', '14.60'];
+const ERA_VERSIONS = ['1.7', '1.8', '2.5', '3.5', '4.5', '5.10', '6.20', '7.40', '8.50', '9.40', '10.40', '11.00', '12.61', '13.40', '14.60'];
 
 function buildEraId(build) {
   if (Number.isInteger(build?.EraId) && build.EraId >= 0 && build.EraId < ERA_VERSIONS.length) return build.EraId;
   const changelist = Number(build?.Changelist ?? build?.changelist);
   if (changelist === 3724489) return 1;
+  if (changelist === 13498980) return 12;
   if (changelist === 14786821) return 14;
-  const text = `${build?.Name || build?.name || ''} ${build?.Path || build?.path || ''}`;
+  const text = `${build?.Name || build?.name || ''} ${build?.Path || build?.path || build?.Root || build?.root || ''}`;
   const match = text.match(/(?:^|[^0-9])v?(\d+\.\d+)(?:[^0-9]|$)/i);
   if (match) {
     const index = ERA_VERSIONS.indexOf(match[1]);
@@ -43,11 +44,20 @@ async function selectSeasonBuild({
   } catch {
     return { ok: false, code: 'engine-required', error: 'Install the real Engine first.' };
   }
-  const builds = Array.isArray(settings?.Builds) ? settings.Builds : [];
-  const build = builds.find((candidate) => buildEraId(candidate) === eraId);
-  if (!build) {
+  const currentLibrary = Array.isArray(settings?.Library);
+  const builds = currentLibrary ? settings.Library : Array.isArray(settings?.Builds) ? settings.Builds : [];
+  const entry = builds.find((candidate) => buildEraId(candidate) === eraId);
+  if (!entry) {
     return { ok: false, code: 'season-not-installed', eraId, error: 'This season is not installed yet. Install it from the season library.' };
   }
+  const root = entry.Root || entry.root || entry.Path || entry.path || '';
+  const build = {
+    ...entry,
+    Name: entry.Name || `RewyndFN ${entry.Version || 'build'} (CL-${entry.Changelist})`,
+    Path: entry.Path || root,
+    Root: entry.Root || root,
+    ExecutablePath: entry.ExecutablePath || `${root}\\FortniteGame\\Binaries\\Win64\\FortniteLauncher.exe`,
+  };
   let manifest;
   try {
     manifest = await loadCapabilities(build);
@@ -67,11 +77,13 @@ async function selectSeasonBuild({
   if (!installed.some((season) => season.name === build.Name && season.installed)) {
     return { ok: false, code: 'season-not-installed', eraId, error: 'This season needs its game files. Install or repair it from the season library.' };
   }
-  if (settings.SelectedBuild !== build.Name) {
+  const selected = currentLibrary ? settings.BuildPath === build.Root : settings.SelectedBuild === build.Name;
+  if (!selected) {
     if (running) {
       return { ok: false, code: 'engine-running', eraId, error: 'Close the Engine, choose your season again, and it will launch in the new era.' };
     }
-    settings.SelectedBuild = build.Name;
+    if (currentLibrary) settings.BuildPath = build.Root;
+    else settings.SelectedBuild = build.Name;
     fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
     const temporary = `${settingsPath}.${process.pid}.tmp`;
     try {

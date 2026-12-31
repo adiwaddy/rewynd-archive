@@ -16,6 +16,8 @@ const {
   downloadArchive,
   extractArchive,
   sevenZipExecutable,
+  crc32,
+  verifyExtractedFiles,
 } = require('./archive-download.cjs');
 const {
   FULL_SEASON_PACKAGE_CONTRACT,
@@ -118,7 +120,10 @@ test('packaged extraction uses the real unpacked 7zip executable', async () => {
 
 test('archive preparation moves only a complete game client into the season library', async () => {
   await temporary(async (dir) => {
-    const build = { changelist: 13498980, root: '12.61-CL-13498980/Fortnite/', installedSize: 12, size: 1 };
+    const build = {
+      changelist: 13498980, root: '12.61-CL-13498980/Fortnite/', installedSize: 12, size: 1,
+      files: [`12|${crc32(Buffer.alloc(12))}|FortniteGame/client.bin`],
+    };
     let calls = 0;
     const result = await extractArchive({
       build,
@@ -147,7 +152,10 @@ test('archive preparation moves only a complete game client into the season libr
 
 test('archive preparation refuses an incomplete extraction', async () => {
   await temporary(async (dir) => {
-    const build = { changelist: 13498980, root: '12.61-CL-13498980/Fortnite/', installedSize: 1 };
+    const build = {
+      changelist: 13498980, root: '12.61-CL-13498980/Fortnite/', installedSize: 1,
+      files: ['1|00000000|FortniteGame/client.bin'],
+    };
     await assert.rejects(extractArchive({
       build,
       outputDir: dir,
@@ -158,11 +166,33 @@ test('archive preparation refuses an incomplete extraction', async () => {
   });
 });
 
+test('extracted season files must all match the catalog, not only the launcher executable', async () => {
+  await temporary(async (dir) => {
+    const relative = 'FortniteGame/Binaries/Win64/FortniteLauncher.exe';
+    const executable = path.join(dir, relative);
+    await fs.mkdir(path.dirname(executable), { recursive: true });
+    await fs.writeFile(executable, 'tiny');
+    const build = { installedSize: 4, files: [`4|${crc32(Buffer.from('tiny'))}|${relative}`] };
+    const progress = [];
+    const verified = await verifyExtractedFiles(dir, build, { onProgress: (event) => progress.push(event) });
+    assert.deepEqual(verified, { verifiedFiles: 1, verifiedBytes: 4 });
+    assert.equal(progress.at(-1).type, 'archive-verify-progress');
+
+    await fs.writeFile(executable, 'tiny'.padStart(5, 'x'));
+    await assert.rejects(verifyExtractedFiles(dir, build), /wrong size/);
+    await fs.writeFile(executable, 'Tiny');
+    await assert.rejects(verifyExtractedFiles(dir, build), /integrity check/);
+    await fs.rm(executable);
+    await assert.rejects(verifyExtractedFiles(dir, build), /missing/);
+  });
+});
+
 test('12.61 full season package includes client and historical content in one plan', async () => {
   await temporary(async (dir) => {
     const build = {
       url: 'https://builds.example/windows-12.61.zip', size: 4, etag: 'tiny',
       changelist: 13498980, root: '12.61-CL-13498980/Fortnite/', installedSize: 4,
+      files: [`4|${crc32(Buffer.from('tiny'))}|FortniteGame/Binaries/Win64/FortniteLauncher.exe`],
     };
     const plan = await planFullSeasonPackage({
       archiveBuild: build,

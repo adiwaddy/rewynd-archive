@@ -6,8 +6,77 @@ const path = require('node:path');
 const https = require('node:https');
 const zlib = require('node:zlib');
 const { spawn } = require('node:child_process');
+const { safeOutputPath } = require('./retrac-manifest.cjs');
 
 const PIECE_SIZE = 4 * 1024 * 1024;
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let index = 0; index < 256; index += 1) {
+    let value = index;
+    for (let bit = 0; bit < 8; bit += 1) value = (value >>> 1) ^ (value & 1 ? 0xedb88320 : 0);
+    table[index] = value >>> 0;
+  }
+  return table;
+})();
+
+function crc32Update(crc, buffer) {
+  let value = crc;
+  for (const byte of buffer) value = (value >>> 8) ^ CRC32_TABLE[(value ^ byte) & 0xff];
+  return value >>> 0;
+}
+
+function crc32(buffer) {
+  return ((crc32Update(0xffffffff, buffer) ^ 0xffffffff) >>> 0).toString(16).padStart(8, '0');
+}
+
+function archiveCatalogFile(record) {
+  const parts = String(record).split('|');
+  if (parts.length !== 3) throw new Error('The season file catalog is invalid.');
+  const size = Number(parts[0]);
+  if (!Number.isSafeInteger(size) || size < 0 || !/^[0-9a-f]{8}$/i.test(parts[1])) {
+    throw new Error('The season file catalog has invalid file metadata.');
+  }
+  return { size, crc: parts[1].toLowerCase(), relativePath: parts[2] };
+}
+
+async function verifyExtractedFiles(root, build, { signal, onProgress } = {}) {
+  if (!Array.isArray(build?.files) || build.files.length === 0) {
+    throw new Error('The season archive has no verifiable game-file catalog.');
+  }
+  const files = build.files.map(archiveCatalogFile);
+  const expectedBytes = files.reduce((total, file) => total + file.size, 0);
+  if (!Number.isSafeInteger(expectedBytes) || expectedBytes !== build.installedSize) {
+    throw new Error('The season file catalog does not match its installed size.');
+  }
+  let verifiedBytes = 0;
+  for (let index = 0; index < files.length; index += 1) {
+    const file = files[index];
+    if (signal?.aborted) throw Object.assign(new Error('Season preparation paused.'), { name: 'AbortError' });
+    const target = safeOutputPath(root, file.relativePath);
+    const stats = await fsp.lstat(target).catch((error) => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    });
+    if (!stats || !stats.isFile() || stats.isSymbolicLink() || stats.size !== file.size) {
+      throw new Error(`The downloaded season is missing or has the wrong size: ${file.relativePath}`);
+    }
+    let value = 0xffffffff;
+    const stream = fs.createReadStream(target, { highWaterMark: 1024 * 1024 });
+    for await (const chunk of stream) {
+      if (signal?.aborted) throw Object.assign(new Error('Season preparation paused.'), { name: 'AbortError' });
+      value = crc32Update(value, chunk);
+    }
+    const actualCrc = ((value ^ 0xffffffff) >>> 0).toString(16).padStart(8, '0');
+    if (actualCrc !== file.crc) throw new Error(`The downloaded season failed its file integrity check: ${file.relativePath}`);
+    verifiedBytes += file.size;
+    await onProgress?.({
+      type: 'archive-verify-progress', stage: 'verifying',
+      verifiedFiles: index + 1, totalFiles: files.length,
+      verifiedBytes, totalBytes: expectedBytes,
+    });
+  }
+  return { verifiedFiles: files.length, verifiedBytes };
+}
 
 function readBuildCatalog(buffer) {
   let catalog;
@@ -314,6 +383,8 @@ async function extractArchive({ build, outputDir, archivePath, signal, onProgres
     if (!fs.existsSync(path.join(extractedRoot, 'FortniteGame')) || !fs.existsSync(path.join(extractedRoot, 'Engine'))) {
       throw new Error('The downloaded season does not contain a complete game client.');
     }
+    stage = 'verifying';
+    await verifyExtractedFiles(extractedRoot, build, { signal, onProgress });
     await fsp.mkdir(path.dirname(target), { recursive: true });
     const previous = `${target}.previous-${process.pid}`;
     await fsp.rm(previous, { recursive: true, force: true });
@@ -345,4 +416,7 @@ module.exports = {
   extractArchive,
   sevenZipExecutable,
   directoryBytes,
+  archiveCatalogFile,
+  crc32,
+  verifyExtractedFiles,
 };

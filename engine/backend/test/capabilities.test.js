@@ -4,6 +4,8 @@ import {
   capabilityCatalog,
   capabilityManifest,
   capabilityNames,
+  seasonPackageContract,
+  seasonPackageManifest,
 } from "../src/builds/capabilities.js";
 
 test("Chapter 1 build 1.8 exposes only its implemented era features", () => {
@@ -45,11 +47,32 @@ test("Chapter 2 Season 4 is the latest registered era", () => {
   assert.equal(capabilityCatalog().latest.lastVersion, "14.60");
 });
 
+test("full-season packages bind exact clients to their real live events and LTMs", () => {
+  assert.equal(seasonPackageContract, "rewynd.full-season-package.v1");
+  assert.deepEqual(seasonPackageManifest("CL-13498980"), {
+    contract: seasonPackageContract,
+    id: "chapter2-season2",
+    liveEvent: { id: "theDevice1261", name: "The Device" },
+    ltm: { id: "theDevice", event: "theDevice1261" },
+  });
+  assert.deepEqual(capabilityManifest(14786821).seasonPackage, {
+    contract: seasonPackageContract,
+    id: "chapter2-season4",
+    liveEvent: { id: "galactusEvent1460", name: "The Devourer of Worlds" },
+    ltm: { id: "galactusEvent", event: "galactusEvent1460" },
+  });
+  assert.equal(seasonPackageManifest("13498981"), null);
+  assert.equal(seasonPackageManifest("3724489"), null);
+  assert.equal(seasonPackageManifest("not-a-build"), null);
+  assert.equal(capabilityManifest("3724489").seasonPackage, null);
+});
+
 test("unregistered future builds claim no unsupported capabilities", () => {
   const manifest = capabilityManifest("99999999");
   assert.equal(manifest.known, false);
   assert.equal(manifest.version, null);
   assert.equal(manifest.era, null);
+  assert.equal(manifest.seasonPackage, null);
   for (const name of capabilityNames) {
     assert.equal(manifest.capabilities[name], false, name);
   }

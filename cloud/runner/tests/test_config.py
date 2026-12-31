@@ -84,6 +84,7 @@ class ConfigTests(unittest.TestCase):
                 (capability_dir / name).write_bytes((source_dir / name).read_bytes())
             command = [str(root / "RewyndEngine.exe")]
             self.assertEqual(capability_problems(command, {12: 12353830}), [])
+            self.assertEqual(capability_problems(command, {12: 13498980, 14: 14786821}), [])
             self.assertTrue(any("not registered" in problem for problem in capability_problems(command, {12: 99999999})))
             self.assertTrue(any("another era" in problem for problem in capability_problems(command, {13: 12353830})))
             self.assertEqual(capability_problems(command, {}), [])

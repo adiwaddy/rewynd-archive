@@ -21,6 +21,37 @@ const eras = [
   { season: 14, chapter: 2, firstBuild: 14211474, lastBuild: 14786821 },
 ];
 
+const seasonPackageContract = "rewynd.full-season-package.v1";
+
+// Full-season downloads are exact-build products. Other registered builds may
+// support gameplay, but they must not silently claim these historical events.
+const seasonPackages = [
+  {
+    changelist: 13498980,
+    id: "chapter2-season2",
+    liveEvent: { id: "theDevice1261", name: "The Device" },
+    ltm: { id: "theDevice", event: "theDevice1261" },
+  },
+  {
+    changelist: 14786821,
+    id: "chapter2-season4",
+    liveEvent: { id: "galactusEvent1460", name: "The Devourer of Worlds" },
+    ltm: { id: "galactusEvent", event: "galactusEvent1460" },
+  },
+];
+
+function seasonPackageManifest(build) {
+  const key = String(build ?? "").replace(/^CL-/i, "");
+  const descriptor = seasonPackages.find((entry) => String(entry.changelist) === key);
+  if (!descriptor) return null;
+  return {
+    contract: seasonPackageContract,
+    id: descriptor.id,
+    liveEvent: { ...descriptor.liveEvent },
+    ltm: { ...descriptor.ltm },
+  };
+}
+
 const capabilityNames = [
   "authentication",
   "friends",
@@ -112,6 +143,7 @@ function capabilityManifest(build) {
       known: false,
       era: null,
       capabilities: unavailableCapabilities(),
+      seasonPackage: null,
       note: "Unregistered build: no gameplay capabilities are claimed. The allow-list decision is separate.",
     };
   }
@@ -122,6 +154,7 @@ function capabilityManifest(build) {
     known: true,
     era: eraDetails(era),
     capabilities: capabilitiesFor(era, key),
+    seasonPackage: seasonPackageManifest(key),
   };
 }
 
@@ -143,4 +176,6 @@ export {
   eraDetails,
   latestEra,
   manifestVersion,
+  seasonPackageContract,
+  seasonPackageManifest,
 };

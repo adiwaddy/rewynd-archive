@@ -7,13 +7,18 @@ const { PRESETS: GRAPHICS_PRESETS, normalizePreset, applyGraphicsPreset, engineC
 const { inspectPackage, verifyPackage, compareVersions } = require('./engine/package-integrity.cjs');
 const { EngineLaunchCoordinator, startEngineProcess } = require('./engine/launch-process.cjs');
 const LOCAL_BRIDGE_DIR = app.isPackaged ? path.join(process.resourcesPath, 'local-bridge') : path.join(__dirname, '..', 'local-bridge');
-const { LocalBridge, parseProtocolRequest, readSeasonLibrary, browserProtocolUrl } = require(path.join(LOCAL_BRIDGE_DIR, 'index.cjs'));
+const { LocalBridge, parseProtocolRequest, readSeasonLibrary, browserProtocolUrl, windowsExecutablePath } = require(path.join(LOCAL_BRIDGE_DIR, 'index.cjs'));
 const { buildEraId, selectSeasonBuild } = require('./engine/seasons.cjs');
+const { readBuildCatalog } = require('./engine/archive-download.cjs');
+const { hostPlayArguments, hostPlayResultPaths, selectHostBuild, waitForHostResult } = require('./engine/host-play.cjs');
+const { readHostEvents, writeHostEvents } = require('./engine/host-events.cjs');
+const { registerSeasonBuild } = require('./engine/season-registration.cjs');
+const { inspectSeasonPackage, writeFileAtomic } = require('./engine/season-package-status.cjs');
 const {
   parseChannelManifest,
   fetchBuildManifest,
-  planInstall,
-  installBuild,
+  planFullSeasonPackage,
+  installFullSeasonPackage,
   getCacheStats,
   cleanupCache,
   defaultCacheDir,
@@ -258,14 +263,13 @@ async function capturePreviews(win) {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const targets = [
     ['home', 'launcher-preview.png'],
-    ['eras', 'launcher-eras.png'],
+    ['events', 'launcher-events.png'],
     ['locker', 'launcher-locker.png'],
-    ['engine', 'launcher-engine.png'],
-    ['downloads', 'launcher-downloads.png'],
+    ['settings', 'launcher-engine.png'],
   ];
   await wait(2000);
   for (const [tab, file] of targets) {
-    await win.webContents.executeJavaScript(`document.querySelector('.nav-item[data-tab="${tab}"]').click(); true;`, true);
+    await win.webContents.executeJavaScript(`document.querySelector('.nav-button[data-tab="${tab}"]').click(); true;`, true);
     await win.webContents.executeJavaScript('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))', true);
     win.webContents.invalidate();
     await wait(750);
@@ -274,8 +278,8 @@ async function capturePreviews(win) {
   }
 }
 
-function isGameWindowAlive() {
-  return getEngineStatus().running;
+async function isGameWindowAlive() {
+  return (await getEngineStatus()).running;
 }
 
 async function readGameProfile() {
@@ -285,13 +289,19 @@ async function readGameProfile() {
 
 function engineSettingsPath(paths = enginePaths()) {
   return process.platform === 'win32'
+    ? path.join(paths.local, 'RewyndFN', 'settings.json')
+    : path.join(paths.dir, 'prefix', 'drive_c', 'users', path.basename(paths.home), 'AppData', 'Local', 'RewyndFN', 'settings.json');
+}
+
+function hostLauncherSettingsPath(paths = enginePaths()) {
+  return process.platform === 'win32'
     ? path.join(paths.local, 'RewyndHQ', 'Launcher', 'settings.json')
     : engineConfigPaths(paths.home).launcherSettings;
 }
 
 async function selectEngineSeason(eraId) {
   const paths = enginePaths();
-  const status = getEngineStatus();
+  const status = await getEngineStatus();
   const selection = await selectSeasonBuild({
     eraId,
     settingsPath: engineSettingsPath(paths),
@@ -306,8 +316,26 @@ async function selectEngineSeason(eraId) {
       return capabilityManifest(build.Changelist ?? build.changelist);
     },
   });
-  if (selection.ok) broadcast('engine:status', getEngineStatus());
+  if (selection.ok) broadcast('engine:status', await getEngineStatus());
   return selection;
+}
+
+async function hostEventRequest(eraId, change) {
+  const era = Number(eraId);
+  let settings;
+  try { settings = JSON.parse(fs.readFileSync(engineSettingsPath(), 'utf8')); }
+  catch { return { ok: false, code: 'engine-events-required', error: 'The real game host settings are missing.' }; }
+  const build = (settings.Library || []).find((entry) => buildEraId(entry) === era);
+  const installed = (await getEngineStatus()).seasons.some((season) => season.eraId === era && season.installed);
+  if (!build || !installed) return { ok: false, code: 'event-season-required', error: 'Install this season before loading its real event controls.' };
+  const options = { port: Number(settings.BackendPort) || 8640, build: Number(build.Changelist) };
+  try {
+    return change === undefined
+      ? await readHostEvents(options)
+      : await writeHostEvents({ ...options, change });
+  } catch {
+    return { ok: false, code: 'engine-events-offline', error: 'Start the real game host, then reload these event controls. No browser-only event is substituted.' };
+  }
 }
 
 async function openGame(eraId) {
@@ -354,7 +382,39 @@ function enginePaths() {
   return { home, dir, engineApp };
 }
 
-function getEngineStatus() {
+async function verifiedEngineSeasons(library, settingsPath, packageRoot, paths) {
+  let settings = null;
+  try { settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8')); } catch { /* the path-free library already reported an empty state */ }
+  const builds = Array.isArray(settings?.Library) ? settings.Library : Array.isArray(settings?.Builds) ? settings.Builds : [];
+  return Promise.all(library.seasons.map(async (season, index) => {
+    const build = builds[index];
+    const descriptor = Object.values(SEASON_LIBRARIES).find((entry) => entry.changelist === season.changelist);
+    if (!descriptor) return season;
+    if (!season.installed || !build) return { ...season, packageReady: false };
+    const root = build.Root || build.root || build.Path || build.path || '';
+    const outputDir = windowsExecutablePath(root, { platform: process.platform, prefixDir: path.join(paths.dir, 'prefix') });
+    if (!outputDir) return { ...season, installed: false, packageReady: false };
+    const readiness = await inspectSeasonPackage({
+      descriptor,
+      markerPath: path.join(outputDir, '.rewynd-build.json'),
+      outputDir,
+      windowsRoot: root,
+      settingsPath,
+      enginePackageRoot: packageRoot,
+    });
+    return {
+      ...season,
+      installed: season.installed && readiness.installed,
+      packageReady: readiness.installed,
+      ...(readiness.content ? {
+        liveEvent: readiness.content.liveEvent.id,
+        ltm: readiness.content.ltm.id,
+      } : {}),
+    };
+  }));
+}
+
+async function getEngineStatus() {
   const paths = enginePaths();
   const { dir } = paths;
   const engineApp = paths.engineApp || path.join(dir, 'Rewynd Engine.app');
@@ -393,10 +453,9 @@ function getEngineStatus() {
       if (blocks.length >= 4 && Number.isFinite(Number(blocks[3]))) freeBytes = Number(blocks[3]) * 1024;
     } catch { /* ignore */ }
   }
-  const settingsPath = process.platform === 'win32'
-    ? path.join(paths.local, 'RewyndHQ', 'Launcher', 'settings.json')
-    : engineConfigPaths(paths.home).launcherSettings;
+  const settingsPath = engineSettingsPath(paths);
   const library = readSeasonLibrary({ settingsPath, platform: process.platform, prefixDir: path.join(dir, 'prefix') });
+  const seasons = await verifiedEngineSeasons(library, settingsPath, packageRoot, paths);
   return {
     platform: process.platform,
     arch: process.arch,
@@ -423,22 +482,22 @@ function getEngineStatus() {
     installMethod: process.platform === 'darwin' ? 'one-click' : process.platform === 'win32' ? 'guided' : 'unavailable',
     integrity,
     verification: engineLastVerification,
-    seasons: library.seasons.map((season) => ({ ...season, eraId: buildEraId(season) })),
+    seasons: seasons.map((season) => ({ ...season, eraId: buildEraId(season) })),
     selectedSeason: library.selectedSeason,
-    offlineReady: installed && integrity.signed && library.offlineReady,
+    offlineReady: installed && integrity.signed && seasons.some((season) => season.installed),
     graphicsPreset: normalizePreset(state.graphicsPreset),
   };
 }
 
 async function verifyEngine({ action = 'verify', notify = true } = {}) {
-  const status = getEngineStatus();
+  const status = await getEngineStatus();
   if (!status.installed) return { ok: false, state: 'not-installed', message: 'Install Rewynd Engine before verifying it.' };
   if (engineInstalling || engineVerifying) return { ok: false, state: 'busy', message: 'Finish or stop the current Engine task first.' };
   engineVerifying = true;
   engineVerificationController = new AbortController();
   engineLastVerification = null;
   broadcast('engine:log', { line: `Checking ${status.integrity.fileCount.toLocaleString('en-US')} signed Engine files…`, tone: 'info' });
-  broadcast('engine:status', getEngineStatus());
+  broadcast('engine:status', await getEngineStatus());
   try {
     const result = await verifyPackage({
       root: status.packageRoot,
@@ -468,17 +527,17 @@ async function verifyEngine({ action = 'verify', notify = true } = {}) {
     engineVerifying = false;
     engineVerificationController = null;
     engineCancelRequested = false;
-    broadcast('engine:status', getEngineStatus());
+    broadcast('engine:status', await getEngineStatus());
   }
 }
 
-function installEngine() {
+async function installEngine() {
   if (process.platform !== 'darwin') {
     shell.openExternal('https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Engine-1.1.0.zip');
     return { ok: true, openedDownload: true };
   }
   if (engineInstalling || engineVerifying) return { ok: true, already: true };
-  const before = getEngineStatus();
+  const before = await getEngineStatus();
   if (before.running) return { ok: false, error: 'Close Rewynd Engine before installing or repairing it.' };
   if (before.versionStatus === 'newer') {
     return { ok: false, error: `This Mac already has Rewynd Engine ${before.version}. The ${ENGINE_VERSION} package will not replace a newer install.` };
@@ -488,7 +547,7 @@ function installEngine() {
   engineInstalling = true;
   engineCancelRequested = false;
   engineLastVerification = null;
-  broadcast('engine:status', getEngineStatus());
+  broadcast('engine:status', await getEngineStatus());
   broadcast('engine:log', { line: before.installed ? '$ Verifying and repairing Rewynd Engine. Builds, settings and career data are kept.' : '$ Installing Rewynd Engine on this Mac…', tone: 'info' });
   engineChild = spawn('/bin/bash', before.installed ? [script, '--repair'] : [script], {
     env: {
@@ -509,11 +568,11 @@ function installEngine() {
   };
   engineChild.stdout.on('data', (chunk) => forward(chunk, 'out'));
   engineChild.stderr.on('data', (chunk) => forward(chunk, 'err'));
-  engineChild.on('error', (error) => {
+  engineChild.on('error', async (error) => {
     engineInstalling = false;
     engineChild = null;
     broadcast('engine:log', { line: String(error.message || error), tone: 'err' });
-    broadcast('engine:status', getEngineStatus());
+    broadcast('engine:status', await getEngineStatus());
     broadcast('engine:done', { ok: false, error: String(error.message || error) });
   });
   engineChild.on('close', async (code, signal) => {
@@ -525,7 +584,7 @@ function installEngine() {
       verification = await verifyEngine({ action: before.installed ? 'repair' : 'install', notify: false });
     }
     cancelled = cancelled || verification?.cancelled === true || engineCancelRequested;
-    const status = getEngineStatus();
+    const status = await getEngineStatus();
     const ok = code === 0 && !cancelled && status.installed && status.versionStatus === 'current' && verification?.ok === true;
     broadcast('engine:log', {
       line: ok ? `✓ Rewynd Engine ${ENGINE_VERSION} is verified and ready.` : cancelled ? 'Engine setup cancelled. Partial downloads are kept for a safe resume.' : `Installer exited with code ${code ?? 'unknown'}. The installed Engine was not marked ready.`,
@@ -553,8 +612,48 @@ function cancelEngineWork() {
   return { ok: false, error: 'No Engine setup or verification is running.' };
 }
 
+async function hostPlayLaunch(status) {
+  let settings;
+  try { settings = JSON.parse(fs.readFileSync(engineSettingsPath(), 'utf8')); }
+  catch { return { ok: false, code: 'engine-settings-required', error: 'The game host settings are missing. Finish setup before playing.' }; }
+  const eraId = Number(state.era);
+  const build = selectHostBuild(settings, eraId, buildEraId);
+  if (!build) return { ok: false, code: 'season-not-installed', error: 'Install and select this season before playing.' };
+  const descriptor = SEASON_LIBRARIES[eraId];
+  if (descriptor) {
+    if (libraryJob?.eraId === eraId) return { ok: false, code: 'season-install-active', error: 'Finish or pause the full-season install before playing.' };
+    const outputDir = windowsExecutablePath(build.Root, { platform: process.platform, prefixDir: path.join(enginePaths().dir, 'prefix') });
+    const inspection = outputDir ? await inspectSeasonPackage({
+      descriptor,
+      markerPath: path.join(outputDir, '.rewynd-build.json'),
+      outputDir,
+      windowsRoot: build.Root,
+      settingsPath: engineSettingsPath(),
+      enginePackageRoot: status.packageRoot,
+    }) : { installed: false };
+    if (!inspection.installed) return { ok: false, code: 'full-season-required', error: 'Finish the one season download. The exact client and its events must be ready together before Play.' };
+  }
+  const { resultPath, hostResultPath } = hostPlayResultPaths({
+    userData: app.getPath('userData'),
+    packageRoot: status.packageRoot,
+    fileName: `${Date.now()}-${process.pid}.json`,
+  });
+  fs.mkdirSync(path.dirname(resultPath), { recursive: true });
+  const hostArgs = hostPlayArguments({ root: build.Root, changelist: Number(build.Changelist), resultPath: hostResultPath });
+  const args = process.platform === 'darwin' ? ['-na', status.appPath, '--args', ...hostArgs] : hostArgs;
+  const started = await startEngineProcess({
+    command: process.platform === 'darwin' ? 'open' : status.executablePath,
+    args,
+    options: { detached: true, stdio: 'ignore', ...(process.platform === 'win32' ? { cwd: path.dirname(status.executablePath) } : {}) },
+  });
+  if (!started.ok) return started;
+  const result = await waitForHostResult(resultPath);
+  if (!result.ok) return { ...result, code: 'host-play-failed', resultPath };
+  return { ok: true, hostPlay: true, processId: result.processId, state: result.state };
+}
+
 async function launchEngine() {
-  const status = getEngineStatus();
+  const status = await getEngineStatus();
   if (!status.supported) return { ok: false, error: 'Local Engine launch is supported on macOS and Windows.' };
   if (status.installing || status.verifying) return { ok: false, error: 'Finish or stop the current Engine task before playing.' };
   if (!status.installed) return { ok: false, error: 'Install Rewynd Engine first.' };
@@ -563,6 +662,7 @@ async function launchEngine() {
   if (status.verification && !status.verification.ok && ['repair-needed', 'invalid-manifest', 'error'].includes(status.verification.state)) {
     return { ok: false, code: 'engine-repair-required', error: 'Engine verification found damaged files. Repair the Engine before playing.' };
   }
+  if (status.running) return { ok: true, focused: true };
   if (process.platform === 'darwin') {
     try {
       const result = applyGraphicsPreset({ homeDir: enginePaths().home, preset: state.graphicsPreset });
@@ -572,25 +672,12 @@ async function launchEngine() {
     } catch (error) {
       broadcast('engine:log', { line: `Graphics profile could not be written: ${error.message || error}`, tone: 'err' });
     }
-    return startEngineProcess({
-      command: 'open',
-      args: [status.appPath],
-      options: { detached: true, stdio: 'ignore' },
-    });
   }
-  return startEngineProcess({
-    command: status.executablePath,
-    args: [],
-    options: {
-      cwd: path.dirname(status.executablePath),
-      detached: true,
-      stdio: 'ignore',
-    },
-  });
+  return hostPlayLaunch(status);
 }
 
-function revealEngine() {
-  const status = getEngineStatus();
+async function revealEngine() {
+  const status = await getEngineStatus();
   if (process.platform === 'darwin' || process.platform === 'win32') {
     const target = process.platform === 'win32'
       ? (fs.existsSync(status.executablePath) ? status.executablePath : status.dataDir)
@@ -606,29 +693,51 @@ function revealEngine() {
 /*  Season library: verified manifests + shared content storage         */
 /* ------------------------------------------------------------------ */
 
-const LIBRARY_ID = 'chapter2-season4';
-const LIBRARY_LABEL = 'Chapter 2 · Season 4';
+const SEASON_LIBRARIES = {
+  12: { id: 'chapter2-season2', label: 'Chapter 2 · Season 2', version: '12.61', folder: 'Chapter 2 Season 2', changelist: 13498980, kind: 'archive' },
+  14: { id: 'chapter2-season4', label: 'Chapter 2 · Season 4', version: '14.60', folder: 'Chapter 2 Season 4', changelist: 14786821, kind: 'retrac' },
+};
 const CHANNEL_URL = process.env.REWYND_BUILD_CHANNEL_URL || 'https://launcher-service-prod.retr.ac/manifest/v2';
+let seasonCatalog = null;
+function seasonLibrary(eraId) {
+  const descriptor = SEASON_LIBRARIES[Number(eraId)];
+  if (!descriptor) throw new Error('This season is not available for one-click installation yet.');
+  return descriptor;
+}
+function readSeasonCatalog() {
+  if (!seasonCatalog) {
+    const file = app.isPackaged
+      ? path.join(process.resourcesPath, 'app.asar.unpacked', 'engine', 'build-files.json.gz')
+      : path.join(__dirname, 'engine', 'build-files.json.gz');
+    seasonCatalog = readBuildCatalog(fs.readFileSync(file));
+  }
+  return seasonCatalog;
+}
 let libraryPrepared = null;
 let libraryJob = null;
 let libraryController = null;
 let libraryLastResult = null;
 
-function libraryPaths() {
+function libraryPaths(eraId = 14) {
   const engine = enginePaths();
+  const descriptor = seasonLibrary(eraId);
   const { home } = engine;
   const isWindows = process.platform === 'win32';
   const prefix = isWindows ? '' : path.join(engine.dir, 'prefix', 'drive_c');
-  const outputDir = isWindows
-    ? path.join(engine.local, 'RewyndFN', 'Builds', 'Chapter 2 Season 4')
-    : path.join(prefix, 'users', path.basename(home), 'AppData', 'Local', 'RewyndFN', 'Builds', 'Chapter 2 Season 4');
+  const dataRoot = isWindows
+    ? path.join(engine.local, 'RewyndFN')
+    : path.join(prefix, 'users', path.basename(home), 'AppData', 'Local', 'RewyndFN');
+  const outputDir = path.join(dataRoot, 'Builds', descriptor.folder);
   return {
+    descriptor,
+    dataRoot,
     home,
     prefix,
     outputDir,
     cacheDir: defaultCacheDir(),
     marker: path.join(outputDir, '.rewynd-build.json'),
     launcherSettings: engineSettingsPath(engine),
+    hostLauncherSettings: hostLauncherSettingsPath(engine),
   };
 }
 
@@ -638,7 +747,22 @@ function libraryJobState() {
   return { active: true, ...summary };
 }
 
-async function prepareLibrary(signal) {
+async function prepareLibrary(eraId = 14, signal) {
+  const descriptor = seasonLibrary(eraId);
+  const paths = libraryPaths(Number(eraId));
+  const enginePackageRoot = (await getEngineStatus()).packageRoot;
+  if (descriptor.kind === 'archive') {
+    const archiveBuild = readSeasonCatalog().find((entry) => entry.changelist === descriptor.changelist);
+    if (!archiveBuild) throw new Error('The full Season 2 package is missing from the verified catalog.');
+    const packagePlan = await planFullSeasonPackage({
+      archiveBuild,
+      outputDir: paths.dataRoot,
+      enginePackageRoot,
+      signal,
+    });
+    libraryPrepared = { descriptor, packagePlan, paths, preparedAt: Date.now() };
+    return libraryPrepared;
+  }
   const response = await fetch(CHANNEL_URL, {
     headers: { accept: 'application/json', 'user-agent': 'Rewynd/1.1' },
     signal: signal || AbortSignal.timeout(45_000),
@@ -648,23 +772,36 @@ async function prepareLibrary(signal) {
   if (raw.length > 256_000) throw new Error('Season channel response is unexpectedly large');
   const channel = parseChannelManifest(raw);
   const { manifest } = await fetchBuildManifest({ reference: channel, signal });
-  const paths = libraryPaths();
-  const plan = await planInstall({ manifest, outputDir: paths.outputDir, cacheDir: paths.cacheDir, signal });
-  libraryPrepared = { channel, manifest, plan, paths, preparedAt: Date.now() };
+  const packagePlan = await planFullSeasonPackage({
+    manifest,
+    expectedSeason: descriptor.changelist,
+    outputDir: paths.outputDir,
+    cacheDir: paths.cacheDir,
+    enginePackageRoot,
+    signal,
+  });
+  libraryPrepared = { descriptor, channel, manifest, packagePlan, paths, preparedAt: Date.now() };
   return libraryPrepared;
 }
 
 function libraryPlanSummary(plan) {
+  const client = plan.client;
+  const manifestPlan = client.plan || {};
   return {
-    verifiedFiles: plan.verifiedFiles.length,
-    pendingFiles: plan.pendingFiles.length,
-    neededChunks: plan.neededChunks.size,
-    downloadBytes: plan.downloadSize,
-    installBytes: plan.installSize,
-    cachedChunkBytes: plan.cachedChunkBytes,
-    missingChunkBytes: plan.missingChunkBytes,
-    cachedFileObjects: plan.cachedFileObjects,
-    cachedFileObjectBytes: plan.cachedFileObjectBytes,
+    verifiedFiles: Array.isArray(manifestPlan.verifiedFiles) ? manifestPlan.verifiedFiles.length : 0,
+    pendingFiles: Array.isArray(manifestPlan.pendingFiles) ? manifestPlan.pendingFiles.length : 0,
+    neededChunks: manifestPlan.neededChunks?.size || 0,
+    downloadBytes: client.downloadBytes,
+    intermediateBytes: client.intermediateBytes,
+    installBytes: client.installBytes,
+    contentBytes: plan.content.totalBytes,
+    completedBytes: plan.completedBytes,
+    totalBytes: plan.totalBytes,
+    cachedChunkBytes: manifestPlan.cachedChunkBytes || client.completedBytes || 0,
+    missingChunkBytes: manifestPlan.missingChunkBytes || Math.max(0, client.downloadBytes - (client.completedBytes || 0)),
+    cachedFileObjects: manifestPlan.cachedFileObjects || 0,
+    cachedFileObjectBytes: manifestPlan.cachedFileObjectBytes || 0,
+    includesHistoricalContent: true,
   };
 }
 
@@ -675,52 +812,51 @@ function toWindowsPath(prefix, target) {
   return `C:\\${relative.split(path.sep).join('\\')}`;
 }
 
-function registerLibraryBuild(manifest, paths) {
-  let settings = {};
-  try { settings = JSON.parse(fs.readFileSync(paths.launcherSettings, 'utf8')); } catch { settings = {}; }
-  settings.Builds = Array.isArray(settings.Builds) ? settings.Builds : [];
-  const executable = String(manifest.launchExe || 'FortniteGame/Binaries/Win64/FortniteLauncher.exe').replace(/\//g, '\\');
-  const windowsOutput = toWindowsPath(paths.prefix, paths.outputDir);
-  const changelist = Number(/CL-(\d+)/i.exec(manifest.buildVersion || '')?.[1] || 0);
-  const clientArguments = `-epicapp=Fortnite -epicenv=Prod -epicportal -SkipPatchCheck${manifest.launchCommand ? ` ${String(manifest.launchCommand).trim()}` : ''}`;
-  const record = {
-    Name: `${LIBRARY_LABEL}${changelist ? ` (CL-${changelist})` : ''}`,
-    Path: windowsOutput,
-    Changelist: changelist,
-    EraId: 14,
-    Executable: executable,
-    ClientArguments: clientArguments,
-    ServerArguments: '-epicapp=Fortnite -epicenv=Prod -epicportal -SkipPatchCheck -nullrhi -nosplash -nosound -McpRegion=NA',
-    UseHttpProxy: true,
-    ClientDlls: ['Redirect', 'Client'],
-    ServerDlls: ['Redirect', 'Server'],
-    ReTiltedDefaultsAdded: false,
-    ExtraServers: 0,
-    ExecutablePath: `${windowsOutput}\\${executable}`,
-  };
-  const existing = settings.Builds.findIndex((build) => build.Path === windowsOutput || build.Changelist === record.Changelist);
-  if (existing >= 0) settings.Builds[existing] = { ...settings.Builds[existing], ...record };
-  else settings.Builds.push(record);
-  fs.mkdirSync(path.dirname(paths.launcherSettings), { recursive: true });
-  const temporary = `${paths.launcherSettings}.${process.pid}.tmp`;
-  fs.writeFileSync(temporary, `${JSON.stringify(settings, null, 2)}\n`, 'utf8');
-  fs.renameSync(temporary, paths.launcherSettings);
-  return record;
+function registerLibraryBuild(completion, paths) {
+  const { descriptor } = paths;
+  return registerSeasonBuild({
+    settingsPath: paths.launcherSettings,
+    hostSettingsPath: paths.hostLauncherSettings,
+    root: toWindowsPath(paths.prefix, paths.outputDir),
+    changelist: completion.changelist,
+    eraId: completion.eraId,
+    version: descriptor.version,
+    label: descriptor.label,
+    launchExe: completion.marker.launchExe,
+    packageFields: {
+      SeasonPackage: completion.registration.SeasonPackage,
+      SeasonPackageContentSha256: completion.registration.SeasonPackageContentSha256,
+      LiveEvent: completion.registration.LiveEvent,
+      LiveEventPlaylist: completion.registration.LiveEventPlaylist,
+    },
+  });
 }
 
-async function libraryStatus() {
-  const paths = libraryPaths();
-  let installed = false;
-  let build = null;
-  try {
-    build = JSON.parse(fs.readFileSync(paths.marker, 'utf8'));
-    installed = build.id === LIBRARY_ID && fs.existsSync(path.join(paths.outputDir, build.launchExe));
-  } catch { /* not installed */ }
+async function libraryStatus(eraId = 14) {
+  const descriptor = seasonLibrary(eraId);
+  const paths = libraryPaths(Number(eraId));
+  const inspection = await inspectSeasonPackage({
+    descriptor,
+    markerPath: paths.marker,
+    outputDir: paths.outputDir,
+    windowsRoot: toWindowsPath(paths.prefix, paths.outputDir),
+    settingsPath: paths.launcherSettings,
+    enginePackageRoot: (await getEngineStatus()).packageRoot,
+  });
+  const build = inspection.build || {
+    id: descriptor.id,
+    label: descriptor.label,
+    buildVersion: descriptor.version,
+    changelist: descriptor.changelist,
+    eraId: Number(eraId),
+    launchExe: 'FortniteGame/Binaries/Win64/FortniteLauncher.exe',
+  };
   const cache = await getCacheStats({ cacheDir: paths.cacheDir });
   return {
-    id: LIBRARY_ID,
-    label: LIBRARY_LABEL,
-    installed,
+    id: descriptor.id,
+    label: descriptor.label,
+    eraId: Number(eraId),
+    installed: inspection.installed,
     build,
     outputDir: paths.outputDir,
     cacheDir: paths.cacheDir,
@@ -806,6 +942,8 @@ ipcMain.handle('engine:verify', () => verifyEngine());
 ipcMain.handle('engine:cancel', () => cancelEngineWork());
 ipcMain.handle('engine:launch', () => openGame(state.era));
 ipcMain.handle('engine:season:select', (_event, eraId) => selectEngineSeason(Number(eraId)));
+ipcMain.handle('engine:events:get', (_event, eraId) => hostEventRequest(Number(eraId)));
+ipcMain.handle('engine:events:set', (_event, eraId, change) => hostEventRequest(Number(eraId), change));
 ipcMain.handle('engine:reveal', () => revealEngine());
 ipcMain.handle('engine:graphics:get', () => ({
   preset: normalizePreset(state.graphicsPreset),
@@ -819,83 +957,97 @@ ipcMain.handle('engine:graphics:set', (_event, requested) => {
   broadcast('state:changed', state);
   return { ok: true, ...result };
 });
-ipcMain.handle('library:status', () => libraryStatus());
-ipcMain.handle('library:plan', async () => {
-  const prepared = await prepareLibrary();
+ipcMain.handle('library:status', (_event, eraId = 14) => libraryStatus(Number(eraId)));
+ipcMain.handle('library:plan', async (_event, eraId = 14) => {
+  const descriptor = seasonLibrary(Number(eraId));
+  const prepared = await prepareLibrary(Number(eraId));
   return {
-    id: LIBRARY_ID,
-    label: LIBRARY_LABEL,
-    buildVersion: prepared.manifest.buildVersion,
-    plan: libraryPlanSummary(prepared.plan),
+    id: descriptor.id,
+    label: descriptor.label,
+    eraId: Number(eraId),
+    buildVersion: prepared.packagePlan.version,
+    plan: libraryPlanSummary(prepared.packagePlan),
   };
 });
-ipcMain.handle('library:install', () => {
-  if (libraryJob) return { ok: true, already: true };
+ipcMain.handle('library:install', (_event, eraId = 14) => {
+  const requestedEra = Number(eraId);
+  const descriptor = seasonLibrary(requestedEra);
+  if (libraryJob) {
+    if (libraryJob.id === descriptor.id) return { ok: true, already: true };
+    return { ok: false, error: 'Finish or pause the current season before starting another one.' };
+  }
   libraryController = new AbortController();
   libraryLastResult = null;
-  libraryJob = {
-    id: LIBRARY_ID,
+  const job = {
+    id: descriptor.id,
+    eraId: requestedEra,
+    label: descriptor.label,
     stage: 'preparing',
     completedBytes: 0,
     totalBytes: 0,
+    wholeCompletedBytes: 0,
+    wholeTotalBytes: 0,
     networkBytes: 0,
     controller: libraryController,
   };
+  libraryJob = job;
   broadcast('library:status', libraryJobState());
   libraryJob.promise = (async () => {
     let lastProgress = 0;
     try {
-      const prepared = libraryPrepared || await prepareLibrary(libraryController.signal);
-      libraryJob.stage = 'downloading';
-      libraryJob.totalBytes = prepared.plan.downloadSize;
+      const prepared = libraryPrepared?.descriptor.id === descriptor.id
+        ? libraryPrepared
+        : await prepareLibrary(requestedEra, libraryController.signal);
+      job.stage = 'downloading-and-preparing';
+      job.totalBytes = prepared.packagePlan.totalBytes;
+      job.completedBytes = prepared.packagePlan.completedBytes;
+      job.wholeTotalBytes = prepared.packagePlan.totalBytes;
+      job.wholeCompletedBytes = prepared.packagePlan.completedBytes;
+      fs.rmSync(prepared.paths.marker, { force: true });
       broadcast('library:status', libraryJobState());
-      const result = await installBuild({
-        manifest: prepared.manifest,
-        mirrors: prepared.channel.mirrors,
-        outputDir: prepared.paths.outputDir,
-        cacheDir: prepared.paths.cacheDir,
+      const result = await installFullSeasonPackage({
+        plan: prepared.packagePlan,
+        mirrors: prepared.channel?.mirrors || [],
         materialize: 'auto',
         concurrency: 4,
         signal: libraryController.signal,
         onProgress(event) {
           const now = Date.now();
-          if (now - lastProgress < 250 && event.type !== 'install-complete') return;
+          if (now - lastProgress < 250 && event.type !== 'full-season-complete') return;
           lastProgress = now;
-          if (!libraryJob) return;
-          libraryJob.completedBytes = event.completedBytes ?? libraryJob.completedBytes;
-          libraryJob.networkBytes = event.networkBytes ?? libraryJob.networkBytes;
-          libraryJob.completedChunks = event.completedChunks ?? libraryJob.completedChunks;
-          libraryJob.totalChunks = event.totalChunks ?? libraryJob.totalChunks;
-          libraryJob.totalBytes = event.totalBytes ?? libraryJob.totalBytes;
-          libraryJob.currentFile = event.filename || libraryJob.currentFile;
-          broadcast('library:progress', { id: LIBRARY_ID, ...libraryJobState(), event: event.type });
+          if (libraryJob !== job) return;
+          job.completedBytes = event.completedBytes ?? job.completedBytes;
+          job.wholeCompletedBytes = event.completedBytes ?? job.wholeCompletedBytes;
+          job.totalBytes = event.totalBytes ?? job.totalBytes;
+          job.wholeTotalBytes = event.totalBytes ?? job.wholeTotalBytes;
+          job.networkBytes = event.networkBytes ?? job.networkBytes;
+          job.stage = event.stage || job.stage;
+          broadcast('library:progress', { id: descriptor.id, eraId: requestedEra, ...libraryJobState(), event: event.event || event.type });
         },
       });
-      libraryJob.stage = 'finalizing';
+      job.stage = 'finalizing';
       broadcast('library:status', libraryJobState());
-      const registered = registerLibraryBuild(prepared.manifest, prepared.paths);
-      const build = {
-        id: LIBRARY_ID,
-        label: LIBRARY_LABEL,
-        buildVersion: prepared.manifest.buildVersion,
-        launchExe: prepared.manifest.launchExe,
-        installedAt: new Date().toISOString(),
-        materializedMethods: result.materializedMethods,
-      };
-      fs.writeFileSync(prepared.paths.marker, `${JSON.stringify(build, null, 2)}\n`, 'utf8');
+      // Persist the complete marker before registration. If either write fails,
+      // status still requires both sides and cannot call a client-only install complete.
+      writeFileAtomic(prepared.paths.marker, result.marker);
+      const registered = registerLibraryBuild(result, prepared.paths);
       libraryLastResult = {
         ok: true,
-        label: LIBRARY_LABEL,
-        registeredName: registered.Name,
-        networkBytes: result.networkBytes,
-        materializedSharedBytes: result.materializedSharedBytes,
-        materializedCopiedBytes: result.materializedCopiedBytes,
-        materializedMethods: result.materializedMethods,
+        id: descriptor.id,
+        eraId: requestedEra,
+        label: descriptor.label,
+        registeredName: registered.name,
+        networkBytes: job.networkBytes,
+        contentBytes: result.content.totalBytes,
+        liveEvent: result.content.liveEvent.id,
+        ltm: result.content.ltm.id,
       };
       broadcast('library:done', libraryLastResult);
     } catch (error) {
       libraryLastResult = {
         ok: false,
+        id: descriptor.id,
+        eraId: requestedEra,
         cancelled: error?.name === 'AbortError',
         error: error?.name === 'AbortError' ? 'Download paused. Verified data is kept for the next resume.' : String(error?.message || error),
       };
@@ -915,16 +1067,19 @@ ipcMain.handle('library:cancel', () => {
 });
 ipcMain.handle('library:cleanup', async () => {
   if (libraryJob) throw new Error('Finish or cancel the active download before cleanup.');
-  return cleanupCache({ cacheDir: libraryPaths().cacheDir, olderThanMs: 24 * 60 * 60 * 1000 });
+  const eraId = SEASON_LIBRARIES[state.era] ? state.era : 14;
+  return cleanupCache({ cacheDir: libraryPaths(eraId).cacheDir, olderThanMs: 24 * 60 * 60 * 1000 });
 });
 ipcMain.handle('library:clear-cache', async () => {
   if (libraryJob) throw new Error('Finish or cancel the active download before clearing the cache.');
-  const paths = libraryPaths();
+  const eraId = SEASON_LIBRARIES[state.era] ? state.era : 14;
+  const paths = libraryPaths(eraId);
   await fs.promises.rm(paths.cacheDir, { recursive: true, force: true });
   return { ok: true, cacheDir: paths.cacheDir };
 });
 ipcMain.handle('library:reveal', () => {
-  const paths = libraryPaths();
+  const eraId = SEASON_LIBRARIES[state.era] ? state.era : 14;
+  const paths = libraryPaths(eraId);
   if (fs.existsSync(paths.outputDir)) shell.showItemInFolder(paths.outputDir);
   return { ok: fs.existsSync(paths.outputDir) };
 });
@@ -1074,34 +1229,33 @@ async function runSmoke() {
   const ui = await launcherWin.webContents.executeJavaScript(`({
     hasApi: Boolean(window.rewynd),
     eras: Array.isArray(window.REWYND_ERAS) ? window.REWYND_ERAS.length : 0,
-    nav: document.querySelectorAll('.nav-item').length,
-    heroTitle: document.querySelector('#home-hero-title')?.textContent || '',
-    lockerCards: document.querySelectorAll('.locker-card').length,
-    eraRows: document.querySelectorAll('.era-row').length,
-    battleworldTile: document.querySelector('[data-battleworld]')?.textContent.includes('Battleworld') || false,
-    battleworldUrl: new URL('?experience=battleworld', 'https://adiwaddy.github.io/rewynd-archive/').href,
-    activeTab: document.querySelector('.tab-panel.active')?.id || '',
+    nav: document.querySelectorAll('.nav-button').length,
+    seasonTitle: document.querySelector('#season-title')?.textContent || '',
+    seasonOptions: document.querySelector('#season-select')?.options.length || 0,
+    packageTitle: document.querySelector('#package-title')?.textContent || '',
+    eventCards: document.querySelectorAll('#home-event-grid .event-card').length,
+    activeTab: document.querySelector('.page.active')?.id || '',
   })`, true);
   const lockerReport = await launcherWin.webContents.executeJavaScript(`(async () => {
-    document.querySelector('.nav-item[data-tab="locker"]').click();
-    const input = document.querySelector('#locker-search-input');
+    document.querySelector('.nav-button[data-tab="locker"]').click();
+    const input = document.querySelector('#locker-search');
     input.value = 'Solid Snake';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     const count = document.querySelector('#locker-count').textContent;
-    const first = document.querySelector('[data-cosmetic]');
+    const first = document.querySelector('[data-outfit]');
     if (!first) return { ok: false, count };
     first.click();
-    const detailName = document.querySelector('#cosmetic-detail-name').textContent;
+    const detailName = document.querySelector('#cosmetic-name').textContent;
     const modalOpen = document.querySelector('#cosmetic-modal').classList.contains('open');
     document.querySelector('#cosmetic-equip').click();
     const equipped = await window.rewynd.getState();
-    document.querySelector('.nav-item[data-tab="home"]').click();
+    document.querySelector('.nav-button[data-tab="home"]').click();
     return {
       ok: modalOpen && detailName === 'Solid Snake' && equipped.outfitName === 'Solid Snake',
       count,
       detailName,
       equipped: equipped.outfitName,
-      hasRender: Boolean(document.querySelector('#user-avatar.custom-cosmetic')),
+      hasRender: Boolean(document.querySelector('#profile-art img, #profile-art svg')),
     };
   })()`, true);
   const engineReport = await launcherWin.webContents.executeJavaScript(`(async () => {
@@ -1120,9 +1274,30 @@ async function runSmoke() {
       graphicsPresets: presets.presets.map((preset) => preset.id),
     };
   })()`, true);
+  const packageReport = await launcherWin.webContents.executeJavaScript(`(async () => {
+    const [season2, season4] = await Promise.all([
+      window.rewynd.getLibraryStatus(12),
+      window.rewynd.getLibraryStatus(14),
+    ]);
+    return {
+      ok: season2.id === 'chapter2-season2' && season4.id === 'chapter2-season4'
+        && season2.eraId === 12 && season4.eraId === 14
+        && season2.installed === false && season4.installed === false,
+      season2: { id: season2.id, eraId: season2.eraId, installed: season2.installed },
+      season4: { id: season4.id, eraId: season4.eraId, installed: season4.installed },
+      packageTitle: await (async () => {
+        const select = document.querySelector('#season-select');
+        select.value = '14';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        return document.querySelector('#package-title')?.textContent || '';
+      })(),
+      eventCards: document.querySelectorAll('#home-event-grid .event-card').length,
+    };
+  })()`, true);
   const bridgeReport = await checkLocalBridgeSmoke();
   await localBridge?.stop();
-  const result = { ok: lockerReport.ok && engineReport.ok && bridgeReport.ok && ui.hasApi && ui.battleworldTile && ui.battleworldUrl === 'https://adiwaddy.github.io/rewynd-archive/?experience=battleworld', ui, locker: lockerReport, engine: engineReport, bridge: bridgeReport };
+  const result = { ok: lockerReport.ok && engineReport.ok && packageReport.ok && packageReport.packageTitle.includes('One install') && packageReport.eventCards > 0 && bridgeReport.ok && ui.hasApi && ui.nav === 4 && ui.seasonOptions === 15, ui, locker: lockerReport, engine: engineReport, package: packageReport, bridge: bridgeReport };
   console.log('[smoke] result', JSON.stringify(result));
   app.exit(result.ok ? 0 : 2);
 }

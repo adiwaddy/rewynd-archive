@@ -9,6 +9,7 @@ const { spawn } = require('node:child_process');
 const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
+const { pathToFileURL } = require('node:url');
 
 const {
   parseBuildManifest,
@@ -32,6 +33,7 @@ const {
   planFullSeasonPackage,
   installFullSeasonPackage,
   completeFullSeasonPackage,
+  validateSupportModules,
 } = require('./retrac-engine.cjs');
 
 function encodeBytes(bytes) {
@@ -537,8 +539,30 @@ test('14.60 full season package binds exact client and historical content comple
   const fixture = makeFullSeasonFixture();
   assert.equal(resolveSeasonPackage('12.61').changelist, 13498980);
   assert.equal(resolveSeasonPackage('14.60').changelist, 14786821);
+  assert.equal(resolveSeasonPackage(13498980).version, '12.61');
+  assert.equal(resolveSeasonPackage(14786821).version, '14.60');
   assert.equal(resolveSeasonPackage(fixture.manifest).changelist, 14786821);
   assert.throws(() => resolveSeasonPackage('++Fortnite+Release-14.60-CL-13498980-Windows'), /does not match/);
+  const sourceRoot = path.join(__dirname, '..', '..', 'engine', 'backend', 'src');
+  const modules = {};
+  for (const [key, file] of Object.entries({
+    capabilities: 'builds/capabilities.js',
+    liveEvents: 'events/liveevents.js',
+    eventPlaylists: 'events/eventplaylists.js',
+    ltms: 'events/ltms.js',
+  })) modules[key] = await import(pathToFileURL(path.join(sourceRoot, file)).href);
+  const season = resolveSeasonPackage('14.60');
+  assert.equal(validateSupportModules(season, modules).liveEvent.id, 'galactusEvent1460');
+  assert.throws(() => validateSupportModules(season, {
+    ...modules,
+    capabilities: {
+      ...modules.capabilities,
+      capabilityManifest(build) {
+        const manifest = modules.capabilities.capabilityManifest(build);
+        return { ...manifest, seasonPackage: { ...manifest.seasonPackage, id: 'wrong-package' } };
+      },
+    },
+  }), /package identity does not match/);
   await withTemp(async (root) => {
     const handler = chunkRequestHandler(fixture);
     await withServer(handler, async (base) => {

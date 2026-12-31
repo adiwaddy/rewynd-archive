@@ -225,8 +225,71 @@ test('local season detection reports real files without exposing profile paths',
   assert.equal(report.seasons[0].installed, true);
   assert.equal(JSON.stringify(report).includes(root), false);
   assert.equal(windowsExecutablePath('C:\\..\\outside', { platform: 'darwin', prefixDir }), null);
+  const currentRelative = 'users/player/AppData/Local/RewyndFN/Builds/Chapter 1 Seasons/1.8/Fortnite/Fortnite/FortniteGame/Binaries/Win64/FortniteClient-Win64-Shipping.exe';
+  const currentExe = path.join(prefixDir, 'drive_c', ...currentRelative.split('/'));
+  await fsp.mkdir(path.dirname(currentExe), { recursive: true });
+  await fsp.writeFile(currentExe, 'fixture');
+  const currentRoot = currentRelative.slice(0, currentRelative.indexOf('/FortniteGame/')).replaceAll('/', '\\');
+  await fsp.writeFile(settingsPath, JSON.stringify({
+    BuildPath: `C:\\${currentRoot}`,
+    Library: [{ Root: `C:\\${currentRoot}`, Version: '1.8', Changelist: 3724489 }],
+  }));
+  const currentReport = readSeasonLibrary({ settingsPath, platform: 'darwin', prefixDir });
+  assert.equal(currentReport.seasons[0].installed, true, 'Library builds use their real Shipping executable');
+  assert.equal(currentReport.selectedSeason, 'RewyndFN 1.8 (CL-3724489)');
   report.seasons[0].installed = false;
   assert.equal(readSeasonLibrary({ settingsPath: path.join(root, 'missing.json'), platform: 'darwin', prefixDir }).offlineReady, false);
+});
+
+test('full-season local status requires a matching client and event receipt', async (t) => {
+  const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'rewynd-full-season-library-'));
+  t.after(() => fsp.rm(root, { recursive: true, force: true }));
+  const prefixDir = path.join(root, 'prefix');
+  const outputDir = path.join(prefixDir, 'drive_c', 'Builds', 'Season4');
+  const launchExe = path.join(outputDir, 'FortniteGame', 'Binaries', 'Win64', 'FortniteLauncher.exe');
+  await fsp.mkdir(path.dirname(launchExe), { recursive: true });
+  await fsp.writeFile(launchExe, 'real client');
+  const windowsRoot = 'C:\\Builds\\Season4';
+  const sha256 = 'a'.repeat(64);
+  const settingsPath = path.join(root, 'settings.json');
+  const registration = {
+    Root: windowsRoot,
+    Version: '14.60',
+    Changelist: 14786821,
+    EraId: 14,
+    SeasonPackage: 'rewynd.full-season-package.v1',
+    SeasonPackageContentSha256: sha256,
+    LiveEvent: 'galactusEvent1460',
+    LiveEventPlaylist: 'galactusEvent',
+  };
+  await fsp.writeFile(settingsPath, JSON.stringify({ BuildPath: windowsRoot, Library: [registration] }));
+  const status = () => readSeasonLibrary({ settingsPath, platform: 'darwin', prefixDir });
+  assert.equal(status().seasons[0].installed, false, 'client files alone are not a complete season');
+  assert.equal(status().seasons[0].packageRequired, true);
+  assert.equal(status().seasons[0].packageReady, false);
+  assert.equal(status().offlineReady, false);
+
+  const marker = {
+    contract: 'rewynd.full-season-package.v1',
+    id: 'chapter2-season4',
+    buildVersion: '14.60',
+    changelist: 14786821,
+    eraId: 14,
+    launchExe: 'FortniteGame/Binaries/Win64/FortniteLauncher.exe',
+    content: {
+      contract: 'rewynd.full-season-package.v1', sha256,
+      liveEvent: 'galactusEvent1460', ltm: 'galactusEvent', totalBytes: 100, networkBytes: 0,
+    },
+  };
+  await fsp.writeFile(path.join(outputDir, '.rewynd-build.json'), JSON.stringify(marker));
+  assert.equal(status().seasons[0].installed, true);
+  assert.equal(status().seasons[0].packageReady, true);
+  assert.equal(status().offlineReady, true);
+  assert.equal(JSON.stringify(status()).includes(root), false, 'no native profile paths leak to Chrome');
+
+  await fsp.writeFile(settingsPath, JSON.stringify({ BuildPath: windowsRoot, Library: [{ ...registration, SeasonPackageContentSha256: 'b'.repeat(64) }] }));
+  assert.equal(status().seasons[0].installed, false, 'a stale Engine registration cannot bypass the package receipt');
+  assert.equal(status().seasons[0].packageReady, false);
 });
 
 test('raw HTTP cannot bypass the JSON body limit', async (t) => {

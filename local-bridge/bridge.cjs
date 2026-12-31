@@ -50,6 +50,8 @@ function publicEngineStatus(status = {}) {
       changelist: Number.isSafeInteger(season.changelist) ? season.changelist : null,
       installed: Boolean(season.installed),
       selected: Boolean(season.selected),
+      packageRequired: Boolean(season.packageRequired),
+      packageReady: season.packageRequired ? season.packageReady === true : null,
     })) : [],
   };
   if (Number.isFinite(status.freeGb)) result.freeGb = Number(status.freeGb);

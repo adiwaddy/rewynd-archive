@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Dict, List
 
 from .config import Config
-from .game import GameError, wpf_build_record
+from .game import GameError, season_package_for_build, wpf_build_record
 from .util import ConfigError
 
 
@@ -69,6 +69,19 @@ process.stdout.write(JSON.stringify(result));
         capabilities = manifest.get("capabilities")
         if not isinstance(capabilities, dict) or any(capabilities.get(name) is not True for name in ("battleRoyale", "matchmaking", "bots")):
             problems.append(f"Era {era}: backend capabilities do not provide Battle Royale, matchmaking and bots")
+        package = season_package_for_build(mapped_builds[era])
+        if package is not None:
+            declared = manifest.get("seasonPackage")
+            live_event = declared.get("liveEvent") if isinstance(declared, dict) else None
+            ltm = declared.get("ltm") if isinstance(declared, dict) else None
+            if not isinstance(declared, dict) or any((
+                declared.get("contract") != package["contract"],
+                declared.get("id") != package["id"],
+                not isinstance(live_event, dict) or live_event.get("id") != package["live_event"],
+                not isinstance(ltm, dict) or ltm.get("id") != package["ltm"],
+                ltm.get("event") != package["live_event"] if isinstance(ltm, dict) else True,
+            )):
+                problems.append(f"Era {era}: the installed backend does not expose this season's live event package")
     return problems
 
 

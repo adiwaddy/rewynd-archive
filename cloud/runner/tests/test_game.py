@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from rewynd_runner.game import GameDriver, GameError
+from rewynd_runner.game import GameDriver, GameError, season_package_for_build
 from rewynd_runner.util import ConfigError
 
 from tests.helpers import config_for, session
@@ -58,6 +58,52 @@ class GameDriverTests(unittest.TestCase):
             changed[key] = wrong
             with self.assertRaises(GameError):
                 driver.validate_readiness(changed, plan)
+
+    def test_packaged_builds_bind_live_event_support_to_readiness(self):
+        driver = GameDriver(config_for(self.root))
+        self.assertIsNone(season_package_for_build(12353830))
+        for build, event, playlist in (
+            (13498980, "theDevice1261", "Playlist_Fritter_40"),
+            (14786821, "galactusEvent1460", "Playlist_Junior_32"),
+        ):
+            package = season_package_for_build(build)
+            self.assertEqual(package["contract"], "rewynd.full-season-package.v1")
+            self.assertEqual(package["live_event"], event)
+            plan = driver.prepare(session())
+            plan["build"] = build
+            plan["season_package"] = package
+            value = {
+                "ready": True,
+                "session_id": plan["session_id"],
+                "ready_nonce": plan["ready_nonce"],
+                "player_name": plan["player_name"],
+                "era": plan["era"],
+                "mode": plan["mode"],
+                "build": build,
+                "playlist": plan["playlist"],
+                "season_package": package,
+                "live_event": event,
+                "live_event_playlist": playlist,
+                "game_pid": os.getpid(),
+                "backend_online": True,
+                "match_online": True,
+                "human_count": 1,
+                "bot_count": 50,
+            }
+            ready = driver.validate_readiness(value, plan)
+            self.assertEqual(ready["live_event"], event)
+            for key, wrong in (
+                ("season_package", {**package, "id": "wrong-package"}),
+                ("live_event", "wrongEvent"),
+                ("live_event_playlist", "Playlist_DefaultSolo"),
+            ):
+                changed = dict(value)
+                changed[key] = wrong
+                with self.assertRaises(GameError):
+                    driver.validate_readiness(changed, plan)
+            del value["live_event"]
+            with self.assertRaises(GameError):
+                driver.validate_readiness(value, plan)
 
     def test_wpf_settings_select_exact_era_mode_name_and_restore(self):
         config = config_for(
@@ -131,6 +177,11 @@ class GameDriverTests(unittest.TestCase):
         self.assertIn("$OnlinePlayers.Count -eq 1", source)
         self.assertIn("$MatchingSessions.Count -eq 1", source)
         self.assertIn("/rewynd/api/capabilities/", source)
+        self.assertIn("/admin/api/launcher/events?build=", source)
+        self.assertIn("$SeasonPackage.liveEvent.id", source)
+        self.assertIn("$_.eventOnly -eq $true", source)
+        self.assertIn("live_event_playlist = $ReadyLiveEventPlaylist", source)
+        self.assertLess(source.index("/admin/api/launcher/events?build="), source.index("$Button = Find-PlayButton"))
         self.assertIn("[string]$_.build -eq [string]$Plan.build", source)
         self.assertIn("[string]$_.playlistName -eq [string]$Plan.playlist", source)
         self.assertIn("match_online = $true", source)

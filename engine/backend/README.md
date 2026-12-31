@@ -57,6 +57,10 @@ Game sessions also expire from their actual heartbeat timestamps. Restarting the
 
 Coverage includes valid player/server tickets, the exact ticket/session expiry boundaries, clock skew, malformed fields, bad signatures/kinds, real matchmaker integration, heartbeat extension, restart invalidation, and invalid persisted timestamps. These are protocol/store tests, not a native-client or live-match result.
 
+## Full-season package identity
+
+`capabilityManifest(build)` also exposes `seasonPackage`. It is non-null only for the exact downloadable full-season clients: 12.61 / CL-13498980 (`chapter2-season2`, The Device + `theDevice`) and 14.60 / CL-14786821 (`chapter2-season4`, The Devourer of Worlds + `galactusEvent`). The object uses contract `rewynd.full-season-package.v1` and binds the package ID, live-event ID/name and event LTM identity. Other and unknown builds return `seasonPackage: null`; ordinary gameplay support must not be presented as one of these packaged event downloads. `seasonPackageManifest(build)` exposes the same lookup for local installer validation.
+
 ## Launcher event capability contract
 
 Electron can use the loopback admin endpoint without exposing the broader matchmaking overview:
@@ -89,7 +93,7 @@ For a regular LTM, write:
 
 The Infinity Gauntlet/Thanos contract is `infinityGauntlet`, playlist 33 / `Playlist_Carmine`, on **4.1 / CL-4053532 and 4.2 / CL-4072250 only**. It is not a 14.60 mode. Its description records the real behavior: the Gauntlet arrives by meteor, turns a player into Thanos, and drops when Thanos is eliminated.
 
-The existing global configuration endpoint is `POST /admin/api/matchmaking/config`; `{ "ltmOriginalDates": false, "allGameModes": false }` enables manual per-mode switches. The launcher LTM write returns 400 rather than silently changing a switch that would have no effect when either global option is on. Invalid mode/build pairs and non-boolean `enabled` values also fail with 400 without changing settings.
+Before using manual per-mode switches, explicitly write `{ "build": 4072250, "ltmOptions": { "originalDates": false, "allGameModes": false } }` to `/admin/api/launcher/events`. These global options affect all modes; Electron must not silently apply them merely because someone clicked Thanos. The existing authenticated admin endpoint `POST /admin/api/matchmaking/config` uses the equivalent `{ "ltmOriginalDates": false, "allGameModes": false }` fields and exposes the same persisted state. The launcher LTM write returns 400 rather than silently changing a switch that would have no effect when either global option is on. Invalid `ltmOptions`, mode/build pairs and non-boolean `enabled` values also fail with 400 without changing settings.
 
 ## Party join confirmation
 

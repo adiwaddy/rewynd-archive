@@ -34,6 +34,27 @@ function fixture(t) {
     fs.mkdirSync(path.dirname(executable), { recursive: true });
     fs.writeFileSync(executable, 'fixture');
   }
+  Object.assign(builds[1], {
+    SeasonPackage: 'rewynd.full-season-package.v1',
+    SeasonPackageContentSha256: 'a'.repeat(64),
+    LiveEvent: 'galactusEvent1460',
+    LiveEventPlaylist: 'galactusEvent',
+  });
+  fs.writeFileSync(path.join(prefixDir, 'drive_c', 'rewynd-fourteen', '.rewynd-build.json'), JSON.stringify({
+    contract: 'rewynd.full-season-package.v1',
+    id: 'chapter2-season4',
+    changelist: 14786821,
+    eraId: 14,
+    launchExe: 'FortniteGame/Binaries/Win64/FortniteLauncher.exe',
+    content: {
+      contract: 'rewynd.full-season-package.v1',
+      sha256: 'a'.repeat(64),
+      liveEvent: 'galactusEvent1460',
+      ltm: 'galactusEvent',
+      totalBytes: 1,
+      networkBytes: 0,
+    },
+  }));
   fs.writeFileSync(settingsPath, JSON.stringify({
     Version: 3,
     SelectedBuild: builds[0].Name,
@@ -90,6 +111,14 @@ test('does not mark an era selected when its executable is absent', async (t) =>
   assert.equal(result.ok, false);
   assert.equal(result.code, 'season-not-installed');
   assert.equal(JSON.parse(fs.readFileSync(settingsPath, 'utf8')).SelectedBuild, builds[0].Name);
+});
+
+test('does not select a client-only 14.60 install without its event package receipt', async (t) => {
+  const { prefixDir, settingsPath } = fixture(t);
+  fs.rmSync(path.join(prefixDir, 'drive_c', 'rewynd-fourteen', '.rewynd-build.json'));
+  const result = await select({ eraId: 14, settingsPath, prefixDir });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'season-not-installed');
 });
 
 test('blocks a build change while the Engine is running', async (t) => {

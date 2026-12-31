@@ -26,6 +26,30 @@ MODE_PLAYLISTS = {
 }
 
 
+SEASON_PACKAGES = {
+    13498980: {
+        "contract": "rewynd.full-season-package.v1",
+        "id": "chapter2-season2",
+        "live_event": "theDevice1261",
+        "ltm": "theDevice",
+        "event_playlist": "Playlist_Fritter_40",
+    },
+    14786821: {
+        "contract": "rewynd.full-season-package.v1",
+        "id": "chapter2-season4",
+        "live_event": "galactusEvent1460",
+        "ltm": "galactusEvent",
+        "event_playlist": "Playlist_Junior_32",
+    },
+}
+
+
+def season_package_for_build(build: Any) -> Optional[Dict[str, Any]]:
+    """Return the canonical package identity only for the two exact event builds."""
+    package = SEASON_PACKAGES.get(build)
+    return dict(package) if package is not None else None
+
+
 class GameError(RuntimeError):
     pass
 
@@ -122,6 +146,7 @@ class GameDriver:
             "mode": mode,
             "build": build,
             "playlist": MODE_PLAYLISTS[mode],
+            "season_package": season_package_for_build(build),
             "backend_url": self.config.engine_backend_url,
             "client_path": client_path,
             "bot_count": 50,
@@ -229,6 +254,10 @@ class GameDriver:
         }
         if plan.get("build") is not None:
             expected["build"] = plan["build"]
+        if plan.get("season_package"):
+            expected["season_package"] = plan["season_package"]
+            expected["live_event"] = plan["season_package"]["live_event"]
+            expected["live_event_playlist"] = plan["season_package"]["event_playlist"]
         for key, expected_value in expected.items():
             if value.get(key) != expected_value:
                 raise GameError(f"Game readiness {key} does not match this session")

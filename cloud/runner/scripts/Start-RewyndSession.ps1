@@ -94,6 +94,27 @@ if ($Capabilities.known -ne $true -or [int]$Capabilities.era.season -ne [int]$Pl
 if ($Capabilities.capabilities.battleRoyale -ne $true -or $Capabilities.capabilities.matchmaking -ne $true -or $Capabilities.capabilities.bots -ne $true) {
     throw "The selected build does not provide the required Battle Royale, matchmaking and bots capabilities"
 }
+if ($null -ne $Plan.season_package) {
+    $SeasonPackage = $Capabilities.seasonPackage
+    if ($SeasonPackage.contract -ne $Plan.season_package.contract -or
+        $SeasonPackage.id -ne $Plan.season_package.id -or
+        $SeasonPackage.liveEvent.id -ne $Plan.season_package.live_event -or
+        $SeasonPackage.ltm.id -ne $Plan.season_package.ltm -or
+        $SeasonPackage.ltm.event -ne $Plan.season_package.live_event) {
+        throw "The backend does not expose the selected season's exact live event package"
+    }
+    $EventSupport = Invoke-Backend 'GET' "/admin/api/launcher/events?build=$($Plan.build)"
+    $EventCards = @($EventSupport.events | Where-Object { $_.id -eq $Plan.season_package.live_event })
+    $EventPlaylists = @($EventSupport.ltms.list | Where-Object {
+        $_.id -eq $Plan.season_package.ltm -and
+        $_.eventOnly -eq $true -and
+        $_.playlistName -eq $Plan.season_package.event_playlist
+    })
+    if ($EventCards.Count -ne 1 -or $EventPlaylists.Count -ne 1) {
+        throw "The selected season's live event or event-only playlist is unavailable"
+    }
+    Write-Step "Verified live event $($Plan.season_package.live_event) and its event playlist"
+}
 Write-Step "Backend capability manifest accepted for CL-$($Plan.build)"
 
 $Current = Invoke-Backend 'GET' '/admin/api/settings'
@@ -180,6 +201,14 @@ if (-not $WindowReady) { throw "The real game client never opened a responsive w
 if (-not $Online) { throw "The backend must show exactly one online human with this session's player name" }
 if (-not $MatchFound) { throw "The named player did not appear alone in exactly one backend match with the requested build and playlist" }
 
+$ReadySeasonPackage = $null
+$ReadyLiveEvent = $null
+$ReadyLiveEventPlaylist = $null
+if ($null -ne $Plan.season_package) {
+    $ReadySeasonPackage = $Plan.season_package
+    $ReadyLiveEvent = [string]$Plan.season_package.live_event
+    $ReadyLiveEventPlaylist = [string]$Plan.season_package.event_playlist
+}
 $Ready = [ordered]@{
     version = 1
     ready = $true
@@ -190,6 +219,9 @@ $Ready = [ordered]@{
     mode = [string]$Plan.mode
     build = [int]$Plan.build
     playlist = [string]$Plan.playlist
+    season_package = $ReadySeasonPackage
+    live_event = $ReadyLiveEvent
+    live_event_playlist = $ReadyLiveEventPlaylist
     game_pid = $GamePid
     game_path = [string]$Plan.client_path
     backend_online = $true

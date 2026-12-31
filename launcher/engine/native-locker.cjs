@@ -439,8 +439,8 @@ function createNativeLocker(options) {
     let profile = prepared.profile;
     let ownedItem = prepared.ownedItem;
     let granted = false;
-    let auth = await authenticated(ctx);
     try {
+      const auth = await authenticated(ctx);
       if (!ownedItem && entry.pack) {
         await requestJson(ctx.baseUrl, `/admin/api/accounts/${encodeURIComponent(auth.accountId)}/locker/pack/${encodeURIComponent(entry.pack)}`, {
           method: 'POST', body: {}, headers: { 'user-agent': auth.userAgent },

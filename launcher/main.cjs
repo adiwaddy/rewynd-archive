@@ -281,7 +281,7 @@ async function nativeEquip(request) {
     const outfit = readLocalCosmetics().items.find((item) => item.id === outfitId);
     if (!outfit) return { ok: false, playable: false, code: 'native-outfit-unknown', error: 'This outfit is not in the offline catalog.' };
     const result = await nativeLocker().equip({ outfitId, styleIndex: request?.styleIndex ?? -1 });
-    if (!result.ok) return result;
+    if (!result.ok || result.confirmed !== true) return result;
     const style = result.styleIndex >= 0 ? outfit.styles?.[result.styleIndex] : null;
     state = {
       ...state,
@@ -1218,8 +1218,9 @@ ipcMain.handle('state:get', () => state);
 ipcMain.handle('state:set', (_event, patch) => {
   if (patch && typeof patch === 'object') {
     const next = { ...patch };
-    // Native confirmation is written only after the main-process MCP read-back.
-    delete next.nativeOutfit;
+    // The whole native outfit projection is main-owned. Otherwise a renderer
+    // could reuse one valid receipt while changing outfitId to another item.
+    for (const key of ['outfitId', 'outfitName', 'outfitImage', 'outfitStyleImage', 'nativeOutfit']) delete next[key];
     state = { ...state, ...next };
     saveState();
     broadcast('state:changed', state);
@@ -1384,12 +1385,20 @@ async function runSmoke() {
     }
     const before = await window.rewynd.getState();
     equip.click();
-    const after = await window.rewynd.getState();
+    const after = await window.rewynd.setState({
+      outfitId: first.dataset.outfit,
+      outfitName: 'Renderer-forged outfit',
+      outfitImage: 'forged.webp',
+      outfitStyleImage: 'forged-style.webp',
+      nativeOutfit: { templateId: 'AthenaCharacter:renderer_forged', build: '3724489', styleIndex: -1 },
+    });
     const previewOnly = equip.disabled && equip.textContent.includes('Preview only');
     const nativeNote = document.querySelector('#cosmetic-native-note').textContent;
     document.querySelector('.nav-button[data-tab="home"]').click();
     return {
-      ok: modalOpen && detailName === 'Solid Snake' && previewOnly && !after.nativeOutfit && after.outfitName === before.outfitName,
+      ok: modalOpen && detailName === 'Solid Snake' && previewOnly && !after.nativeOutfit
+        && after.outfitId === before.outfitId && after.outfitName === before.outfitName
+        && after.outfitImage === before.outfitImage && after.outfitStyleImage === before.outfitStyleImage,
       count,
       detailName,
       previewOnly,

@@ -155,6 +155,34 @@ test('unowned or invalid styles cannot become a local Equipped claim', async (t)
   assert.equal(calls, 3, 'equip MCP is never called when the outfit is not owned');
 });
 
+test('a failed MCP mutation returns an honest failure and never claims confirmation', async (t) => {
+  const data = fixture();
+  const { settingsPath, hostingPath, buildRoot } = await makeContext(t, data);
+  const bodies = [
+    { version: '1.1.0', port: 5595, dataDir: 'C:\\RewyndFN\\BackendData' },
+    { access_token: 'token-one', account_id: 'account-one' },
+    mcpProfile(data.profile),
+    { errorMessage: 'injected MCP rejection' },
+  ];
+  const locker = createNativeLocker({
+    catalog: { items: { 'rw-test': data.entry } },
+    settingsPath,
+    hostingSettingsPath: hostingPath,
+    platform: 'darwin',
+    prefixDir: '/prefix',
+    hardwareId: 'a'.repeat(64),
+    windowsPath: () => buildRoot,
+    loadBuildSupport: async () => ({ known: true, templateId: data.templateId }),
+    fetch: async () => response(bodies.shift()),
+  });
+  const result = await locker.equip({ outfitId: 'rw-test', styleIndex: 0 });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'native-request-failed');
+  assert.equal(result.error, 'injected MCP rejection');
+  assert.equal(result.confirmed, undefined);
+  assert.equal(bodies.length, 0, 'the failed command is not followed by a success read-back');
+});
+
 test('current and legacy build selections are exact', () => {
   assert.equal(selectedBuild({
     BuildPath: 'C:\\Game\\',
@@ -303,6 +331,7 @@ test('pak verification hashes exact bytes rather than trusting its filename', as
   assert.equal((await verifyPakFile(file, contract)).code, 'custom-pak-invalid');
   await fs.promises.writeFile(file, Buffer.concat([bytes, Buffer.from('x')]));
   assert.equal((await verifyPakFile(file, contract)).code, 'custom-pak-invalid');
+  assert.equal((await verifyPakFile(path.join(dir, 'missing.pak'), contract)).code, 'custom-pak-required');
 });
 
 test('all public outfits have aligned native provenance and all custom entries are exact 8.51', () => {
@@ -333,4 +362,17 @@ test('all public outfits have aligned native provenance and all custom entries a
   }
   assert.equal(custom, 41);
   assert.equal(styles, 10241);
+});
+
+test('main and renderer require native confirmation and protect its receipt', () => {
+  const main = fs.readFileSync(path.join(__dirname, '..', 'main.cjs'), 'utf8');
+  const preload = fs.readFileSync(path.join(__dirname, '..', 'preload.cjs'), 'utf8');
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'merged-ui.js'), 'utf8');
+  assert.match(main, /if \(!result\.ok \|\| result\.confirmed !== true\) return result;/);
+  assert.match(main, /for \(const key of \['outfitId', 'outfitName', 'outfitImage', 'outfitStyleImage', 'nativeOutfit'\]\) delete next\[key\];/);
+  assert.match(main, /ipcMain\.handle\('locker:native-status'/);
+  assert.match(main, /ipcMain\.handle\('locker:native-equip'/);
+  assert.match(preload, /locker:native-status/);
+  assert.match(preload, /locker:native-equip/);
+  assert.match(ui, /result\.confirmed !== true/);
 });

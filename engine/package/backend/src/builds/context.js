@@ -1,0 +1,1 @@
+import{AsyncLocalStorage as o}from"node:async_hooks";import{getBuild as u}from"./detect.js";const r=new o;function p(e,t,s){r.run(u(e),s)}const S=()=>r.getStore(),d=(e,t)=>r.run(e,t),n=new o,g=e=>n.run(!0,e),l=()=>n.getStore()===!0;export{S as currentBuild,d as inBuild,l as isOnTheServer,g as onTheServer,p as requestBuild};

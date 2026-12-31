@@ -106,6 +106,24 @@
     return new Intl.NumberFormat('en-US').format(value);
   }
 
+  /* Outfit art is mirrored into compact local WebP sprite sheets. Old cached
+     catalogs with direct image URLs still render through the <img> fallback. */
+  function cosmeticImageMarkup(source, className = '', alt = '') {
+    const base = cosmetics.sprites?.base || './cosmetics/atlas/';
+    const sheets = cosmetics.sprites?.sheets || {};
+    const match = /^sprite:([^#]+)#(\d+),(\d+)$/.exec(String(source || ''));
+    if (match) {
+      const sheet = sheets[match[1]];
+      if (sheet) {
+        const x = Number(match[2]);
+        const y = Number(match[3]);
+        const label = alt ? `role="img" aria-label="${esc(alt)}"` : 'aria-hidden="true"';
+        return `<svg class="cosmetic-sprite ${esc(className)}" viewBox="0 0 ${sheet.tile} ${sheet.tile}" preserveAspectRatio="xMidYMid meet" ${label}><image href="${esc(base + sheet.file)}" x="${-x}" y="${-y}" width="${sheet.width}" height="${sheet.height}" /></svg>`;
+      }
+    }
+    return `<img class="${esc(className)}" src="${esc(source || '')}" alt="${esc(alt)}" loading="lazy" decoding="async" />`;
+  }
+
   /* ------------------------------------------------------------------ */
   /*  Navigation                                                         */
   /* ------------------------------------------------------------------ */
@@ -186,16 +204,21 @@
     const avatar = $('#user-avatar');
     const outfit = eraById(clampEra(state.outfitEra)) || era;
     if (avatar) {
-      avatar.src = state.outfitStyleImage || state.outfitImage || eraSkinUrl(outfit);
+      const label = state.outfitName || `${outfit.name} outfit`;
+      avatar.innerHTML = cosmeticImageMarkup(state.outfitStyleImage || state.outfitImage || eraSkinUrl(outfit), 'avatar-art', label);
       avatar.classList.toggle('custom-cosmetic', Boolean(state.outfitImage));
-      avatar.title = state.outfitName || `${outfit.name} outfit`;
+      avatar.title = label;
+      avatar.setAttribute('aria-label', label);
+      avatar.querySelector('img')?.addEventListener('error', (event) => {
+        event.currentTarget.src = eraSkinUrl(outfit);
+      }, { once: true });
     }
     const callsign = $('#user-callsign');
     if (callsign) callsign.textContent = profileData().callsign;
     const userEra = $('#user-era');
     if (userEra) userEra.textContent = `${era.label} · ${era.name}`;
     const vault = $('#vault-detail');
-    if (vault) vault.textContent = gameOpen ? 'Arena window open' : 'Offline · bundled arena';
+    if (vault) vault.textContent = gameOpen ? 'Real Engine running' : 'Real Engine · local';
     const version = $('#version-chip');
     if (version) version.textContent = `v${info.version || '1.1.0'}`;
     renderEngineMini();
@@ -366,7 +389,7 @@
     grid.innerHTML = visible.map((item) => `
       <button type="button" class="locker-card ${item.id === state.outfitId ? 'selected' : ''}" data-cosmetic="${esc(item.id)}" aria-pressed="${item.id === state.outfitId}" aria-label="Preview ${esc(item.name)}">
         <span class="locker-card-glow" aria-hidden="true"></span>
-        <img src="${esc(item.icon)}" alt="${esc(item.name)}" loading="lazy" decoding="async" />
+        ${cosmeticImageMarkup(item.icon, 'locker-art', item.name)}
         <span class="locker-card-meta">
           <span>
             <strong>${esc(item.rarity)}</strong>
@@ -421,10 +444,7 @@
     if (!activeCosmetic) return;
     const item = activeCosmetic;
     const image = $('#cosmetic-detail-image');
-    if (image) {
-      image.src = activeStyleImage || item.featured;
-      image.alt = `${item.name} render`;
-    }
+    if (image) image.innerHTML = cosmeticImageMarkup(activeStyleImage || item.featured, 'cosmetic-detail-art', `${item.name} render`);
     $('#cosmetic-detail-name').textContent = item.name;
     $('#cosmetic-detail-rarity').textContent = item.rarity;
     $('#cosmetic-detail-set').textContent = item.set ? `Part of the ${item.set} set.` : 'Fully unlocked in your Rewynd locker.';

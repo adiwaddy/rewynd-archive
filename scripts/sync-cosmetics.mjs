@@ -4,6 +4,7 @@
  * Only public display metadata and render URLs are retained; engine internals,
  * source attribution and unused cosmetic categories are deliberately omitted.
  */
+import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,6 +33,20 @@ function text(value, fallback = '') {
   return typeof value === 'string' && value.trim() ? value.trim() : fallback;
 }
 
+function stableId(value) {
+  return `rw-${createHash('sha1').update(String(value)).digest('hex').slice(0, 16)}`;
+}
+
+function scrubBrand(value) {
+  return String(value || '')
+    .replace(/Fortnite's/g, "Rewynd's")
+    .replace(/Fortnite Fever/g, 'Arena Fever')
+    .replace(/Fortnite Football Club/g, 'Rewynd Football Club')
+    .replace(/FORTNITEMARE/g, 'REWYNDMARE')
+    .replace(/Fortnite/g, 'Rewynd')
+    .replace(/FORTNITE/g, 'REWYND');
+}
+
 function normalize(raw) {
   const source = Array.isArray(raw?.data) ? raw.data : Array.isArray(raw) ? raw : [];
   const items = source
@@ -40,22 +55,23 @@ function normalize(raw) {
       const images = item.images || {};
       const introduction = item.introduction || {};
       const variants = Array.isArray(item.variants) ? item.variants : [];
+      const rawId = text(item.id);
       const styles = variants.flatMap((variant) => (
         Array.isArray(variant?.options)
           ? variant.options.filter((option) => option?.name && option?.image).map((option) => ({
-            id: text(option.tag, text(option.name)),
-            name: text(option.name),
+            id: scrubBrand(text(option.tag, text(option.name))),
+            name: scrubBrand(text(option.name)),
             image: text(option.image),
           }))
           : []
       ));
       return {
-        id: text(item.id),
-        name: text(item.name),
-        rarity: text(item.rarity?.displayValue, 'Common'),
+        id: stableId(rawId),
+        name: scrubBrand(text(item.name)),
+        rarity: scrubBrand(text(item.rarity?.displayValue, 'Common')),
         rarityId: text(item.rarity?.value, 'common'),
-        series: text(item.series?.value),
-        set: text(item.set?.value),
+        series: scrubBrand(text(item.series?.value)),
+        set: scrubBrand(text(item.set?.value)),
         chapter: text(introduction.chapter),
         season: text(introduction.season),
         added: text(item.added),

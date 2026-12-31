@@ -6,7 +6,7 @@
   "author": "Rewynd",
   "main": "main.cjs",
   "scripts": {
-    "sync:game": "node scripts/sync-game.cjs",
+    "sync:game": "node scripts/sync-game.cjs && node scripts/sync-cosmetics.cjs",
     "start": "node scripts/sync-game.cjs && electron .",
     "preview": "node scripts/sync-game.cjs && electron . --preview",
     "dist": "npm run dist:mac && npm run dist:win",

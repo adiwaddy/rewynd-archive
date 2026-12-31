@@ -11,6 +11,7 @@ dist/
 launcher/node_modules/
 launcher/release/
 launcher/game/
+launcher/renderer/cosmetics/
 launcher/out/
 
 # Local env

@@ -3,7 +3,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { spawn, spawnSync } = require('node:child_process');
 const { PRESETS: GRAPHICS_PRESETS, normalizePreset, applyGraphicsPreset } = require('./engine/graphics.cjs');
-const { startEngineProcess } = require('./engine/launch-process.cjs');
+const { EngineLaunchCoordinator, startEngineProcess } = require('./engine/launch-process.cjs');
 
 const ENGINE_VERSION = '1.1.0';
 const PREVIEW = process.argv.includes('--preview');
@@ -24,6 +24,7 @@ const DEFAULT_STATE = {
 };
 
 let launcherWin = null;
+const engineLaunch = new EngineLaunchCoordinator();
 let statePath = '';
 let state = { ...DEFAULT_STATE };
 
@@ -265,12 +266,14 @@ async function readGameProfile() {
 
 async function openGame(eraId) {
   const era = Number.isInteger(eraId) ? eraId : state.era ?? 14;
-  if (state.era !== era) {
-    state.era = era;
-    saveState();
-    broadcast('state:changed', state);
-  }
-  return launchEngine();
+  return engineLaunch.run(era, async () => {
+    if (state.era !== era) {
+      state.era = era;
+      saveState();
+      broadcast('state:changed', state);
+    }
+    return launchEngine();
+  });
 }
 
 /* ------------------------------------------------------------------ */

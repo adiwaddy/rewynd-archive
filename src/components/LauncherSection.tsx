@@ -15,9 +15,9 @@ const DOWNLOADS = {
 
 const FEATURES = [
   'Native Apple silicon & Intel builds, plus Windows 10/11',
-  'Real Engine play from the desktop library',
-  'One-click Rewynd Engine install for macOS — no terminal',
-  'A console-grade library, locker and Focus Mode',
+  'Secure Chrome pairing for local Engine status and Play',
+  'One-click Rewynd Engine install for macOS — no terminal or admin password',
+  'Local career/locker data and shared season chunk downloads',
 ];
 
 export default function LauncherSection() {
@@ -27,8 +27,8 @@ export default function LauncherSection() {
         <span className="kicker lime">04 / The launcher</span>
         <h2>The full game.<br /><em>On your desktop.</em></h2>
         <p className="launcher-lead">
-          Rewynd Launcher turns your Mac or PC into a console-style drop zone. It keeps every era in one library, opens
-          the real Engine from desktop Play, and installs the complete Rewynd Engine on macOS from the Engine tab.
+          Rewynd Launcher pairs with Chrome through rewynd://play and a token-protected loopback bridge. It reports local
+          Engine and season status, opens the real client, and installs it on macOS from the Engine tab—no web-game substitute.
         </p>
         <ul className="launcher-features">
           {FEATURES.map((feature) => (

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowUpRight, Check, Cloud, CloudOff, ExternalLink, LoaderCircle, Maximize2, RefreshCw, Server, X,
+  Check, Cloud, CloudOff, ExternalLink, LoaderCircle, Maximize2, RefreshCw, Server, X,
 } from 'lucide-react';
 import {
   allocateCloudSession,
@@ -13,6 +13,7 @@ import {
   type CloudSession,
   type CloudStatus,
 } from '../lib/cloud';
+import LocalPlay from './LocalPlay';
 
 type Phase = 'idle' | 'checking' | 'allocating' | 'waiting' | 'live' | 'offline' | 'failed';
 
@@ -58,7 +59,6 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<CloudSession | null>(null);
-  const lastLaunchRequestRef = useRef(0);
   const accessTokenRef = useRef('');
   const launchGenerationRef = useRef(0);
   sessionRef.current = session;
@@ -209,18 +209,10 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
     setPhase('waiting');
   }, [eraId, playerName, refreshStatus]);
 
-  /* Study-workspace and site play actions all allocate a real cloud session. */
-  useEffect(() => {
-    if (!launchRequest || launchRequest === lastLaunchRequestRef.current) return;
-    lastLaunchRequestRef.current = launchRequest;
-    void launchCloud();
-  }, [launchRequest, launchCloud]);
-
   const retry = useCallback(() => {
     void launchCloud();
   }, [launchCloud]);
 
-  const online = status.freeSlots > 0;
   const live = phase === 'live' && isSafeStreamUrl(session?.stream_url);
   const currentStep = stepIndex(session?.status);
   const waiting = phase === 'checking' || phase === 'allocating' || phase === 'waiting';
@@ -273,21 +265,12 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
 
   return (
     <>
-      <div className="cloud-play">
-        <button type="button" className="btn btn-cloud btn-xl" onClick={() => void launchCloud()}>
-          <Cloud size={18} />
-          <span>Play the real Engine in Chrome</span>
-          <span className="btn-arrow"><ArrowUpRight size={18} /></span>
-        </button>
-        <span className={`cloud-pill ${online ? 'is-online' : ''}`}>
-          <i className="pulse-dot" />
-          {!cloudConfigured
-            ? 'Cloud not configured'
-            : online
-              ? `${status.freeSlots} cloud ${status.freeSlots === 1 ? 'slot' : 'slots'} free right now`
-              : 'Cloud unavailable · check connection'}
-        </span>
-      </div>
+      <LocalPlay
+        eraId={eraId}
+        eraName={eraName}
+        launchRequest={launchRequest}
+        onCloudFallback={launchCloud}
+      />
 
       {open && (
         <div className="cloud-overlay" role="dialog" aria-modal="true" aria-label="Rewynd Cloud play">

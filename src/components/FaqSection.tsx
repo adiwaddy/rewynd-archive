@@ -3,15 +3,15 @@ import { ArrowUpRight, ChevronDown, Focus } from 'lucide-react';
 const FAQS = [
   {
     q: 'Is Rewynd really free?',
-    a: 'Yes. Every era, CloudPlay session and launcher build is free to open. There are no accounts, ads or paid tiers on the website.',
+    a: 'Yes. Local Engine control, explicit CloudPlay fallback and launcher builds are free to open. There are no ads or paid tiers on the website.',
   },
   {
-    q: 'What does Chrome cloud play run?',
-    a: 'CloudPlay starts the full Rewynd Engine on an available remote GPU and streams that live session into Chrome. There is no separate lightweight browser arena or substitute play path on the website.',
+    q: 'What does Chrome local play run?',
+    a: 'Chrome pairs with Rewynd Launcher and opens the actual Rewynd Engine on your Mac or PC; the game does not run as browser JavaScript. Devices that cannot run it can explicitly start the same real Engine on a remote GPU. There is no browser arena or silent substitute.',
   },
   {
-    q: 'Do I need a gaming PC to play in the browser?',
-    a: 'No. The Engine runs on the assigned cloud runner, so an ordinary laptop or Chromebook can receive the stream. Stream quality and startup time depend on runner availability, network quality and browser policy.',
+    q: 'Do I need a gaming PC for local play?',
+    a: 'You need a supported macOS or Windows device capable of running the real client. Apple silicon Macs use Wine/DXMT and Rosetta; Windows runs the client directly. Other devices can use the real GPU-stream fallback when a runner is available.',
   },
   {
     q: 'What exactly does Focus Mode do?',
@@ -19,11 +19,11 @@ const FAQS = [
   },
   {
     q: 'Will it work on a restrictive school network?',
-    a: 'Maybe, but no website can guarantee that. Live play needs the configured Supabase service plus reachable stream signaling and WebRTC/TURN endpoints. If a required host or protocol is blocked, CloudPlay cannot create a usable session. The cached study workspace may still open, but the site does not offer a local arena or any circumvention service.',
+    a: 'Maybe, but no website can guarantee that. The website must first be reachable; local play also needs Rewynd Launcher and loopback permission. Once required season data is present, the Engine can work without the cloud service. GPU streaming additionally needs Supabase plus reachable signaling and WebRTC/TURN endpoints. Nothing here circumvents network policy.',
   },
   {
     q: 'Does the study workspace work offline?',
-    a: 'The opened app shell and content you have already loaded can be cached for offline use, subject to browser and device policy. Notes and checklist changes stay on your device. A live Engine cloud session always requires a connection.',
+    a: 'The opened app shell and notes can be cached for offline use, subject to browser policy. After Engine setup and required season data are present, local play and its career/locker files stay on your device. A GPU-stream session always requires a connection.',
   },
   {
     q: 'Is Rewynd affiliated with any game publisher?',

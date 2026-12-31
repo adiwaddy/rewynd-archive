@@ -245,7 +245,7 @@ export default function AccessRoot() {
           <ol className="access-steps">
             <li><span>01</span>Select the access button or press <kbd>Shift</kbd> + <kbd>R</kbd>.</li>
             <li><span>02</span>Read the connection notes and enter the word shown.</li>
-            <li><span>03</span>Continue to the real Engine cloud session.</li>
+            <li><span>03</span>Continue to the local-first real Engine connector.</li>
           </ol>
 
           {!instructionsOpen ? (
@@ -258,10 +258,10 @@ export default function AccessRoot() {
               <div className="access-notes">
                 <span>Connection notes</span>
                 <p>
-                  Unlocking continues to CloudPlay: the full Rewynd Engine runs on an available remote GPU and streams
-                  into Chrome. It needs the session service and stream host to be reachable. Network filters vary, so
-                  access is never guaranteed; this page does not circumvent a firewall or filter. Live Engine play
-                  requires a reachable cloud session.
+                  Unlocking opens local play. On a supported Mac or PC, Chrome connects to Rewynd Launcher, asks you to
+                  approve this website origin, and opens the full Engine on your device without remote video. Devices that
+                  cannot run the client can explicitly choose GPU streaming, which needs the cloud service and stream host.
+                  Network filters vary; this page never bypasses one or silently substitutes another game.
                 </p>
               </div>
               <div className="access-word-note">
@@ -320,7 +320,7 @@ export default function AccessRoot() {
           </div>
           <div className="access-core-note">
             <Check size={15} aria-hidden="true" />
-            First connection required. Cached content may be available offline afterward, subject to browser policy.
+            Local play works offline after Engine setup and required season data are present. Browser shell caching remains subject to browser policy.
           </div>
         </section>
       </main>

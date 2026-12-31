@@ -4825,6 +4825,53 @@ details[open] .faq-chevron {
 .footer-cloud.is-online { color: #9af0c4; }
 .footer-status { white-space: normal; justify-content: flex-end; row-gap: 6px; }
 
+/* Local-first Engine bridge: Chrome controls the real client, never a substitute game. */
+.local-play { max-width: 780px; }
+.local-play-primary:disabled { cursor: wait; opacity: 0.76; }
+.local-play-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+.local-play-status svg { flex-shrink: 0; margin-top: 2px; color: #9af0c4; }
+.local-play-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+.local-play-facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+.local-cloud-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.local-cloud-choice:hover { color: var(--cream); border-color: currentColor; }
+.local-spinner { animation: cloudSpin 1s linear infinite; }
+
 @media (max-width: 720px) {
   .cloud-play { align-items: stretch; flex-direction: column; }
   .cloud-play .btn { width: 100%; }

@@ -77,7 +77,7 @@ function loadInitialProfile(): Profile {
 }
 
 const MARQUEE_ITEMS = [
-  'No install', '15 eras', 'Focus Mode', 'Mac + Windows', 'Real cloud Engine', 'GPU streamed', 'One more drop', 'Chrome ready',
+  'Local first', '15 eras', 'Focus Mode', 'Mac + Windows', 'Real local Engine', 'GPU fallback', 'One more drop', 'Chrome control',
 ];
 
 const MODES = [
@@ -96,7 +96,7 @@ const HERO_MODES = ['solo', 'siphon', 'fifty', 'galactus'];
 export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowIndex: () => void; startCloudOnOpen?: boolean }) {
   const initialEra = useMemo(() => initialEraFromUrl(), []);
   const [eraId, setEraId] = useState(initialEra);
-  const [cloudRequest, setCloudRequest] = useState(() => (shouldAutoplay() || startCloudOnOpen ? 1 : 0));
+  const [playRequest, setPlayRequest] = useState(() => (shouldAutoplay() || startCloudOnOpen ? 1 : 0));
   const [focusOpen, setFocusOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [profile, setProfile] = useState<Profile>(() => loadInitialProfile());
@@ -139,9 +139,9 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
     setMenuOpen(false);
   }, [focusOpen]);
 
-  const startCloud = useCallback((id: number) => {
+  const startPlay = useCallback((id: number) => {
     setEraId(id);
-    setCloudRequest((request) => request + 1);
+    setPlayRequest((request) => request + 1);
     setFocusOpen(false);
     setMenuOpen(false);
     try {
@@ -171,7 +171,7 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
         <div className="header-inner">
           <Brand />
           <nav className={`site-nav ${menuOpen ? 'open' : ''}`} aria-label="Primary">
-            <button type="button" className="nav-focus" onClick={() => { setMenuOpen(false); startCloud(eraId); }}>Play</button>
+            <button type="button" className="nav-focus" onClick={() => { setMenuOpen(false); startPlay(eraId); }}>Play</button>
             <a href="#eras" onClick={() => setMenuOpen(false)}>Eras</a>
             <a href="#launcher" onClick={() => setMenuOpen(false)}>Launcher</a>
             <a href="#modes" onClick={() => setMenuOpen(false)}>Modes</a>
@@ -182,7 +182,7 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
             </button>
           </nav>
           <div className="header-actions">
-            <button type="button" className="btn btn-lime btn-small header-play" onClick={() => startCloud(eraId)}>
+            <button type="button" className="btn btn-lime btn-small header-play" onClick={() => startPlay(eraId)}>
               <Play size={14} fill="currentColor" /> Play free
             </button>
             <button
@@ -219,14 +219,14 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
               <h1>{era.name}</h1>
               <p className="hero-tagline">{era.subtitle}</p>
               <p className="hero-sub">
-                Start a real cloud session to play the full Rewynd Engine in Chrome, streamed from a remote GPU.
-                No install and no separate web build — the live Engine session is the play experience.
+                Chrome connects to Rewynd Launcher and opens the full Rewynd Engine on this Mac or PC. No remote video is needed for local play.
+                If this device cannot run the real client, choose the explicit GPU-stream fallback. There is no browser arena or silent substitute.
               </p>
               <CloudPlay
                 eraId={eraId}
                 eraName={era.name}
                 playerName={profile.callsign}
-                launchRequest={cloudRequest}
+                launchRequest={playRequest}
               />
               <div className="hero-actions hero-secondary-actions">
                 <a className="btn btn-ghost-dark btn-lg" href="#launcher">
@@ -234,10 +234,10 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
                 </a>
               </div>
               <div className="hero-proof">
-                <div><strong>LIVE</strong><span>full Engine stream</span></div>
-                <div><strong>15</strong><span>playable eras</span></div>
-                <div><strong>0</strong><span>accounts needed</span></div>
-                <div><strong>100%</strong><span>free, forever</span></div>
+                <div><strong>LOCAL</strong><span>full Engine on device</span></div>
+                <div><strong>15</strong><span>era choices</span></div>
+                <div><strong>1</strong><span>real client, no substitutes</span></div>
+                <div><strong>100%</strong><span>local career data</span></div>
               </div>
             </div>
 
@@ -246,7 +246,7 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
                 <span>ERA {String(era.id + 1).padStart(2, '0')} / {ERAS.length}</span>
                 <strong>{era.build}</strong>
               </div>
-              <button type="button" className="hero-feature-tile" onClick={() => startCloud(eraId)}>
+              <button type="button" className="hero-feature-tile" onClick={() => startPlay(eraId)}>
                 <img src="./art/modes/solo.jpg" alt="" />
                 <span className="hero-feature-shade" aria-hidden="true" />
                 <span className="hero-feature-copy">
@@ -258,7 +258,7 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
               </button>
               <div className="hero-mode-strip" aria-label="Featured modes">
                 {HERO_MODES.map((art) => (
-                  <button key={art} type="button" onClick={() => startCloud(eraId)} aria-label={`Play ${era.name}`}>
+                  <button key={art} type="button" onClick={() => startPlay(eraId)} aria-label={`Play ${era.name}`}>
                     <img src={`./art/modes/${art}.jpg`} alt="" />
                   </button>
                 ))}
@@ -266,7 +266,7 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
             </div>
           </div>
           <div className="hero-live-strip">
-            <button type="button" onClick={() => startCloud(eraId)}><strong className="good">PLAY</strong><span>drop into {era.name}</span></button>
+            <button type="button" onClick={() => startPlay(eraId)}><strong className="good">PLAY</strong><span>drop into {era.name}</span></button>
             <a href="#eras"><strong>{ERAS.length}</strong><span>eras to choose</span></a>
             <a href="#modes"><strong>{MODES.length}</strong><span>featured modes</span></a>
             <a href="#launcher"><strong>MAC + WIN</strong><span>desktop launcher</span></a>
@@ -300,14 +300,14 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
             </div>
             <div className="section-head-copy">
               <p>
-                Every mode starts a real Engine cloud session with its own pacing, loot rhythm and signature twist.
-                Pick a tile and CloudPlay allocates the remote session.
+                Every mode asks the local bridge to open the real Engine with its own pacing and signature twist.
+                Pick a tile to set your preferred era, then choose its installed build in the real Engine.
               </p>
             </div>
           </div>
           <div className="modes-grid">
             {MODES.map((mode) => (
-              <button key={mode.name} type="button" className="mode-card" onClick={() => startCloud(mode.era)}>
+              <button key={mode.name} type="button" className="mode-card" onClick={() => startPlay(mode.era)}>
                 <img src={`./art/modes/${mode.art}.jpg`} alt="" loading="lazy" />
                 <span className="mode-card-shade" aria-hidden="true" />
                 <span className="mode-card-copy">
@@ -386,8 +386,8 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
               </div>
 
               <div className="era-actions">
-                <button type="button" className="btn btn-lime btn-lg" onClick={() => startCloud(era.id)}>
-                  <Play size={17} fill="currentColor" /> Stream {era.name}
+                <button type="button" className="btn btn-lime btn-lg" onClick={() => startPlay(era.id)}>
+                  <Play size={17} fill="currentColor" /> Play {era.name} locally
                 </button>
                 <button
                   type="button"
@@ -423,16 +423,16 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
           </div>
           <span className="kicker">06 / Your move</span>
           <h2>Ready to go <em>back?</em></h2>
-          <p>Pick an era. Start CloudPlay. No install — just the full Engine, streamed live.</p>
+          <p>Pick an era. Connect local play. Open the full Engine on your own device.</p>
           <div className="final-cta-actions">
-            <button type="button" className="btn btn-lime btn-xl" onClick={() => startCloud(eraId)}>
-              <Play size={19} fill="currentColor" /> Stream {era.name} <ArrowRight size={18} />
+            <button type="button" className="btn btn-lime btn-xl" onClick={() => startPlay(eraId)}>
+              <Play size={19} fill="currentColor" /> Play {era.name} locally <ArrowRight size={18} />
             </button>
             <a className="btn btn-outline btn-xl" href="#eras"><RotateCcw size={17} /> Browse all 15 eras</a>
           </div>
           <div className="final-cta-meta">
-            <span><ShieldCheck size={14} /> No account</span>
-            <span><Zap size={14} /> Live GPU stream</span>
+            <span><ShieldCheck size={14} /> Native-approved pairing</span>
+            <span><Zap size={14} /> GPU stream only as fallback</span>
             <span><Focus size={14} /> Focus Mode included</span>
           </div>
         </section>
@@ -447,8 +447,8 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
           <div className="footer-cols">
             <div>
               <span>Play</span>
-              <button type="button" onClick={() => startCloud(14)}>Nexus Rising</button>
-              <button type="button" onClick={() => startCloud(0)}>First Light</button>
+              <button type="button" onClick={() => startPlay(14)}>Nexus Rising</button>
+              <button type="button" onClick={() => startPlay(0)}>First Light</button>
               <a href="#eras">All eras</a>
             </div>
             <div>
@@ -469,7 +469,7 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
           <span>© 2026 Rewynd. Independent project. Not affiliated with any game publisher. All trademarks are property of their respective owners.</span>
           <span className="footer-status">
             <CloudBadge />
-            <i className="pulse-dot" /> All 15 eras online
+            <i className="pulse-dot" /> Local first · no browser arena
           </span>
         </div>
       </footer>

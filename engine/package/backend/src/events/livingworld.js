@@ -1,0 +1,1 @@
+import{currentBuild as n}from"../builds/context.js";const l=13649278,u=14786821,o=14786821,t="/Game/Athena/Balance/DataTables/AthenaGameData.AthenaGameData";function i(e=n()){const a=Number(e);return a>=l&&a<=u?[{table:t,row:"Default.Lager.Enable",column:"0",value:1},...a===o?[{table:t,row:"Default.Quinnjet.SpawnAmount",column:"0",value:2}]:[]]:[]}export{i as livingWorldRows};

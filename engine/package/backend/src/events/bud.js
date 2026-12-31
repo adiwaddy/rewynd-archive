@@ -1,0 +1,1 @@
+import{currentBuild as e}from"../builds/context.js";const t=new Set([13498980,14211474,14312695,14354056,14456520,14550713,14643651,14786821]),n="/Game/Athena/Balance/DataTables/AthenaGameData.AthenaGameData";function o(a=e()){return t.has(Number(a))?[{table:n,row:"Default.Bud.SpawnManager.MaxSpawnCount",column:"0",value:1}]:[]}export{o as budRows};

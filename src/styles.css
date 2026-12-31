@@ -4793,6 +4793,29 @@ details[open] .faq-chevron {
 }
 .cloud-live-actions a:hover,
 .cloud-live-actions button:hover { color: #ff7183; }
+.cloud-modal:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  max-height: none;
+  border-radius: 0;
+}
+.cloud-modal:fullscreen .cloud-stream { max-height: none; flex: 1; aspect-ratio: auto; }
+.cloud-diagnostics {
+  padding: 8px 16px 10px;
+  border-top: 1px solid var(--line);
+  background: #09121a;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.cloud-diagnostics summary {
+  cursor: pointer;
+  color: var(--cream);
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.cloud-diagnostics p { margin: 8px 0 0; line-height: 1.55; }
 .footer-cloud {
   display: inline-flex;
   align-items: center;

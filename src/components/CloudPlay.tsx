@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowUpRight, Check, Cloud, CloudOff, ExternalLink, LoaderCircle, RefreshCw, Server, X,
+  ArrowUpRight, Check, Cloud, CloudOff, ExternalLink, LoaderCircle, Maximize2, RefreshCw, Server, X,
 } from 'lucide-react';
 import {
   allocateCloudSession,
@@ -15,6 +15,14 @@ import {
 } from '../lib/cloud';
 
 type Phase = 'idle' | 'checking' | 'allocating' | 'waiting' | 'live' | 'offline' | 'failed';
+
+interface StreamTelemetry {
+  fps: number | null;
+  encoder: string | null;
+  video: boolean | null;
+  audio: boolean | null;
+  fullColor: boolean | null;
+}
 
 interface CloudPlayProps {
   eraId: number;
@@ -44,6 +52,11 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
   const [phase, setPhase] = useState<Phase>('idle');
   const [session, setSession] = useState<CloudSession | null>(null);
   const [message, setMessage] = useState('');
+  const [streamLoaded, setStreamLoaded] = useState(false);
+  const [streamNotice, setStreamNotice] = useState('');
+  const [telemetry, setTelemetry] = useState<StreamTelemetry | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<CloudSession | null>(null);
   const lastLaunchRequestRef = useRef(0);
   const accessTokenRef = useRef('');
@@ -130,10 +143,14 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
       void cancelCloudSession(current.id, accessToken);
     }
     accessTokenRef.current = '';
+    if (document.fullscreenElement === modalRef.current) void document.exitFullscreen().catch(() => {});
     setOpen(false);
     setPhase('idle');
     setSession(null);
     setMessage('');
+    setStreamLoaded(false);
+    setStreamNotice('');
+    setTelemetry(null);
   }, []);
 
   useEffect(() => {
@@ -158,6 +175,9 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
     const previousToken = accessTokenRef.current;
     accessTokenRef.current = '';
     setSession(null);
+    setStreamLoaded(false);
+    setStreamNotice('');
+    setTelemetry(null);
     if (previous && previousToken && ['queued', 'claimed', 'starting', 'live'].includes(previous.status)) {
       await cancelCloudSession(previous.id, previousToken);
       if (generation !== launchGenerationRef.current) return;
@@ -205,6 +225,52 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
   const currentStep = stepIndex(session?.status);
   const waiting = phase === 'checking' || phase === 'allocating' || phase === 'waiting';
 
+  useEffect(() => {
+    if (!live || !session?.stream_url) return;
+    const streamOrigin = new URL(session.stream_url).origin;
+    const requestStats = () => {
+      iframeRef.current?.contentWindow?.postMessage({ type: 'getStats' }, streamOrigin);
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== streamOrigin || event.source !== iframeRef.current?.contentWindow) return;
+      const message = event.data as { type?: unknown; data?: Record<string, unknown> } | null;
+      if (!message || message.type !== 'stats' || !message.data || typeof message.data !== 'object') return;
+      const data = message.data;
+      const fps = Number(data.clientFps);
+      setTelemetry({
+        fps: Number.isFinite(fps) && fps >= 0 ? Math.round(fps) : null,
+        encoder: typeof data.encoderName === 'string' ? data.encoderName.slice(0, 40) : null,
+        video: typeof data.isVideoPipelineActive === 'boolean' ? data.isVideoPipelineActive : null,
+        audio: typeof data.isAudioPipelineActive === 'boolean' ? data.isAudioPipelineActive : null,
+        fullColor: typeof data.video_fullcolor === 'boolean' ? data.video_fullcolor : null,
+      });
+    };
+    window.addEventListener('message', onMessage);
+    // Cross-origin Selkies clients deliberately reject dashboard requests. Poll
+    // only when a reverse proxy gives the site and stream the same origin;
+    // otherwise the built-in connection panel can still supply stats messages.
+    const timer = window.location.origin === streamOrigin
+      ? window.setInterval(requestStats, 2000)
+      : null;
+    if (window.location.origin === streamOrigin) requestStats();
+    return () => {
+      window.removeEventListener('message', onMessage);
+      if (timer !== null) window.clearInterval(timer);
+    };
+  }, [live, session?.id, session?.stream_url]);
+
+  const toggleFullscreen = useCallback(async () => {
+    try {
+      if (document.fullscreenElement === modalRef.current) {
+        await document.exitFullscreen();
+      } else {
+        await modalRef.current?.requestFullscreen();
+      }
+    } catch {
+      setStreamNotice('Chrome could not enter fullscreen here. Use “Stream tab” or the Selkies fullscreen control.');
+    }
+  }, []);
+
   return (
     <>
       <div className="cloud-play">
@@ -225,7 +291,7 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
 
       {open && (
         <div className="cloud-overlay" role="dialog" aria-modal="true" aria-label="Rewynd Cloud play">
-          <div className={`cloud-modal ${live ? 'is-live' : ''}`}>
+          <div ref={modalRef} className={`cloud-modal ${live ? 'is-live' : ''}`}>
             <div className="cloud-modal-bar">
               <span className="cloud-modal-brand">
                 <span className="cloud-modal-icon"><Cloud size={15} /></span>
@@ -240,11 +306,17 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
             {live ? (
               <div className="cloud-stream">
                 <iframe
+                  ref={iframeRef}
                   key={session?.id}
                   src={session!.stream_url!}
                   title={`Rewynd Cloud stream — ${eraName}`}
                   allow="fullscreen; autoplay; gamepad; clipboard-write; encrypted-media"
                   allowFullScreen
+                  onLoad={() => setStreamLoaded(true)}
+                  onError={() => {
+                    setPhase('failed');
+                    setMessage('The Selkies stream client could not load. Check HTTPS and TCP 443, then retry.');
+                  }}
                 />
               </div>
             ) : (
@@ -295,15 +367,31 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
             )}
 
             {live && (
-              <div className="cloud-live-bar">
-                <span><i className="pulse-dot" /> Live on {session?.node_name ?? 'Rewynd Cloud'}</span>
-                <span className="cloud-live-actions">
-                  <a href={session!.stream_url!} target="_blank" rel="noreferrer">
-                    <ExternalLink size={14} /> Open full screen
-                  </a>
-                  <button type="button" onClick={closeModal}>End session</button>
-                </span>
-              </div>
+              <>
+                <div className="cloud-live-bar">
+                  <span><i className="pulse-dot" /> Live on {session?.node_name ?? 'Rewynd Cloud'}</span>
+                  <span className="cloud-live-actions">
+                    <button type="button" onClick={() => void toggleFullscreen()}>
+                      <Maximize2 size={14} /> Fullscreen
+                    </button>
+                    <a href={session!.stream_url!} target="_blank" rel="noreferrer">
+                      <ExternalLink size={14} /> Stream tab
+                    </a>
+                    <button type="button" onClick={closeModal}>End session</button>
+                  </span>
+                </div>
+                <details className="cloud-diagnostics">
+                  <summary>Connection details</summary>
+                  <p>
+                    {telemetry
+                      ? `${telemetry.fps === null ? 'FPS unavailable' : `${telemetry.fps} FPS rendered`} · ${telemetry.encoder ?? 'encoder unavailable'} · video ${telemetry.video === null ? 'unknown' : telemetry.video ? 'on' : 'off'} · audio ${telemetry.audio === null ? 'unknown' : telemetry.audio ? 'on' : 'off'}${telemetry.fullColor === null ? '' : ` · full color ${telemetry.fullColor ? 'on' : 'off'}`}`
+                      : streamLoaded
+                        ? 'Selkies client loaded. Use its connection panel for transport and performance details; no browser telemetry sample has been received.'
+                        : 'Loading the Selkies client… The host has already verified the real game client.'}
+                  </p>
+                  {streamNotice && <p>{streamNotice}</p>}
+                </details>
+              </>
             )}
           </div>
         </div>

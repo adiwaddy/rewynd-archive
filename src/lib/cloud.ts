@@ -155,10 +155,13 @@ export async function cancelCloudSession(id: string, accessToken: string): Promi
 }
 
 export function isSafeStreamUrl(value: string | null | undefined): value is string {
-  if (!value) return false;
+  if (!value || value.length > 8192) return false;
   try {
     const parsed = new URL(value);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    const local = ['127.0.0.1', 'localhost', '::1'].includes(parsed.hostname);
+    const secureTransport = parsed.protocol === 'https:' || (parsed.protocol === 'http:' && local);
+    const sessionFragment = parsed.hash.startsWith('#token=') && parsed.hash.slice(7).length >= 32;
+    return secureTransport && sessionFragment && !parsed.username && !parsed.password;
   } catch {
     return false;
   }

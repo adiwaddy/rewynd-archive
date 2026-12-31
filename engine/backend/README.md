@@ -83,7 +83,7 @@ The verified live-event IDs are:
 | 12.61 / CL-13498980 | `theDevice1261` — The Device | LTM `theDevice`, playlist 323 / `Playlist_Fritter_40` | The actual show and playlist are 12.61; 12.60 only has lobby lead-up support. |
 | 14.60 / CL-14786821 | `galactusEvent1460` — The Devourer of Worlds | LTM `galactusEvent`, playlist 322 / `Playlist_Junior_32` | Real Galactus event support, not a generic Season 14 claim. |
 
-`ltms.originalDates` and `ltms.allGameModes` describe the global switches. Each build-scoped `ltms.list` entry contains `id`, `name`, `name351`, `playlistId`, `playlistName`, `teams`, `playlistTeams`, `description`, `original`, `windows`, `inWindow`, `eventOnly`, effective `enabled`, and `canSet`. Entries absent from a build's list are not supported on that build and must not become decorative UI controls. Event-only playlists have `canSet: false` and follow their event schedule. Other LTMs have `canSet: false` while Original dates or All game modes makes an individual switch ineffective.
+`ltms.originalDates` and `ltms.allGameModes` describe the global switches. Each build-scoped `ltms.list` entry contains `id`, `name`, `name351`, `playlistId`, `playlistName`, `teams`, `playlistTeams`, `description`, `original`, `windows`, `inWindow`, `eventOnly`, effective `enabled`, and `canSet`. Entries absent from a build's list are not supported on that build and must not become decorative UI controls. Event-only playlists have `canSet: false` and follow their event schedule. Other LTMs have `canSet: false` while Original dates or All game modes makes an individual switch ineffective, and whenever the Engine's own build rule makes the switch a no-op. Event and LTM writes against the wrong build fail with 400 without changing settings.
 
 For a regular LTM, write:
 
@@ -91,7 +91,7 @@ For a regular LTM, write:
 { "build": 4072250, "ltm": { "id": "infinityGauntlet", "enabled": true } }
 ```
 
-The Infinity Gauntlet/Thanos contract is `infinityGauntlet`, playlist 33 / `Playlist_Carmine`, on **4.1 / CL-4053532 and 4.2 / CL-4072250 only**. It is not a 14.60 mode. Its description records the real behavior: the Gauntlet arrives by meteor, turns a player into Thanos, and drops when Thanos is eliminated.
+The Infinity Gauntlet/Thanos contract is `infinityGauntlet`, playlist 33 / `Playlist_Carmine`, on **4.1 / CL-4053532 and 4.2 / CL-4072250 only**. It is not a 14.60 mode. Its description records the real behavior: the Gauntlet arrives by meteor, turns a player into Thanos, and drops when Thanos is eliminated. On 4.1 the Engine's `newIn` rule keeps it available (`enabled: true`, `canSet: false`), so a manual switch must not be rendered or written there. On 4.2 the manual switch is available after the global options below are disabled.
 
 Before using manual per-mode switches, explicitly write `{ "build": 4072250, "ltmOptions": { "originalDates": false, "allGameModes": false } }` to `/admin/api/launcher/events`. These global options affect all modes; Electron must not silently apply them merely because someone clicked Thanos. The existing authenticated admin endpoint `POST /admin/api/matchmaking/config` uses the equivalent `{ "ltmOriginalDates": false, "allGameModes": false }` fields and exposes the same persisted state. The launcher LTM write returns 400 rather than silently changing a switch that would have no effect when either global option is on. Invalid `ltmOptions`, mode/build pairs and non-boolean `enabled` values also fail with 400 without changing settings.
 

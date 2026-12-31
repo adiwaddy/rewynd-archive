@@ -91,6 +91,12 @@ test("launcher events expose The Device and Galactus only on their real builds w
   assert.equal(ltm(device.body, "theDevice").eventOnly, true);
   assert.equal(ltm(device.body, "theDevice").canSet, false);
 
+  const eventSettingsBefore = settings.get().events;
+  const wrongDeviceBuild = await request(server, 14786821, { event: "theDevice1261", mode: "dates" });
+  assert.equal(wrongDeviceBuild.status, 400);
+  assert.equal(wrongDeviceBuild.body.errorCode, "errors.com.rewyndinc.common.invalid_parameter");
+  assert.deepEqual(settings.get().events, eventSettingsBefore);
+
   const deviceModeBefore = settings.get().matchmakingModes.theDevice;
   const deviceToggle = await request(server, 13498980, { ltm: { id: "theDevice", enabled: true } });
   assert.equal(deviceToggle.status, 400);
@@ -107,6 +113,12 @@ test("launcher events expose The Device and Galactus only on their real builds w
   assert.equal(ltm(galactus.body, "galactusEvent").playlistName, "Playlist_Junior_32");
   assert.equal(ltm(galactus.body, "galactusEvent").eventOnly, true);
   assert.equal(ltm(galactus.body, "galactusEvent").canSet, false);
+
+  const galactusSettingsBefore = settings.get().events;
+  const wrongGalactusBuild = await request(server, 13498980, { event: "galactusEvent1460", mode: "dates" });
+  assert.equal(wrongGalactusBuild.status, 400);
+  assert.equal(wrongGalactusBuild.body.errorCode, "errors.com.rewyndinc.common.invalid_parameter");
+  assert.deepEqual(settings.get().events, galactusSettingsBefore);
 
   const galactusModeBefore = settings.get().matchmakingModes.galactusEvent;
   const galactusToggle = await request(server, 14786821, { ltm: { id: "galactusEvent", enabled: true } });
@@ -131,7 +143,8 @@ test("launcher events expose and set Infinity Gauntlet on 4.1 and 4.2, never as 
     assert.equal(ltm(response.body, "infinityGauntlet").playlistId, 33);
     assert.equal(ltm(response.body, "infinityGauntlet").playlistName, "Playlist_Carmine");
     assert.match(ltm(response.body, "infinityGauntlet").description, /Thanos/);
-    assert.equal(ltm(response.body, "infinityGauntlet").canSet, true);
+    assert.equal(ltm(response.body, "infinityGauntlet").canSet, build === 4072250);
+    assert.equal(ltm(response.body, "infinityGauntlet").enabled, build === 4053532);
   }
 
   for (const build of [4039451, 4166199]) {
@@ -154,6 +167,15 @@ test("launcher events expose and set Infinity Gauntlet on 4.1 and 4.2, never as 
   const disabled = await request(server, 4072250, { ltm: { id: "infinityGauntlet", enabled: false } });
   assert.equal(disabled.status, 200);
   assert.equal(ltm(disabled.body, "infinityGauntlet").enabled, false);
+
+  const compatibleBuild = await request(server, 4053532);
+  assert.equal(compatibleBuild.status, 200);
+  assert.equal(ltm(compatibleBuild.body, "infinityGauntlet").enabled, true);
+  assert.equal(ltm(compatibleBuild.body, "infinityGauntlet").canSet, false);
+
+  const firstBuildWrite = await request(server, 4053532, { ltm: { id: "infinityGauntlet", enabled: false } });
+  assert.equal(firstBuildWrite.status, 400);
+  assert.equal(settings.get().matchmakingModes.infinityGauntlet, false);
 
   const wrongBuild = await request(server, 14786821, { ltm: { id: "infinityGauntlet", enabled: true } });
   assert.equal(wrongBuild.status, 400);
@@ -180,10 +202,12 @@ test("launcher LTM writes fail closed when manual switches cannot take effect", 
 test("launcher event and LTM writes stay in sync with the admin API and a settings restart", async (t) => {
   const { settings, server, dataDir } = await backend(t);
 
-  const invalidOptions = await request(server, 4072250, { ltmOptions: { originalDates: "false" } });
-  assert.equal(invalidOptions.status, 400);
-  assert.equal(settings.get().ltmOriginalDates, true);
-  assert.equal(settings.get().allGameModes, true);
+  for (const options of [{ originalDates: "false" }, {}, { other: false }, null]) {
+    const invalidOptions = await request(server, 4072250, { ltmOptions: options });
+    assert.equal(invalidOptions.status, 400);
+    assert.equal(settings.get().ltmOriginalDates, true);
+    assert.equal(settings.get().allGameModes, true);
+  }
 
   const configured = await request(server, 4072250, { ltmOptions: { originalDates: false, allGameModes: false } });
   assert.equal(configured.status, 200);

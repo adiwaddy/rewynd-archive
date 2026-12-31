@@ -163,7 +163,7 @@ CURRENT_VERSION="$(cat "$HOME_DIR/version" 2>/dev/null || true)"
 if [ -n "$CURRENT_VERSION" ] && awk -v a="$CURRENT_VERSION" -v b="1.1.0" 'BEGIN { split(a, x, /[.-]/); split(b, y, /[.-]/); for (i = 1; i <= 3; i++) { if ((x[i] + 0) > (y[i] + 0)) exit 0; if ((x[i] + 0) < (y[i] + 0)) exit 1 } exit 1 }'; then
     fail "This Mac already has Rewynd Engine $CURRENT_VERSION. The 1.1.0 package will not replace a newer install."
 fi
-say "2/3  Preparing the 337,427,857-byte Rewynd Engine package"
+say "2/3  Preparing the 337,712,147-byte Rewynd Engine package"
 fetch_package
 
 # --- The app ---

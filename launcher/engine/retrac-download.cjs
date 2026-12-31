@@ -126,20 +126,36 @@ function linkedSignal(signal, timeoutMs) {
 async function sleep(ms, signal) {
   throwIfAborted(signal);
   await new Promise((resolve, reject) => {
-    const timer = setTimeout(resolve, ms);
-    const onAbort = () => {
+    let onAbort;
+    const timer = setTimeout(() => {
+      if (signal) signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    onAbort = () => {
       clearTimeout(timer);
+      signal.removeEventListener('abort', onAbort);
       reject(abortError(signal.reason));
     };
     signal?.addEventListener('abort', onAbort, { once: true });
-    if (!signal) return;
-    // Node's timers are sufficient here; the listener is cleaned on normal completion.
-    const originalResolve = resolve;
-    resolve = (value) => {
-      signal.removeEventListener('abort', onAbort);
-      originalResolve(value);
-    };
   });
+}
+
+function rankedMirrors(mirrors, mirrorState) {
+  const normalized = mirrors.map((mirror) => normalizeMirror(mirror));
+  const originalOrder = new Map(normalized.map((mirror, index) => [mirror, index]));
+  return normalized.sort((a, b) => {
+    const failures = (mirrorState.failures.get(a) || 0) - (mirrorState.failures.get(b) || 0);
+    return failures || originalOrder.get(a) - originalOrder.get(b);
+  });
+}
+
+function recordMirrorSuccess(mirror, mirrorState) {
+  const failures = mirrorState.failures.get(mirror) || 0;
+  mirrorState.failures.set(mirror, Math.max(0, failures - 1));
+}
+
+function recordMirrorFailure(mirror, mirrorState) {
+  mirrorState.failures.set(mirror, (mirrorState.failures.get(mirror) || 0) + 1);
 }
 
 async function readBody(response, { signal, maxBytes = Infinity, expectedSize } = {}) {
@@ -196,13 +212,17 @@ async function fetchBuildManifest(options) {
       const mirror = normalizeMirror(mirrorValue);
       const url = buildManifestUrl(reference, mirror);
       let cleanup;
+      let response;
       try {
         throwIfAborted(options.signal);
         options.onProgress?.({ type: 'manifest-start', url, mirror, attempt: attempt + 1 });
         const requested = await request(url, { ...options, timeoutMs: options.timeoutMs ?? 60000 });
         cleanup = requested.cleanup;
-        const response = requested.response;
-        if (!response.ok) throw new DownloadError(`HTTP ${response.status} ${response.statusText || ''}`.trim());
+        response = requested.response;
+        if (!response.ok) {
+          try { await response.body?.cancel(); } catch { /* discard the error response */ }
+          throw new DownloadError(`HTTP ${response.status} ${response.statusText || ''}`.trim());
+        }
         const body = await readBody(response, {
           signal: requested.signal,
           maxBytes: options.maxManifestBytes ?? Math.max(reference.size, 256 * 1024 * 1024),
@@ -221,6 +241,7 @@ async function fetchBuildManifest(options) {
         options.onProgress?.({ type: 'manifest-complete', url, mirror, bytes: body.length, sha256: digest });
         return { manifest, bytes: body, sha256: digest, url, mirror };
       } catch (error) {
+        try { if (response?.body) await response.body.cancel(); } catch { /* body already consumed or locked */ }
         if (options.signal?.aborted) throwIfAborted(options.signal);
         errors.push(new Error(`${url}: ${error.message}`, { cause: error }));
         options.onProgress?.({ type: 'manifest-error', url, mirror, error });
@@ -288,6 +309,7 @@ async function downloadChunkUnlocked(options) {
   if (!options.cacheDir) throw new DownloadError('cacheDir is required');
   const retries = options.retries ?? 2;
   if (!Number.isInteger(retries) || retries < 0) throw new DownloadError('retries must be a non-negative integer');
+  const mirrorState = options.mirrorState || { failures: new Map() };
   await fsp.mkdir(path.dirname(chunkObjectPath(options.cacheDir, chunk)), { recursive: true });
   const cachePath = chunkObjectPath(options.cacheDir, chunk);
   const partPath = `${cachePath}.part`;
@@ -305,24 +327,40 @@ async function downloadChunkUnlocked(options) {
 
   const errors = [];
   for (let attempt = 0; attempt <= retries; attempt += 1) {
-    for (const mirrorValue of mirrors) {
-      const mirror = normalizeMirror(mirrorValue);
+    for (const mirror of rankedMirrors(mirrors, mirrorState)) {
       const url = buildChunkUrl(manifest, chunk, mirror);
       let handle;
       let cleanup;
+      let response;
       try {
         throwIfAborted(options.signal);
         let partSize = 0;
         try {
-          partSize = (await fsp.stat(partPath)).size;
+          const partStat = await fsp.lstat(partPath);
+          if (!partStat.isFile() || partStat.isSymbolicLink()) throw new DownloadError('Unsafe .part file: expected a regular file, not a symlink');
+          partSize = partStat.size;
           if (!Number.isSafeInteger(partSize) || partSize < 0) throw new DownloadError('Invalid .part file size');
         } catch (error) {
           if (error.code !== 'ENOENT') throw error;
         }
         if (partSize === chunk.fileSize) {
-          const buffer = await commitPart(partPath, cachePath, chunk);
-          options.onProgress?.({ type: 'chunk-complete', guid: chunk.guid, bytes: chunk.fileSize, chunkNetworkBytes: 0, resumed: true, mirror });
-          return { guid: chunk.guid, path: cachePath, cached: false, resumed: true, networkBytes: 0, bytes: buffer.length };
+          let committed;
+          try {
+            committed = await commitPart(partPath, cachePath, chunk);
+          } catch (error) {
+            if (!error.badChunk) throw error;
+            // A completed part can outlive a process crash or disk error. Remove
+            // invalid data and retry this mirror immediately instead of failing
+            // the entire resume before issuing a request.
+            await fsp.rm(partPath, { force: true });
+            partSize = 0;
+            options.onProgress?.({ type: 'chunk-part-invalid', guid: chunk.guid, error });
+          }
+          if (committed) {
+            recordMirrorSuccess(mirror, mirrorState);
+            options.onProgress?.({ type: 'chunk-complete', guid: chunk.guid, bytes: chunk.fileSize, chunkNetworkBytes: 0, resumed: true, mirror });
+            return { guid: chunk.guid, path: cachePath, cached: false, resumed: true, networkBytes: 0, bytes: committed.length };
+          }
         }
         if (partSize > chunk.fileSize) {
           await fsp.rm(partPath, { force: true });
@@ -333,7 +371,7 @@ async function downloadChunkUnlocked(options) {
         options.onProgress?.({ type: 'chunk-start', guid: chunk.guid, url, mirror, attempt: attempt + 1, resumedBytes: partSize });
         const requested = await request(url, { ...options, headers, timeoutMs: options.timeoutMs ?? 60000 });
         cleanup = requested.cleanup;
-        const response = requested.response;
+        response = requested.response;
         if (response.status === 416 && partSize > 0) {
           await response.body?.cancel();
           await fsp.rm(partPath, { force: true });
@@ -386,13 +424,16 @@ async function downloadChunkUnlocked(options) {
         await handle.close();
         handle = null;
         await commitPart(partPath, cachePath, chunk);
+        recordMirrorSuccess(mirror, mirrorState);
         options.onProgress?.({ type: 'chunk-complete', guid: chunk.guid, bytes, chunkNetworkBytes: networkBytes, mirror, url });
         return { guid: chunk.guid, path: cachePath, cached: false, networkBytes };
       } catch (error) {
+        try { if (response?.body) await response.body.cancel(); } catch { /* body already consumed or locked */ }
         if (handle) {
           try { await handle.close(); } catch { /* preserve the original error */ }
         }
         if (options.signal?.aborted) throwIfAborted(options.signal);
+        recordMirrorFailure(mirror, mirrorState);
         if (error.badChunk) await fsp.rm(partPath, { force: true });
         errors.push(new Error(`${url}: ${error.message}`, { cause: error }));
         options.onProgress?.({ type: 'chunk-error', guid: chunk.guid, url, mirror, error });
@@ -411,18 +452,24 @@ async function downloadChunkUnlocked(options) {
 async function downloadChunk(options) {
   const chunk = typeof options.chunk === 'string' ? options.manifest?.chunks.get(options.chunk) : options.chunk;
   if (!options.manifest?.chunks || !chunk) throw new DownloadError('A parsed manifest and valid chunk are required');
-  if (!options.cacheDir) options.cacheDir = defaultCacheDir();
-  const object = chunkObjectPath(options.cacheDir, chunk);
-  return withObjectLock(object, options, () => downloadChunkUnlocked({ ...options, chunk }));
+  const cacheDir = options.cacheDir || defaultCacheDir();
+  const object = chunkObjectPath(cacheDir, chunk);
+  const mirrorState = options.mirrorState || { failures: new Map() };
+  return withObjectLock(object, options, () => downloadChunkUnlocked({ ...options, cacheDir, chunk, mirrorState }));
 }
 
-async function verifyFile(filePath, expected) {
+async function verifyFile(filePath, expected, options = {}) {
   try {
-    const stats = await fsp.stat(filePath);
-    if (!stats.isFile() || stats.size !== expected.size) return false;
+    throwIfAborted(options.signal);
+    const stats = await fsp.lstat(filePath);
+    if (!stats.isFile() || stats.isSymbolicLink() || stats.size !== expected.size) return false;
     const hash = crypto.createHash('sha1');
     const stream = fs.createReadStream(filePath);
-    for await (const buffer of stream) hash.update(buffer);
+    for await (const buffer of stream) {
+      throwIfAborted(options.signal);
+      hash.update(buffer);
+    }
+    throwIfAborted(options.signal);
     return hash.digest('hex') === expected.sha1;
   } catch (error) {
     if (error.code === 'ENOENT') return false;
@@ -445,10 +492,10 @@ async function planInstall(options) {
     // safeOutputPath also rejects an existing symlink at the destination.
     const outputPart = safeOutputPath(outputDir, `${file.relativePath}.part`);
     const fileObject = fileObjectPath(cacheDir, file);
-    const verified = options.verifyExisting === false ? false : await verifyFile(outputPath, file);
+    const verified = options.verifyExisting === false ? false : await verifyFile(outputPath, file, options);
     if (verified) verifiedFiles.push(file);
     else {
-      const fileObjectCached = options.verifyExisting === false ? false : await verifyFile(fileObject, file);
+      const fileObjectCached = options.verifyExisting === false ? false : await verifyFile(fileObject, file, options);
       pendingFiles.push({ file, outputPath, outputPart, fileObject, fileObjectCached });
     }
   }
@@ -490,7 +537,7 @@ async function planInstall(options) {
 async function ensureFileObject(entry, manifest, cacheDir, options) {
   const { file, fileObject } = entry;
   return withObjectLock(fileObject, options, async () => {
-    if (await verifyFile(fileObject, file)) return { assembled: false };
+    if (await verifyFile(fileObject, file, options)) return { assembled: false };
     await fsp.rm(fileObject, { force: true });
     const fileObjectPart = `${fileObject}.part`;
     let handle;
@@ -537,19 +584,53 @@ async function ensureFileObject(entry, manifest, cacheDir, options) {
   });
 }
 
+async function copyFileVerified(source, destination, expected, options) {
+  let sourceHandle;
+  let destinationHandle;
+  try {
+    sourceHandle = await fsp.open(source, 'r');
+    destinationHandle = await fsp.open(destination, 'w');
+    const hash = crypto.createHash('sha1');
+    const buffer = Buffer.allocUnsafe(Math.min(1024 * 1024, Math.max(1, expected.size)));
+    let position = 0;
+    while (position < expected.size) {
+      throwIfAborted(options.signal);
+      const readBuffer = buffer.subarray(0, Math.min(buffer.length, expected.size - position));
+      const { bytesRead } = await sourceHandle.read(readBuffer, 0, readBuffer.length, position);
+      if (!bytesRead) throw new DownloadError('Cached file changed while it was being copied');
+      await writeAll(destinationHandle, buffer.subarray(0, bytesRead), position);
+      hash.update(buffer.subarray(0, bytesRead));
+      position += bytesRead;
+    }
+    throwIfAborted(options.signal);
+    if (hash.digest('hex') !== expected.sha1) throw new DownloadError('Materialized file failed SHA-1 verification');
+    await destinationHandle.sync();
+    await destinationHandle.close();
+    destinationHandle = null;
+    await sourceHandle.close();
+    sourceHandle = null;
+  } finally {
+    if (destinationHandle) await destinationHandle.close().catch(() => {});
+    if (sourceHandle) await sourceHandle.close().catch(() => {});
+  }
+}
+
 async function materializeFile(entry, mode, options) {
   const { file, outputPath, outputPart, fileObject } = entry;
+  throwIfAborted(options.signal);
   await fsp.mkdir(path.dirname(outputPath), { recursive: true });
   safeOutputPath(options.outputDir, file.relativePath);
   safeOutputPath(options.outputDir, `${file.relativePath}.part`);
   await fsp.rm(outputPart, { force: true });
   let method;
+  let verified = false;
   if (mode === 'hardlink') {
     await fsp.link(fileObject, outputPart);
     method = 'hardlink';
   } else if (mode === 'copy') {
-    await fsp.copyFile(fileObject, outputPart);
+    await copyFileVerified(fileObject, outputPart, file, options);
     method = 'copy';
+    verified = true;
   } else if (mode === 'reflink') {
     await fsp.copyFile(fileObject, outputPart, fs.constants.COPYFILE_FICOW_FORCE);
     method = 'reflink';
@@ -557,13 +638,15 @@ async function materializeFile(entry, mode, options) {
     try {
       await fsp.copyFile(fileObject, outputPart, fs.constants.COPYFILE_FICOW_FORCE);
       method = 'reflink';
-    } catch (error) {
-      if (mode === 'auto-strict') throw error;
-      await fsp.copyFile(fileObject, outputPart);
+    } catch {
+      await copyFileVerified(fileObject, outputPart, file, options);
       method = 'copy';
+      verified = true;
     }
   }
-  if (!await verifyFile(outputPart, file)) throw new DownloadError(`Materialized file ${file.relativePath} failed SHA-1 verification`);
+  throwIfAborted(options.signal);
+  if (!verified && !await verifyFile(outputPart, file, options)) throw new DownloadError(`Materialized file ${file.relativePath} failed SHA-1 verification`);
+  throwIfAborted(options.signal);
   await fsp.rm(outputPath, { force: true });
   await fsp.rename(outputPart, outputPath);
   return { method, logicalBytes: file.size, allocatedOutputBytes: method === 'copy' ? file.size : 0 };
@@ -582,6 +665,7 @@ async function installBuild(options) {
   if (!['auto', 'reflink', 'copy', 'hardlink'].includes(materialize)) {
     throw new DownloadError('materialize must be auto, reflink, copy, or hardlink');
   }
+  const mirrorState = options.mirrorState || { failures: new Map() };
   const state = {
     completedChunks: 0,
     completedBytes: 0,
@@ -623,6 +707,7 @@ async function installBuild(options) {
           signal: controller.signal,
           chunk,
           cacheDir,
+          mirrorState,
           onProgress: emit,
         });
         state.completedChunks += 1;

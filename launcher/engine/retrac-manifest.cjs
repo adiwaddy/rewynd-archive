@@ -366,7 +366,11 @@ function decodeChunkData(buffer, expected) {
   if (headerSize < minimumHeader || headerSize > buffer.length) fail('Invalid chunk: invalid header size');
   const storedSize = buffer.readUInt32LE(12);
   if (storedSize !== buffer.length - headerSize) fail('Invalid chunk: payload size does not match header');
-  const guid = buffer.subarray(16, 32).toString('hex').toUpperCase();
+  // Unreal FGuid is serialized as four little-endian uint32 values. Its
+  // canonical text form (and the CDN URL) prints each uint32 as eight hex digits.
+  const guid = [16, 20, 24, 28]
+    .map((offset) => buffer.readUInt32LE(offset).toString(16).toUpperCase().padStart(8, '0'))
+    .join('');
   const rollingHash = buffer.readBigUInt64LE(32).toString(16).toUpperCase().padStart(16, '0');
   if (expected) {
     if (guid !== expected.guid) fail(`Chunk ${expected.guid} header GUID is ${guid}`);

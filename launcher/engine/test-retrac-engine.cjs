@@ -19,7 +19,9 @@ const {
   fetchBuildManifest,
   downloadChunk,
   installBuild,
+  verifyFile,
   chunkObjectPath,
+  fileObjectPath,
   getCacheStats,
   cleanupCache,
   cleanupInstallParts,
@@ -52,7 +54,10 @@ function makeChunk(guid, hash, payload, compressed = false) {
   header.writeUInt32LE(3, 4);
   header.writeUInt32LE(66, 8);
   header.writeUInt32LE(stored.length, 12);
-  Buffer.from(guid, 'hex').copy(header, 16);
+  // Epic writes FGuid as four little-endian uint32 values, not raw text hex.
+  for (let index = 0; index < 4; index += 1) {
+    header.writeUInt32LE(Number.parseInt(guid.slice(index * 8, index * 8 + 8), 16), 16 + index * 4);
+  }
   header.writeBigUInt64LE(hash, 32);
   header[40] = compressed ? 1 : 0;
   sha1(payload).copy(header, 41);
@@ -243,6 +248,22 @@ test('decode uncompressed/zlib chunks and enforce SHA-1', async () => {
   assert.throws(() => decodeChunk(corrupt, fixture.manifest.chunks.get(fixture.guidA)), /SHA-1|decompression|payload/);
 });
 
+test('decode Epic little-endian FGuid without weakening integrity checks', async () => {
+  const guid = 'FA6F4C10437ECCD485CBF4931F3D471F';
+  const payload = Buffer.from('real-guid-fixture');
+  const raw = makeChunk(guid, 0xE792D5C0A77BB256n, payload, false);
+  assert.equal(raw.subarray(16, 32).toString('hex'), '104c6ffad4cc7e4393f4cb851f473d1f');
+  const expected = {
+    guid,
+    hashHex: 'E792D5C0A77BB256',
+    sha1: sha1(payload).toString('hex'),
+    fileSize: raw.length,
+  };
+  const decoded = decodeChunk(raw, expected);
+  assert.equal(decoded.guid, guid);
+  assert.equal(decoded.payload.toString(), 'real-guid-fixture');
+});
+
 test('mirror failover, validation, and chunk cache reuse', async () => {
   const fixture = makeFixture();
   await withTemp(async (root) => {
@@ -275,6 +296,35 @@ test('mirror failover, validation, and chunk cache reuse', async () => {
   });
 });
 
+test('failed mirrors are not retried before every later chunk', async () => {
+  const fixture = makeFixture();
+  await withTemp(async (root) => {
+    const goodHandler = chunkRequestHandler(fixture, '/good/');
+    let badRequests = 0;
+    await withServer(goodHandler, async (goodBase) => {
+      await withServer((request, response) => {
+        badRequests += 1;
+        response.writeHead(404);
+        response.end();
+      }, async (badBase) => {
+        const result = await installBuild({
+          manifest: fixture.manifest,
+          mirrors: [`${badBase}/bad`, `${goodBase}/good`],
+          outputDir: path.join(root, 'output'),
+          cacheDir: path.join(root, 'cache'),
+          concurrency: 1,
+          materialize: 'copy',
+        });
+        assert.equal(result.downloadedChunks, 2);
+        assert.equal(badRequests, 1, 'only the first chunk should need to discover the bad mirror');
+        assert.equal(goodHandler.requests.length, 2);
+        assert.notEqual(goodHandler.requests[0].pathname, goodHandler.requests[1].pathname);
+        assert.ok(goodHandler.requests.every((request) => request.pathname.startsWith('/good/ChunksV3/')));
+      });
+    });
+  });
+});
+
 test('resume a .part file with an HTTP Range request', async () => {
   const fixture = makeFixture();
   await withTemp(async (root) => {
@@ -292,6 +342,29 @@ test('resume a .part file with an HTTP Range request', async () => {
       assert.equal(handler.requests[0].range, `bytes=${split}-`);
       assert.deepEqual(await fsp.readFile(result.path), fixture.chunkA);
       assert.equal(await fsp.stat(partPath).catch(() => null), null);
+    });
+  });
+});
+
+test('completed but corrupt .part data is retried immediately', async () => {
+  const fixture = makeFixture();
+  await withTemp(async (root) => {
+    const handler = chunkRequestHandler(fixture);
+    await withServer(handler, async (base) => {
+      const cacheDir = path.join(root, 'cache');
+      const chunk = fixture.manifest.chunks.get(fixture.guidA);
+      const partPath = `${chunkObjectPath(cacheDir, chunk)}.part`;
+      await fsp.mkdir(path.dirname(partPath), { recursive: true });
+      const corrupt = Buffer.from(fixture.chunkA);
+      corrupt[corrupt.length - 1] ^= 1;
+      await fsp.writeFile(partPath, corrupt);
+      const result = await downloadChunk({
+        manifest: fixture.manifest, chunk: fixture.guidA, mirrors: [base], cacheDir, retries: 0,
+      });
+      assert.equal(result.cached, false);
+      assert.equal(handler.requests.length, 1);
+      assert.equal(handler.requests[0].range, undefined);
+      assert.deepEqual(await fsp.readFile(result.path), fixture.chunkA);
     });
   });
 });
@@ -370,6 +443,21 @@ test('install assembles files, verifies SHA-1, and skips verified files', async 
       assert.equal(first.totalChunks, 2);
       assert.equal(first.downloadedChunks, 2);
       assert.equal(first.assembledFiles, 3);
+      assert.equal(first.materializedBytes, 17);
+      assert.equal(first.materializedSharedBytes + first.materializedCopiedBytes, 17);
+      const capabilities = await probeMaterialization({ cacheDir: common.cacheDir, outputDir });
+      if (capabilities.reflink) {
+        assert.equal(first.materializedMethods.reflink, 3);
+        assert.equal(first.materializedSharedBytes, 17);
+      } else {
+        assert.equal(first.materializedMethods.copy, 3);
+        assert.equal(first.materializedCopiedBytes, 17);
+      }
+      const stats = await getCacheStats({ cacheDir: common.cacheDir });
+      assert.equal(stats.chunkObjects, 2);
+      assert.equal(stats.fileObjects, 3);
+      assert.equal(stats.chunkBytes, fixture.manifest.downloadSize);
+      assert.equal(stats.fileBytes, 17);
       assert.deepEqual(await fsp.readFile(path.join(outputDir, 'docs/readme.txt')), fixture.file1);
       assert.deepEqual(await fsp.readFile(path.join(outputDir, 'docs/partial.txt')), fixture.file2);
       assert.equal((await fsp.stat(path.join(outputDir, 'empty.txt'))).size, 0);
@@ -387,7 +475,115 @@ test('install assembles files, verifies SHA-1, and skips verified files', async 
       assert.equal(third.fileObjectHits, 1);
       assert.equal(handler.requests.length, requestsAfterInstall);
       assert.deepEqual(await fsp.readFile(path.join(outputDir, 'docs/readme.txt')), fixture.file1);
+      const copied = await installBuild({ ...common, outputDir: path.join(root, 'copy-output'), materialize: 'copy' });
+      assert.equal(copied.totalChunks, 0);
+      assert.equal(copied.fileObjectHits, 3);
+      assert.equal(copied.materializedMethods.copy, 3);
+      assert.equal(copied.materializedCopiedBytes, 17);
+      assert.equal(handler.requests.length, requestsAfterInstall);
+      assert.deepEqual(await fsp.readFile(path.join(root, 'copy-output/docs/readme.txt')), fixture.file1);
+      const controller = new AbortController();
+      controller.abort();
+      await assert.rejects(
+        verifyFile(path.join(outputDir, 'docs/readme.txt'), fixture.manifest.files[0], { signal: controller.signal }),
+        (error) => error.name === 'AbortError',
+      );
     });
+  });
+});
+
+test('content-addressed cache is shared by different manifests', async () => {
+  const fixture = makeFixture();
+  await withTemp(async (root) => {
+    const guidC = '00112233445566778899AABBCCDDEE03';
+    const hashA = 0x0102030405060708n;
+    const chunkC = makeChunk(guidC, hashA, Buffer.from('Hello '), false);
+    const raw2 = JSON.parse(JSON.stringify(fixture.raw));
+    raw2.FileManifestList = [{
+      Filename: 'era-two/partial.txt',
+      FileHash: raw2.FileManifestList[1].FileHash,
+      FileChunkParts: [{ Guid: guidC, Offset: encodeNumber(1, 4), Size: encodeNumber(5, 4) }],
+    }];
+    raw2.ChunkHashList = { [guidC]: encodeNumber(hashA, 8) };
+    raw2.ChunkShaList = { [guidC]: fixture.raw.ChunkShaList[fixture.guidA] };
+    raw2.DataGroupList = { [guidC]: encodeNumber(9, 1) };
+    raw2.ChunkFilesizeList = { [guidC]: encodeNumber(chunkC.length, 8) };
+    const manifest2 = parseBuildManifest(raw2);
+    let requests = 0;
+    await withServer((request, response) => {
+      requests += 1;
+      response.writeHead(200);
+      response.end(request.url.includes(guidC) ? chunkC : fixture.chunkA);
+    }, async (base) => {
+      const cacheDir = path.join(root, 'shared-cache');
+      await downloadChunk({ manifest: fixture.manifest, chunk: fixture.guidA, mirrors: [base], cacheDir, retries: 0 });
+      const second = await downloadChunk({ manifest: manifest2, chunk: guidC, mirrors: [base], cacheDir, retries: 0 });
+      assert.equal(second.cached, true);
+      assert.equal(second.networkBytes, 0);
+      assert.equal(requests, 1, 'same SHA-1 must not be downloaded again for another era');
+    });
+  });
+});
+
+test('per-content locks prevent parallel duplicate downloads', async () => {
+  const fixture = makeFixture();
+  await withTemp(async (root) => {
+    let requests = 0;
+    await withServer((request, response) => {
+      requests += 1;
+      response.writeHead(200);
+      response.end(fixture.chunkA);
+    }, async (base) => {
+      const cacheDir = path.join(root, 'cache');
+      const options = { manifest: fixture.manifest, chunk: fixture.guidA, mirrors: [base], cacheDir, retries: 0 };
+      const [a, b] = await Promise.all([downloadChunk(options), downloadChunk(options)]);
+      assert.equal([a.cached, b.cached].filter((cached) => !cached).length, 1);
+      assert.equal([a.cached, b.cached].filter(Boolean).length, 1);
+      assert.equal(requests, 1);
+      assert.equal(fs.existsSync(`${chunkObjectPath(cacheDir, fixture.manifest.chunks.get(fixture.guidA))}.lock`), false);
+    });
+  });
+});
+
+test('cache statistics and safe temporary-file cleanup', async () => {
+  const fixture = makeFixture();
+  await withTemp(async (root) => {
+    const cacheDir = path.join(root, 'cache');
+    const outputDir = path.join(root, 'output');
+    const chunkPath = chunkObjectPath(cacheDir, fixture.manifest.chunks.get(fixture.guidA));
+    const filePath = fileObjectPath(cacheDir, fixture.manifest.files[0]);
+    await fsp.mkdir(path.dirname(chunkPath), { recursive: true });
+    await fsp.mkdir(path.dirname(filePath), { recursive: true });
+    await fsp.writeFile(chunkPath, fixture.chunkA);
+    await fsp.writeFile(filePath, fixture.file1);
+    await fsp.writeFile(`${chunkPath}.part`, Buffer.from('partial'));
+    await fsp.writeFile(`${chunkPath}.lock`, Buffer.from('lock'));
+    const past = new Date(Date.now() - 5000);
+    await fsp.utimes(`${chunkPath}.part`, past, past);
+    await fsp.utimes(`${chunkPath}.lock`, past, past);
+    const stats = await getCacheStats({ cacheDir });
+    assert.equal(stats.chunkObjects, 1);
+    assert.equal(stats.fileObjects, 1);
+    assert.equal(stats.temporaryFiles, 2);
+    const dryRun = await cleanupCache({ cacheDir, olderThanMs: 0, dryRun: true });
+    assert.equal(dryRun.candidateFiles, 2);
+    assert.equal(dryRun.removedFiles, 0);
+    assert.equal(fs.existsSync(`${chunkPath}.part`), true);
+    const cleaned = await cleanupCache({ cacheDir, olderThanMs: 0 });
+    assert.equal(cleaned.removedFiles, 2);
+    assert.equal(fs.existsSync(chunkPath), true);
+    assert.equal(fs.existsSync(filePath), true);
+    const outputPart = path.join(outputDir, 'docs/readme.txt.part');
+    await fsp.mkdir(path.dirname(outputPart), { recursive: true });
+    await fsp.writeFile(outputPart, 'partial');
+    await fsp.utimes(outputPart, past, past);
+    const outputCleanup = await cleanupInstallParts({ manifest: fixture.manifest, outputDir, olderThanMs: 0 });
+    assert.equal(outputCleanup.removedFiles, 1);
+    assert.equal(fs.existsSync(outputPart), false);
+    const probe = await probeMaterialization({ cacheDir, outputDir });
+    assert.equal(typeof probe.reflink, 'boolean');
+    assert.equal(typeof probe.hardlink, 'boolean');
+    assert.equal(probe.copy, true);
   });
 });
 

@@ -398,6 +398,8 @@ test('bounded retry resumes partial responses and preserves the verified cache',
         onProgress: (event) => events.push(event),
       });
       assert.equal(result.cached, false);
+      assert.equal(result.networkBytes, fixture.chunkA.length);
+      assert.equal(events.reduce((total, event) => total + (event.networkDelta || 0), 0), fixture.chunkA.length);
       assert.deepEqual(requests.map((request) => request.range), [undefined, 'bytes=20-', 'bytes=30-']);
       assert.equal(events.filter((event) => event.type === 'chunk-retry').length, 2);
       assert.ok(events.filter((event) => event.type === 'chunk-retry').every((event) => event.delayMs === 1));
@@ -407,6 +409,39 @@ test('bounded retry resumes partial responses and preserves the verified cache',
       assert.equal(cached.cached, true);
       assert.equal(cached.networkBytes, 0);
       assert.equal(requests.length, 3, 'verified content must not be downloaded again');
+    });
+  });
+});
+
+test('install network accounting includes failed chunk bytes exactly once', async () => {
+  const fixture = makeFixture();
+  await withTemp(async (root) => {
+    const handler = chunkRequestHandler(fixture);
+    let first = true;
+    await withServer((request, response) => {
+      if (first) {
+        first = false;
+        response.writeHead(200, { 'Content-Length': fixture.chunkA.length });
+        response.write(fixture.chunkA.subarray(0, 20));
+        setTimeout(() => response.socket.destroy(), 5);
+      } else handler(request, response);
+    }, async (base) => {
+      const events = [];
+      const result = await installBuild({
+        manifest: fixture.manifest,
+        mirrors: [base],
+        outputDir: path.join(root, 'output'),
+        cacheDir: path.join(root, 'cache'),
+        concurrency: 1,
+        retries: 1,
+        retryDelayMs: 1,
+        onProgress: (event) => events.push(event),
+      });
+      assert.equal(result.downloadedChunks, 2);
+      assert.equal(result.networkBytes, fixture.manifest.downloadSize);
+      assert.equal(events.reduce((total, event) => total + (event.networkDelta || 0), 0), result.networkBytes);
+      assert.equal(events.at(-1).networkBytes, result.networkBytes);
+      assert.ok(events.every((event, index) => index === 0 || event.networkBytes >= events[index - 1].networkBytes));
     });
   });
 });

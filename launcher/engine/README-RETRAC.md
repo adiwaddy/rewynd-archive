@@ -345,6 +345,8 @@ Pass an `AbortSignal` as `signal`. `onProgress` receives:
 
 Install events also carry cumulative `completedChunks`, `completedBytes`,
 `networkBytes`, materialization counters, `totalChunks`, and `totalBytes`.
+Cumulative network bytes include chunk body bytes received on both failed and
+successful attempts exactly once; local resume/cache work adds no network bytes.
 `chunk-progress` includes `chunkBytes`, `networkDelta`, and `networkChunkBytes`.
 A resumed `file-progress` or `file-materialize-progress` has `resumed: true` and
 reports the existing prefix in `completedFileBytes`; later events remain cumulative

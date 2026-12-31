@@ -435,6 +435,7 @@ async function downloadChunkUnlocked(options) {
   }
 
   const errors = [];
+  let totalNetworkBytes = 0;
   for (let attempt = 0; attempt <= retry.retries; attempt += 1) {
     let retryAfter = 0;
     for (const mirror of rankedMirrors(mirrors, mirrorState)) {
@@ -527,6 +528,7 @@ async function downloadChunkUnlocked(options) {
           await writeAll(handle, buffer, bytes);
           bytes += buffer.length;
           networkBytes += buffer.length;
+          totalNetworkBytes += buffer.length;
           options.onProgress?.({
             type: 'chunk-progress', guid: chunk.guid, chunkBytes: bytes, networkDelta: buffer.length,
             networkChunkBytes: networkBytes, mirror, url,
@@ -538,7 +540,7 @@ async function downloadChunkUnlocked(options) {
         await commitPart(partPath, cachePath, chunk);
         recordMirrorSuccess(mirror, mirrorState);
         options.onProgress?.({ type: 'chunk-complete', guid: chunk.guid, bytes, chunkNetworkBytes: networkBytes, mirror, url });
-        return { guid: chunk.guid, path: cachePath, cached: false, networkBytes };
+        return { guid: chunk.guid, path: cachePath, cached: false, networkBytes: totalNetworkBytes };
       } catch (error) {
         try { if (response?.body) await response.body.cancel(); } catch { /* body already consumed or locked */ }
         if (handle) {
@@ -912,7 +914,10 @@ async function installBuild(options) {
     materializedCopiedBytes: 0,
     materializedMethods: { reflink: 0, hardlink: 0, copy: 0 },
   };
-  const emit = (event) => options.onProgress?.({ ...event, ...state, totalChunks, totalBytes });
+  const emit = (event) => {
+    if (event.type === 'chunk-progress') state.networkBytes += event.networkDelta || 0;
+    options.onProgress?.({ ...event, ...state, totalChunks, totalBytes });
+  };
   emit({ type: 'install-start', files: plan.pendingFiles.length, skippedFiles: plan.verifiedFiles.length });
 
   let nextIndex = 0;
@@ -945,7 +950,6 @@ async function installBuild(options) {
         });
         state.completedChunks += 1;
         state.completedBytes += chunk.fileSize;
-        state.networkBytes += result.networkBytes;
         if (result.cached) state.cachedChunks += 1;
         else state.downloadedChunks += 1;
         emit({ type: 'chunk-settled', guid: chunk.guid, sha1: chunk.sha1 });

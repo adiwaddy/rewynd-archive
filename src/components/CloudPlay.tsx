@@ -124,6 +124,10 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
       if (isSafeStreamUrl(next.stream_url)) {
         setPhase('live');
       } else {
+        // Do not keep a billable live reservation or its heartbeat alive when
+        // the runner hands back an address Chrome must refuse to load.
+        void cancelCloudSession(next.id, accessToken);
+        accessTokenRef.current = '';
         setPhase('failed');
         setMessage('The cloud runner returned an invalid stream address. Please try again.');
       }
@@ -138,7 +142,7 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
 
   /* Poll the session while the player waits or plays. */
   useEffect(() => {
-    if (!open || !session?.id) return;
+    if (!open || !session?.id || phase === 'failed') return;
     if (session.status === 'ended' || session.status === 'failed') return;
     const id = session.id;
     const accessToken = accessTokenRef.current;
@@ -148,11 +152,11 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
       void refreshSession(id, accessToken);
     }, 1500);
     return () => window.clearInterval(timer);
-  }, [open, session?.id, session?.status, refreshSession]);
+  }, [open, session?.id, session?.status, phase, refreshSession]);
 
   /* A live process is not enough: prove that the browser is still present. */
   useEffect(() => {
-    if (!open || !session?.id) return;
+    if (!open || !session?.id || phase === 'failed') return;
     if (!['queued', 'claimed', 'starting', 'live'].includes(session.status)) return;
     const id = session.id;
     const accessToken = accessTokenRef.current;
@@ -164,7 +168,7 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
     void beat();
     const timer = window.setInterval(beat, 10000);
     return () => window.clearInterval(timer);
-  }, [open, session?.id, session?.status, refreshSession]);
+  }, [open, session?.id, session?.status, phase, refreshSession]);
 
   const closeModal = useCallback(() => {
     launchGenerationRef.current += 1;
@@ -255,7 +259,15 @@ export default function CloudPlay({ eraId, eraName, playerName, launchRequest = 
     }
     setPhase('allocating');
     const result = await allocateCloudSession(eraId, playerName);
-    if (generation !== launchGenerationRef.current) return;
+    if (generation !== launchGenerationRef.current) {
+      // Closing the modal invalidates this launch, but the server may already
+      // have committed its reservation. Clean up that late response instead
+      // of leaving a session with no browser owner until the heartbeat TTL.
+      if (result.ok && result.session && result.access_token && ['queued', 'claimed', 'starting', 'live'].includes(result.session.status)) {
+        await cancelCloudSession(result.session.id, result.access_token);
+      }
+      return;
+    }
     if (!result.ok || !result.session || !result.access_token) {
       setPhase('offline');
       setMessage(

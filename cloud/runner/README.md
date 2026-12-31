@@ -121,7 +121,7 @@ Defaults target 60 FPS, full-color H.264, 128 kbps Opus, adaptive congestion con
 
 ## Browser and GPU acceptance procedure
 
-No Windows GPU host has been validated by this repository's development checks. `npm run accept:cloud-chrome` builds the actual site and exercises CloudPlay in installed Chrome with explicit local control-plane/Selkies fixtures: selected season/player allocation, authenticated device hash, owner-capability get/heartbeat/cancel, iframe loading, fragment-token handling, and cross-origin stats. It is browser integration evidence, not a native match or GPU stream.
+No Windows GPU host has been validated by this repository's development checks. `npm run accept:cloud-chrome` builds the actual site and exercises CloudPlay in installed Chrome with explicit local control-plane/Selkies fixtures: selected season/player allocation, authenticated device hash, owner-capability get/heartbeat/cancel, late-allocation cancellation, invalid-stream rejection/cleanup, terminal polling shutdown, iframe loading, fragment-token handling, and cross-origin stats. It is browser integration evidence, not a native match or GPU stream.
 
 Before calling cloud play production-ready or paying for hosting:
 

@@ -7,8 +7,12 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const ownerToken = 'a'.repeat(96);
+const lateOwnerToken = 'c'.repeat(96);
 const streamToken = 'b'.repeat(48);
 const sessionId = '123e4567-e89b-42d3-a456-426614174000';
+const lateSessionId = '123e4567-e89b-42d3-a456-426614174010';
+const invalidSessionId = '123e4567-e89b-42d3-a456-426614174020';
+const invalidOwnerToken = 'd'.repeat(96);
 const calls = [];
 const streamRequests = [];
 
@@ -18,9 +22,9 @@ function json(response, value, status = 200) {
   response.end(body);
 }
 
-function session(status, streamUrl = null) {
+function session(status, streamUrl = null, id = sessionId) {
   return {
-    id: sessionId,
+    id,
     status,
     stream_url: streamUrl,
     error: null,
@@ -65,16 +69,24 @@ const webServer = createServer(async (request, response) => {
       return json(response, { online: 1, freeSlots: 1, activeSessions: 0, nodes: [] });
     }
     if (pathname === '/rest/v1/rpc/cloud_allocate_session') {
+      const allocationNumber = calls.filter((call) => call.pathname === pathname).length;
+      const late = allocationNumber === 2;
+      if (late) await new Promise((done) => setTimeout(done, 400));
+      const ids = [sessionId, lateSessionId, invalidSessionId];
+      const tokens = [ownerToken, lateOwnerToken, invalidOwnerToken];
       return json(response, {
         ok: true,
-        access_token: ownerToken,
-        session: session('queued'),
+        access_token: tokens[allocationNumber - 1],
+        session: session('queued', null, ids[allocationNumber - 1]),
         node: { id: sessionId, name: 'Acceptance Node', region: 'local', version: '1.1.0' },
       });
     }
     if (pathname === '/rest/v1/rpc/cloud_session_get') {
+      if (body.p_id === invalidSessionId && body.p_access_token === invalidOwnerToken) {
+        return json(response, session('live', `http://stream.example.com/#token=${streamToken}`, invalidSessionId));
+      }
       if (body.p_id !== sessionId || body.p_access_token !== ownerToken) return json(response, null);
-      const gets = calls.filter((call) => call.pathname === pathname).length;
+      const gets = calls.filter((call) => call.pathname === pathname && call.body.p_id === sessionId).length;
       const liveUrl = `http://127.0.0.1:${streamServer.address().port}/#token=${streamToken}`;
       return json(response, session(gets === 1 ? 'starting' : 'live', gets === 1 ? null : liveUrl));
     }
@@ -285,8 +297,30 @@ try {
     throw new Error('Cancellation did not use the owner capability');
   }
   await until(() => cdp.evaluate(`!document.querySelector('.cloud-overlay')`), 5000, 'cloud modal close');
+
+  await cdp.evaluate(`document.querySelector('.local-cloud-choice').click(); true`);
+  await until(() => calls.filter((call) => call.pathname === '/rest/v1/rpc/cloud_allocate_session').length === 2, 5000, 'delayed cloud allocation');
+  await cdp.evaluate(`document.querySelector('.cloud-close').click(); true`);
+  await until(() => calls.some((call) => call.pathname === '/rest/v1/rpc/cloud_cancel_session' && call.body.p_id === lateSessionId && call.body.p_access_token === lateOwnerToken), 5000, 'late allocation cancellation');
+
+  await cdp.evaluate(`document.querySelector('.local-cloud-choice').click(); true`);
+  await until(() => cdp.evaluate(`document.querySelector('.cloud-modal')?.textContent.includes('invalid stream address')`), 5000, 'invalid stream failure');
+  if (await cdp.evaluate(`!!document.querySelector('.cloud-stream iframe')`)) throw new Error('Invalid stream URL created an iframe');
+  await until(() => calls.some((call) => call.pathname === '/rest/v1/rpc/cloud_cancel_session' && call.body.p_id === invalidSessionId && call.body.p_access_token === invalidOwnerToken), 5000, 'invalid stream session cleanup');
+  const invalidTraffic = () => calls.filter((call) => (
+    (call.pathname === '/rest/v1/rpc/cloud_session_get' || call.pathname === '/rest/v1/rpc/cloud_session_heartbeat')
+    && call.body.p_id === invalidSessionId
+  )).length;
+  const trafficAtCleanup = invalidTraffic();
+  await new Promise((done) => setTimeout(done, 1800));
+  if (invalidTraffic() !== trafficAtCleanup) throw new Error('Invalid stream polling or heartbeat continued after failure');
+  for (const call of calls.filter((entry) => entry.pathname.startsWith('/rest/v1/rpc/cloud_session_'))) {
+    if (!call.body.p_id || !call.body.p_access_token) throw new Error(`Session RPC lost its owner capability: ${call.pathname}`);
+  }
+  await cdp.evaluate(`document.querySelector('.cloud-close').click(); true`);
+  await until(() => cdp.evaluate(`!document.querySelector('.cloud-overlay')`), 5000, 'invalid stream modal close');
   if (cdp.exceptions.length) throw new Error(`Browser runtime exceptions: ${JSON.stringify(cdp.exceptions)}`);
-  console.log('PASS: real Chrome CloudPlay allocation, owner-token polling/heartbeat/cancel, iframe load, and cross-origin stats.');
+  console.log('PASS: real Chrome CloudPlay allocation, owner-token polling/heartbeat/cancel, late-allocation and invalid-stream cleanup, iframe load, and cross-origin stats.');
   console.log('NOTE: control plane and Selkies page were local acceptance fixtures; no GPU-host match was claimed.');
 } finally {
   if (cdp) {

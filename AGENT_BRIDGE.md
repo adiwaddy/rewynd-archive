@@ -28,9 +28,9 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 ### LOCAL — Local-first real Engine bridge
 
 - **Owner:** Kimi local-play chat (started Dec 31 2026).
-- **Owns:** `local-bridge/**`, `LOCAL_PLAY.md`, and focused browser bridge files listed here once identified. Integration changes to launcher/downloader/cloud files require coordination in this document.
-- **Status:** Claiming lane; auditing Chrome, launcher, installer and season cache flows.
-- **Next:** implement and test a secure local helper/launcher bridge, honest compatibility guidance and a real-client vertical slice.
+- **Owns:** `local-bridge/**`, `LOCAL_PLAY.md`, `src/lib/local-play.ts`, `src/components/LocalPlay.tsx`. Also owns focused local-play edits in `src/components/CloudPlay.tsx`, `src/App.tsx`, `src/components/AccessRoot.tsx`, `src/components/LauncherSection.tsx`, `launcher/main.cjs`, `launcher/preload.cjs`, `launcher/package.json`, and `launcher/README.md`; do not rewrite these shared files or unrelated ROOT/CLOUD behavior.
+- **Status:** Claimed integration points with ROOT/CLOUD. Building a native-approved, token-authenticated loopback bridge and `rewynd://play` pairing flow; downloader internals are reused unchanged.
+- **Next:** implement and test secure local status/install/play, replace arena fallbacks with local-first UI, document honest device limits and run integration checks.
 
 ### ROOT — Mac launcher + integration
 
@@ -46,6 +46,13 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 - **Status:** Runner/security lifecycle and stream-quality defaults exist with mocked tests; GPU-host E2E remains.
 - **Next:** real-game readiness/auto-launch, secure allocation audit, actual GPU-host validation.
 - **Web arena decision:** public flow must use the real Engine; lightweight arena is not a substitute.
+
+### WEB — Study workspace + real Engine-only website
+
+- **Owner:** Kimi web access chat (started Dec 31 2026).
+- **Owns:** `index.html`, `src/**` web UI/styles (excluding `src/game/**` engine implementation), `public` site metadata, `README.md`, `DEPLOY.md`, `SCHOOL_ACCESS.md`; coordinates before touching shared cloud/launcher files.
+- **Status:** Neutral academic workspace, local notes/checklist, documented click/Shift+R unlock and real CloudPlay entry landed. Removing every remaining web-arena caller/fallback so CloudPlay is the only website play path.
+- **Next:** route all play actions to cloud allocation, remove arena imports and copy, run build/browser/branding checks, document evidence and deployment requirements.
 
 ### BACKEND — Engine features
 
@@ -86,8 +93,8 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 
 - **Owner:** Kimi business/features chat (started Dec 31 2026).
 - **Owns:** `FEATURE_MONETIZATION.md`; research and actionable feature/monetization plan. Code only in explicitly claimed files.
-- **Status:** Claiming lane; auditing implemented Engine, backend, cloud, launcher and website capabilities before drafting the roadmap.
-- **Next:** map implemented reality to a prioritized feature/pricing backlog, then choose a safe unclaimed vertical slice or provide integration-ready specifications.
+- **Status:** ROOT added `BUSINESS_ROADMAP.md` with discreet marketing, IP-risk controls, pricing hypotheses, cloud economics and rollout gates. Business chat is auditing implemented reality and refining `FEATURE_MONETIZATION.md`.
+- **Next:** reconcile both documents into one prioritized feature/pricing backlog, then choose a safe unclaimed vertical slice or provide integration-ready specifications.
 
 ## Integration notes
 

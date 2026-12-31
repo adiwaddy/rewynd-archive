@@ -18,6 +18,8 @@ class FakeBroker:
         self.calls: List[Any] = []
         self.live_url: Optional[str] = None
         self.stale_count = 0
+        self.starting_result = True
+        self.live_result = True
 
     async def register_node(self):
         self.calls.append("register")
@@ -34,12 +36,12 @@ class FakeBroker:
 
     async def mark_starting(self, session_id):
         self.calls.append("starting")
-        return True
+        return self.starting_result
 
     async def mark_live(self, session_id, stream_url):
         self.calls.append("live")
         self.live_url = stream_url
-        return True
+        return self.live_result
 
     async def get_session(self, session_id):
         if self.states:
@@ -202,6 +204,28 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
         runner = Runner(config_for(self.root), broker, FakeStreamer(), FakeEngine(process))
         await runner.run_session(session())
         self.assertIn(("ended", "Browser connection timed out"), broker.calls)
+        self.assertTrue(process.stopped)
+
+    async def test_starting_conflict_closes_the_active_row(self):
+        broker = FakeBroker()
+        broker.starting_result = False
+        engine = FakeEngine()
+        runner = Runner(config_for(self.root), broker, FakeStreamer(), engine)
+        await runner.run_session(session())
+        self.assertEqual(broker.calls[0], "starting")
+        self.assertEqual(broker.calls[1], ("failed", "Session state changed before startup"))
+        self.assertNotIn("live", broker.calls)
+        self.assertEqual(engine.calls, [])
+
+    async def test_live_transition_conflict_closes_the_active_row(self):
+        process = FakeProcess([None])
+        broker = FakeBroker()
+        broker.live_result = False
+        runner = Runner(config_for(self.root), broker, FakeStreamer(), FakeEngine(process))
+        await runner.run_session(session())
+        self.assertEqual(broker.calls[0], "starting")
+        self.assertEqual(broker.calls[1], "live")
+        self.assertEqual(broker.calls[2], ("failed", "Session state changed before going live"))
         self.assertTrue(process.stopped)
 
     async def test_launch_failure_is_reported_and_never_marked_live(self):

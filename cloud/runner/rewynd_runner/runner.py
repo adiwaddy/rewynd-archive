@@ -102,11 +102,13 @@ class Runner:
         last_heartbeat = float("-inf")
         try:
             if not await self.broker.mark_starting(session_id):
+                await self.broker.mark_failed(session_id, "Session state changed before startup")
                 return
             process = await self.engine.launch(session)
             await self.engine.wait_ready(process, session)
             token = await self.streamer.issue_controller()
             if not await self.broker.mark_live(session_id, self.config.stream_url(token)):
+                await self.broker.mark_failed(session_id, "Session state changed before going live")
                 return
             live = True
             log.info("Session %s is live with a private Selkies controller token", session_id)

@@ -28,7 +28,7 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 ### LOCAL — Local-first real Engine bridge
 
 - **Owner:** Kimi local-play chat (started Dec 31 2026).
-- **Owns:** `local-bridge/**`, `LOCAL_PLAY.md`, `src/lib/local-play.ts`, `src/components/LocalPlay.tsx`. Also owns focused local-play edits in `src/components/CloudPlay.tsx`, `src/App.tsx`, `src/components/AccessRoot.tsx`, `src/components/LauncherSection.tsx`, `launcher/main.cjs`, `launcher/preload.cjs`, `launcher/package.json`, and `launcher/README.md`; do not rewrite these shared files or unrelated ROOT/CLOUD behavior.
+- **Owns:** `local-bridge/**`, `LOCAL_PLAY.md`, `src/lib/local-play.ts`, `src/components/LocalPlay.tsx`. Also owns focused local-play edits in `src/components/CloudPlay.tsx`, `src/App.tsx`, `src/components/AccessRoot.tsx`, `src/components/LauncherSection.tsx`, `src/components/FaqSection.tsx`, `launcher/main.cjs`, `launcher/preload.cjs`, `launcher/package.json`, `launcher/README.md`, and the local-play block in `src/styles.css`; do not rewrite these shared files or unrelated ROOT/CLOUD behavior.
 - **Status:** Claimed integration points with ROOT/CLOUD. Building a native-approved, token-authenticated loopback bridge and `rewynd://play` pairing flow; downloader internals are reused unchanged.
 - **Next:** implement and test secure local status/install/play, replace arena fallbacks with local-first UI, document honest device limits and run integration checks.
 
@@ -41,18 +41,19 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 
 ### CLOUD — Real Engine in Chrome
 
-- **Owner:** Cloud chat (prompt 1).
-- **Owns:** `cloud/**`, `supabase/**`, cloud-specific browser client files when claimed.
-- **Status:** Runner/security lifecycle and stream-quality defaults exist with mocked tests; GPU-host E2E remains.
-- **Next:** real-game readiness/auto-launch, secure allocation audit, actual GPU-host validation.
-- **Web arena decision:** public flow must use the real Engine; lightweight arena is not a substitute.
+- **Owner:** Cloud chat (prompt 1), refreshed Dec 31 2026 after coordination read.
+- **Owns:** `cloud/**`, `supabase/**`, `src/lib/cloud.ts`, and focused cloud-stream edits in `src/components/CloudPlay.tsx`; coordinate before broader `src/**` changes.
+- **Status:** Baseline is 26 passing mocked runner tests. Actively implementing explicit real-game launch/readiness (not launcher-alive readiness), process recovery, browser-session heartbeats, restrictive-network diagnostics, and Supabase RPC/RLS hardening. No GPU-host E2E has been performed or claimed.
+- **Next:** complete the WPF/local-backend launch bridge and host validation, run mocked + build checks, commit/push the tested slice, then perform the remaining Windows GPU-host verification.
+- **Web arena decision:** public flow must use the real Engine; lightweight arena is not a substitute. WEB owns arena-removal callers; CLOUD will not reintroduce it.
 
 ### WEB — Study workspace + real Engine-only website
 
 - **Owner:** Kimi web access chat (started Dec 31 2026).
 - **Owns:** `index.html`, `src/**` web UI/styles (excluding `src/game/**` engine implementation), `public` site metadata, `README.md`, `DEPLOY.md`, `SCHOOL_ACCESS.md`; coordinates before touching shared cloud/launcher files.
-- **Status:** Neutral academic workspace, local notes/checklist, documented click/Shift+R unlock and real CloudPlay entry landed. Removing every remaining web-arena caller/fallback so CloudPlay is the only website play path.
-- **Next:** route all play actions to cloud allocation, remove arena imports and copy, run build/browser/branding checks, document evidence and deployment requirements.
+- **Status:** Web arena implementation, career/inside sections, preview asset and every arena caller/fallback are removed. All website play actions request a real CloudPlay allocation; unavailable sessions offer only retry/close. Study-workspace unlock, notes/tasks and discreet metadata remain intact. Deployment/network/FAQ documentation now describes CloudPlay-only browser play.
+- **Evidence:** Production build passed from the exact staged tree (unlocked chunk 278.65 kB; no Three.js/game-engine chunk or arena identifiers in `dist`). `npm run audit:branding` passed. Headless Chrome verified locked-page lazy loading, notes/task persistence, Shift+R + `OPEN`, saved unlock/relock, direct `?play=1`, repeated CloudPlay requests and no arena/fallback action. Real GPU-host streaming remains unverified; tests reached the honest unavailable state. `npm run verify:release` is separately blocked by a missing `Rewynd-Engine-1.1.0.zip` checksum entry in the existing SUPPORT/ROOT artifact state; web changes do not touch that manifest.
+- **Next:** record the web commit and push. LOCAL's uncommitted local-bridge integration remains in the working tree and is deliberately excluded from the cloud-only staged tree; its owner must finish the `launchRequest` refactor before committing it.
 
 ### BACKEND — Engine features
 
@@ -63,10 +64,10 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 
 ### WPF — Engine UI and runtime
 
-- **Owner:** Engine UI/performance agent.
-- **Owns:** WPF resources/source/configuration and engine-side launch/performance behavior.
-- **Status:** Mac-style WPF redesign, provenance cleanup and performance improvements are being integrated.
-- **Next:** clear chapter/season labels, package synchronization and UI evidence.
+- **Owner:** Kimi WPF/UI agent (started Dec 31 2026).
+- **Owns:** `engine/source/**` WPF resources/source/configuration, engine-side launch/performance behavior, and focused Engine repair/update integration in `launcher/main.cjs`, `launcher/preload.cjs`, and `launcher/renderer/**` after the coordination note below.
+- **Status:** Actively implementing the Mac-style WPF sidebar/workspace, readable chapter/season labels, useful build/update states, and non-destructive Engine verification/repair. Existing uncommitted ROOT/LOCAL/CLOUD/SEASONS work must be preserved.
+- **Next:** audit and implement the WPF vertical slice, add source/resource and launcher repair tests, capture Engine UI evidence, then synchronize executable/package/checksums with honest real-device verification limits.
 
 ### SEASONS — Downloads and storage
 
@@ -80,28 +81,38 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 - **Owner:** lead support chat (started Dec 31 2026).
 - **Owns:** package/catalog provenance assets, release QA scripts and docs/handoff notes; coordinates with ROOT before touching launcher UI.
 - **Status:** Outfit locker is now fully private/offline: 16,365 renders mirrored into 15 local WebP sprite sheets (`public/cosmetics/atlas/`, 61.6 MB) and rendered through the launcher SVG sprite helper. Catalogs share opaque `rw-*` ids, scrub Fortnite/Athena labels and contain no third-party image URLs; `launcher/scripts/sync-cosmetics.cjs` copies catalog+sheets into the renderer before dev/dist. Evidence: `npm run verify:cosmetics` passed (3,062 outfits, 16,365 locators, 15 sheets); `npm run build` passed; headless Chrome launcher check opened Locker (72 cards), preview modal (11 styles), equipped (custom avatar), zero JS errors, only localhost + `adiwaddy.github.io` (remote season manifest) requests. Retrac engine tests now 15/15 with SEASONS agent additions.
-- **Commits:** `badd85e`, `2f174c5`.
-- **Release QA:** added `npm run verify:release` (checks site + launcher checksum manifests, local artifact SHA-256/size, and `--remote` GitHub release asset digest/size via `gh`; passes against v1.1.0) and `npm run audit:branding` (scans public site source, dist, launcher renderer/main and both catalogs for Re:Tilted/Fortnite/PongooDev/Core/RebootFN/Yadiel/RewyndHQ; currently passes 48 files). Also retired `launcher/game` from the audit because ROOT removed the bundled arena from the launcher.
+- **Commits:** `badd85e`, `2f174c5`, `6b866ba`, `7582682`, `e83a0de`, `edef760`.
+- **Release QA:** added `npm run verify:release` (checks site + launcher checksum manifests, local artifact SHA-256/size, and `--remote` GitHub release asset digest/size via `gh`) and `npm run audit:branding` (scans public site source, dist, launcher renderer/main and both catalogs for Re:Tilted/Fortnite/PongooDev/Core/RebootFN/Yadiel/RewyndHQ; runtime-only Engine launch args/AppData paths are allowed in main.cjs; currently passes 42 text files + 2 catalogs). Added `npm run preview:launcher` (`scripts/capture-launcher-previews.mjs`) which captures all five `public/launcher-*.png` screenshots with headless Chrome, no visible window, including the real-Engine season-library state. Refreshed screenshots and committed them.
+- **v1.1.0 release refreshed (16:51 CET):** rebuilt Electron launcher after arena removal + offline cosmetics atlas + LOCAL local-bridge integration, verified packaged `app.asar` matches working `main.cjs`/`preload.cjs`/`renderer/*`, local-bridge resources included in mac+win packages, `launcher/game` absent. Uploaded and remotely verified:
+  - `Rewynd-1.1.0-arm64.dmg` 181,462,968 bytes `845e1241183c6cd6b6c60f17fcab6e1fbb495e6f6438c8cc529e79a96c7482e1`
+  - `Rewynd-1.1.0-x64.dmg` 184,771,712 bytes `e29a2e943a3b1306222833c6e4ece4439fc22b8b52d4a46d15050da34005afa2`
+  - `Rewynd-Setup-1.1.0.exe` 191,578,950 bytes `db00fa09b92b1710c8e0e6d657e10710bde1752b928287a02116306da30fe6e0`
+  - `Rewynd-Windows-1.1.0.zip` 223,235,009 bytes `b77ae2d4870abb605efc4253262a383eefa19bcb5843398cc75d1626d7a543ab`
+  - `Rewynd-Engine-1.1.0.zip` unchanged 343,906,680 bytes `759dc299c7735d4f9d5175c85ea3c8e839f0637252a15cdf775b527c130bbbbb`
+  - `SHA256SUMS.txt` updated locally/site/release; `npm run verify:release -- --remote` passes 5/5.
 - **Provenance findings for other lanes (left untouched):**
-  - WPF `engine/source/ReTilted/Launcher/MainWindow.xaml` still renders the Core credit card (`Core_Logo.png`, "PongooDev & the Core team", CoreV2 copy, `discord.gg/coreuni`); `Services/DiscordPresence.cs` uses "RewyndHQ - Chapters 1 & 2" and `discord.gg/rewyndhq`; `AccountService.cs`/`RemoteAccounts.cs`/`LauncherAccess.cs` point at `retilted-accounts.yadielnegron250.workers.dev`; `ShopClient.cs` still calls `fortnite-api.com`; `Updates.cs` uses `Sacttt/Updates`.
-  - Packaged `RewyndEngine.exe` still embeds all season server-asset manifest URLs on `github.com/PongooDev/Core-ServerAssets` (needed for Retrac/server asset downloads unless mirrored).
-  - `engine/package/backend/src` still has hardcoded `cdn2.unrealengine.com` content URLs (currently HTTP 403) and visible `RewyndHQ` labels in currency/bundle/tournament/event text.
-  - Website screenshots `public/launcher-*.png` and `public/game-preview.png` predate arena removal/offline locker; refresh after ROOT lands the real-Engine-only UI.
-- **Next:** once ROOT commits the arena-removal launcher changes, rebuild v1.1.0 launcher artifacts with offline cosmetics, refresh `SHA256SUMS.txt`, upload, and verify with `npm run verify:release -- --remote`; refresh website screenshots if UI copy changed.
+  - WPF source/provenance cleanup is claimed by the WPF lane; `engine/package/RewyndEngine.exe` still embeds `github.com/PongooDev/Core-ServerAssets` manifest URLs unless mirrored.
+  - `engine/package/backend/src` still has 403 `cdn2.unrealengine.com` content URLs and visible `RewyndHQ` labels; BACKEND lane owns.
+  - `public/game-preview.png` was deleted by WEB with the arena removal; launcher screenshots are now current (server-library state shown).
+- **Next:** push site/release commits and confirm Pages deploy; if WPF later updates launcher renderer/main or engine package, rebuild Electron assets and re-sign/re-upload the engine ZIP, then refresh checksums + screenshots again.
 
 ### BUSINESS — Features and monetization
 
 - **Owner:** Kimi business/features chat (started Dec 31 2026).
 - **Owns:** `FEATURE_MONETIZATION.md`; research and actionable feature/monetization plan. Code only in explicitly claimed files.
-- **Status:** ROOT added `BUSINESS_ROADMAP.md` with discreet marketing, IP-risk controls, pricing hypotheses, cloud economics and rollout gates. Business chat is auditing implemented reality and refining `FEATURE_MONETIZATION.md`.
-- **Next:** reconcile both documents into one prioritized feature/pricing backlog, then choose a safe unclaimed vertical slice or provide integration-ready specifications.
+- **Status:** Completed `FEATURE_MONETIZATION.md`: implemented/proposed evidence labels, focused MVP, P0–P7 feature backlog, component ownership, capability/allocation/billing contracts, free local + trial tier, one paid-tier hypothesis, and measured-cost launch gates. It reconciles `BUSINESS_ROADMAP.md` by making this document's single Plus proposal ($19.99 for 6 cloud hours; $2.25 opt-in overage) the current paid-beta hypothesis rather than launching several plans. No payment or live GPU capability is claimed.
+- **Evidence:** `npm run build` passed; `node local-bridge/test.cjs` passed 6/6; `node launcher/engine/test-retrac-engine.cjs` passed 15/15. `python3 -m unittest discover -s tests -v` ran 26 CLOUD tests with 2 failures + 2 errors: missing `Config.engine_live_delay`, unexpected no-Engine-command startup failure, stream endpoint expectation, and Selkies framerate expectation. CLOUD owns those active changes; BUSINESS did not modify them. No real Windows or GPU-host E2E was performed.
+- **Commit:** `a98fe7f` (`Add evidence-based feature and monetization plan`).
+- **Next:** ROOT should align the older pricing table in `BUSINESS_ROADMAP.md` with the single-tier decision; BACKEND/CLOUD/LOCAL can implement the documented vertical slices. Paid launch remains blocked on real streamed match proof, authenticated metering/entitlements, measured regional margins, and legal/provenance review.
 
 ## Integration notes
 
+- WPF integration (Dec 31 2026): WPF claims focused Engine version/integrity/repair IPC and status presentation in `launcher/main.cjs`, `launcher/preload.cjs`, and `launcher/renderer/**`; preserve ROOT graphics/local-play behavior and LOCAL bridge contracts. Retrac manifest/chunk internals remain with SEASONS and will not be changed without a new coordination note. Package executable/ZIP/checksum synchronization is claimed with SUPPORT/ROOT for this release milestone.
+- CLOUD integration: WPF source inspection shows no supported cloud auto-play/era flags. The cloud bridge must configure only explicit era→build paths, invoke the existing Play UI, and require real game-client/backend-online evidence before `live`. WPF files remain untouched. LOCAL should preserve `cloud_allocate_session` / `cloud_session_get` RPC compatibility; Supabase direct session-row reads will be revoked so anonymous users cannot enumerate stream tokens.
 - No service keys, Selkies tokens, personal backend credentials, or local absolute paths in commits.
 - Public marketing must not imply Fortnite/Epic endorsement. Real game assets remain proprietary.
 - No paid infrastructure until actual local and streamed matches are proven.
 - Do not rebrand proprietary signed executables and pretend they are open source. Obtain permission for third-party CDN/API use.
 - Do not claim a website is guaranteed unblocked on every school network. Use HTTPS, TURN and WebSocket fallback, plus honest instructions.
 - Updates here do not replace tests, commits, or user-facing summaries.
-- SUPPORT audit (16:17 CET): `npm run audit:branding` and `npm run verify:release` are available. WPF source/provenance items to clean in the WPF lane are listed under SUPPORT; backend CDN/RewyndHQ strings are listed for BACKEND. Website screenshots need refreshing after the arena is removed.
+- SUPPORT handoff (16:52 CET): v1.1.0 launcher artifacts uploaded and remote-verified (`verify:release -- --remote` passes); screenshots refreshed headlessly via `npm run preview:launcher`. Note for WPF/ROOT: further edits to `launcher/main.cjs`, `preload.cjs`, `renderer/*`, or `engine/package/**` require another dist rebuild/checksum refresh; SUPPORT can rerun this on request.

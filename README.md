@@ -3,7 +3,7 @@
 **Press play on the past.** Rewynd is a browser battle royale and interactive archive covering fifteen eras — from the very first landing through Chapter 2 Season 4 — plus a native desktop launcher for macOS and Windows.
 
 - Live site: <https://adiwaddy.github.io/rewynd-archive/>
-- Downloads: [GitHub Releases v1.0.0](https://github.com/adiwaddy/rewynd-archive/releases/tag/v1.0.0)
+- Downloads: [GitHub Releases v1.1.0](https://github.com/adiwaddy/rewynd-archive/releases/tag/v1.1.0)
 
 ## What is in the box
 
@@ -58,24 +58,24 @@ cd launcher && npx electron . --smoke   # opens the bundled arena and prints a s
 
 ```bash
 npm run build
-npm run launcher:dist:mac   # launcher/release/Rewynd-1.0.0-{arm64,x64}.dmg
-npm run launcher:dist:win   # launcher/release/Rewynd-Setup-1.0.0.exe + Rewynd-1.0.0-win-x64.zip
+npm run launcher:dist:mac   # launcher/release/Rewynd-1.1.0-{arm64,x64}.dmg
+npm run launcher:dist:win   # launcher/release/Rewynd-Setup-1.1.0.exe + Rewynd-1.1.0-win-x64.zip
 ```
 
 - Builds are unsigned (`identity: null`). macOS Gatekeeper and Windows SmartScreen will warn on first launch until the app is signed/notarized.
 - Windows `nsis` packaging on Apple silicon needs Rosetta 2 (`softwareupdate --install-rosetta --agree-to-license`) because electron-builder invokes an x64 `makensis`.
-- Rename the Windows zip to `Rewynd-Windows-1.0.0.zip` and installers are attached to a GitHub Release (see `DEPLOY.md`).
+- Rename the Windows zip to `Rewynd-Windows-1.1.0.zip` and installers are attached to a GitHub Release (see `DEPLOY.md`).
 
 ## Public downloads
 
 The `LauncherSection` and footer on the site link to release assets:
 
 ```
-https://github.com/adiwaddy/rewynd-archive/releases/download/v1.0.0/Rewynd-1.0.0-arm64.dmg
-https://github.com/adiwaddy/rewynd-archive/releases/download/v1.0.0/Rewynd-1.0.0-x64.dmg
-https://github.com/adiwaddy/rewynd-archive/releases/download/v1.0.0/Rewynd-Setup-1.0.0.exe
-https://github.com/adiwaddy/rewynd-archive/releases/download/v1.0.0/Rewynd-Windows-1.0.0.zip
-https://github.com/adiwaddy/rewynd-archive/releases/download/v1.0.0/SHA256SUMS.txt
+https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-1.1.0-arm64.dmg
+https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-1.1.0-x64.dmg
+https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Setup-1.1.0.exe
+https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Windows-1.1.0.zip
+https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/SHA256SUMS.txt
 ```
 
 `public/downloads/SHA256SUMS.txt` is also served from the site.
@@ -103,11 +103,20 @@ launcher/
 .github/workflows/deploy.yml
 ```
 
-## Owner notes: provenance and legal
+## Owner notes
 
-- The public brand is **Rewynd**. Shipped UI avoids naming other games or projects; keep that convention in public copy.
-- Era maps, outfit renders and icons were assembled from publicly available community archives and cosmetic APIs (see below). The reference `Re:Tilted` release was inspected for features and layout inspiration; the site/game code is an independent implementation, and the launcher's news hero uses the reference release's `hero-s4.jpg` banner.
-  - Island maps: `yaelbrinkert/fortnite-archives` (`chapter_1/*/…jpg`, `chapter_2/season_4/14_40/14_40.jpg`).
-  - Outfit renders: `fortnite-api.com` cosmetic featured images.
-- The source game franchise and its characters, locations and art are the intellectual property of Epic Games. The `Re:Tilted` release is proprietary (its license forbids copying, rebranding and AI reconstruction), so if you need to reduce takedown or license risk, treat Rewynd as a clean-room reimplementation and replace the bundled maps/renders with original or licensed art. This is not legal advice.
-- "Unblocked" and "anonymous" cannot be guaranteed: school filters change, GitHub domains may be blocked, and assets can be traced back to the franchise. See `SCHOOL_ACCESS.md` for practical mitigations.
+- The public brand is **Rewynd**. Shipped UI uses only Rewynd names, art and wordmarks.
+- All fifteen eras, maps, outfits, official key art, mode art and the Rewynd Engine package are part of the Rewynd product line.
+- “Unblocked” and “anonymous” cannot be guaranteed: school filters change and networks differ. See `SCHOOL_ACCESS.md` for practical mitigations.
+
+## Season packs (no rebuild)
+
+Seasons are remote data. Publish a new folder under `public/seasons/<slug>/` and list it in `public/seasons/manifest.json`; the website, launcher and browser arena fetch the manifest on next open and append the era automatically. No site build, launcher build or installer rebuild is needed.
+
+```bash
+node scripts/add-season.mjs --id 15 --slug neon-tide --name "Neon Tide" \
+  --label "C2 · S5" --map path/to/map.jpg --skin path/to/skin.webp
+git add public/seasons && git commit -m "season: neon tide" && git push
+```
+
+The helper copies the art, writes `era.json`, and updates the manifest. To edit an existing season, change its folder/manifest entry and push. Optional fields (`mapUrl`, `skinUrl`) can point at any hosted CDN/Supabase asset instead of bundled files. For a full engine data pack, drop the matching build data into the engine package and reference it in the season record; new browser/launcher seasons never require repackaging the app.

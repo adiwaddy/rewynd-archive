@@ -1,7 +1,20 @@
 import * as THREE from 'three';
-import type { Era } from '../data/eras';
+import { eraMapUrl, type Era } from '../data/eras';
 import { GameAudio } from './audio';
-import type { DamagePopup, EngineOptions, FeedItem, GamePhase, HudState, MatchResult, WeaponView } from './types';
+import { rollBotTier, type BotTier } from './bots';
+import type { DamagePopup, EngineOptions, FeedItem, GamePhase, HudState, MatchResult, RemoteHuman, StormSnapshot, WeaponView, WorldSnapshot } from './types';
+
+interface GameRenderer {
+  domElement: HTMLCanvasElement;
+  shadowMap: { enabled: boolean; type?: THREE.ShadowMapType };
+  outputColorSpace: THREE.ColorSpace;
+  toneMapping: THREE.ToneMapping;
+  toneMappingExposure: number;
+  setPixelRatio(value: number): void;
+  setSize(width: number, height: number, updateStyle?: boolean): void;
+  render(scene: THREE.Scene, camera: THREE.Camera): void;
+  dispose(): void;
+}
 
 /* ------------------------------------------------------------------ */
 /*  Helpers & small data structures                                    */
@@ -69,6 +82,8 @@ interface Bot {
   nextThink: number; nextShot: number; waypointX: number; waypointZ: number; waypointAt: number;
   speed: number; accuracy: number; damage: number; fireGap: number; range: number; strafe: number;
   forced: boolean; hitFlash: number; phase: number;
+  tier: BotTier; label?: THREE.Mesh; nextBuildAt: number; lastHitAt: number;
+  netX: number; netZ: number; netYaw: number;
 }
 interface CloudObj { group: THREE.Group; speed: number; baseX: number; span: number }
 
@@ -104,7 +119,15 @@ export class RewyndGame {
   private readonly rng: () => number;
   private readonly lowPower: boolean;
 
-  private renderer!: THREE.WebGLRenderer;
+  private renderer!: GameRenderer;
+  private gpuMod: typeof import('three/webgpu') | null = null;
+  private backend = 'WebGL2';
+  private fps = 60;
+  private fpsFrames = 0;
+  private fpsTime = 0;
+  private qualityLevel = 0;
+  private basePixelRatio = 1.2;
+  private grassMesh?: THREE.InstancedMesh;
   private scene!: THREE.Scene;
   private camera!: THREE.PerspectiveCamera;
   private raf = 0;
@@ -206,6 +229,13 @@ export class RewyndGame {
   /* authentic season minimap */
   private minimapImage?: HTMLImageElement;
 
+  /* multiplayer */
+  private netClient = false;
+  private localPlayerId = '';
+  private localPlayerName = 'Player';
+  private remoteHumans: RemoteHuman[] = [];
+  private pendingKiller: { id: string; name: string } | null = null;
+
   /* camera fx */
   private shake = 0;
   private camPos = new THREE.Vector3();
@@ -215,17 +245,49 @@ export class RewyndGame {
   private tmpV3 = new THREE.Vector3();
   private tmpColor = new THREE.Color();
 
-  constructor(container: HTMLElement, era: Era, opts: EngineOptions) {
+  /** Creates the game and negotiates the best renderer (WebGPU first). */
+  static async create(container: HTMLElement, era: Era, opts: EngineOptions): Promise<RewyndGame> {
+    let renderer: GameRenderer | null = null;
+    let backend = 'WebGL2';
+    let gpuModule: typeof import('three/webgpu') | null = null;
+    if (typeof navigator !== 'undefined' && 'gpu' in navigator) {
+      try {
+        const mod = await import('three/webgpu');
+        const gpuRenderer = new mod.WebGPURenderer({ antialias: true, powerPreference: 'high-performance' });
+        await gpuRenderer.init();
+        const gpuBackend = gpuRenderer.backend as { isWebGPUBackend?: boolean } | undefined;
+        renderer = gpuRenderer as unknown as GameRenderer;
+        backend = gpuBackend?.isWebGPUBackend === false ? 'WebGL2' : 'WebGPU';
+        gpuModule = mod;
+      } catch (error) {
+        console.warn('[Rewynd] WebGPU unavailable, falling back to WebGL2', error);
+        renderer = null;
+        gpuModule = null;
+      }
+    }
+    if (!renderer) {
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }) as unknown as GameRenderer;
+      backend = 'WebGL2';
+    }
+    return new RewyndGame(container, era, opts, renderer, backend, gpuModule);
+  }
+
+  constructor(container: HTMLElement, era: Era, opts: EngineOptions, renderer: GameRenderer, backend: string, gpuMod: typeof import('three/webgpu') | null = null) {
     this.container = container;
     this.era = era;
     this.opts = opts;
     this.muted = opts.muted;
+    this.renderer = renderer;
+    this.backend = backend;
+    this.gpuMod = gpuMod;
     this.rng = mulberry32(9173 + era.id * 7919);
-    this.lowPower = (navigator.hardwareConcurrency ?? 8) <= 4;
+    const cores = navigator.hardwareConcurrency ?? 8;
+    const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    this.lowPower = cores <= 8 || (memory !== undefined && memory <= 8);
     this.audio.setMuted(this.muted);
     const minimap = new Image();
     minimap.decoding = 'async';
-    minimap.src = new URL(`maps/era-${era.id}.jpg`, document.baseURI).href;
+    minimap.src = new URL(eraMapUrl(era), document.baseURI).href;
     this.minimapImage = minimap;
     this.buildScene();
     this.buildTerrain();
@@ -374,13 +436,27 @@ export class RewyndGame {
       ctx.arc(X(chest.x), Y(chest.z), 2.6, 0, TAU);
       ctx.fill();
     }
-    // Rivals.
+    // Rivals, coloured by skill tier.
     for (const bot of this.bots) {
       if (!bot.alive) continue;
-      ctx.fillStyle = '#ff5a58';
+      ctx.fillStyle = bot.tier.color;
       ctx.beginPath();
       ctx.arc(X(bot.x), Y(bot.z), 3.1, 0, TAU);
       ctx.fill();
+      ctx.strokeStyle = 'rgba(7,15,24,0.8)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    // Online players.
+    for (const human of this.remoteHumans) {
+      if (!human.alive) continue;
+      ctx.fillStyle = '#94deff';
+      ctx.beginPath();
+      ctx.arc(X(human.x), Y(human.z), 4, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = '#071018';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
     }
     // Player arrow.
     const px = X(this.px);
@@ -389,7 +465,7 @@ export class RewyndGame {
     const dy = Math.cos(this.playerYaw);
     const rx = -dy;
     const ry = dx;
-    ctx.fillStyle = '#d7ff45';
+    ctx.fillStyle = '#ff5368';
     ctx.strokeStyle = '#0b0d0c';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -401,7 +477,7 @@ export class RewyndGame {
     ctx.fill();
     ctx.stroke();
     // Player sight line.
-    ctx.strokeStyle = 'rgba(215,255,69,0.3)';
+    ctx.strokeStyle = 'rgba(255,83,104,0.35)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(px, py);
@@ -548,14 +624,18 @@ export class RewyndGame {
   private buildScene() {
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.lowPower ? 1.25 : 1.75));
+    this.basePixelRatio = Math.min(window.devicePixelRatio || 1, this.lowPower ? 1 : 1.25);
+    this.renderer.setPixelRatio(this.basePixelRatio);
     this.renderer.setSize(width, height);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = this.era.night ? 1.2 : 1.06;
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    try {
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    } catch {
+      /* WebGPU picks its own shadow mode */
+    }
     const canvas = this.renderer.domElement;
     canvas.style.display = 'block';
     canvas.style.width = '100%';
@@ -573,38 +653,23 @@ export class RewyndGame {
 
   private buildSky() {
     const { era } = this;
+    // Vertex-coloured dome: works identically on WebGPU and WebGL2.
     const skyGeo = new THREE.SphereGeometry(330, 28, 16);
-    const skyMat = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      depthWrite: false,
-      fog: false,
-      uniforms: {
-        topColor: { value: new THREE.Color(era.skyTop) },
-        bottomColor: { value: new THREE.Color(era.skyBottom) },
-        offset: { value: 8 },
-        exponent: { value: 0.72 },
-      },
-      vertexShader: `
-        varying vec3 vWorldPosition;
-        void main() {
-          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-          vWorldPosition = worldPosition.xyz;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 topColor;
-        uniform vec3 bottomColor;
-        uniform float offset;
-        uniform float exponent;
-        varying vec3 vWorldPosition;
-        void main() {
-          float h = normalize(vWorldPosition + vec3(0.0, offset, 0.0)).y;
-          float t = pow(max(h, 0.0), exponent);
-          gl_FragColor = vec4(mix(bottomColor, topColor, t), 1.0);
-        }
-      `,
-    });
+    const skyTop = new THREE.Color(era.skyTop);
+    const skyBottom = new THREE.Color(era.skyBottom);
+    const skyTint = new THREE.Color();
+    const skyPos = skyGeo.attributes.position;
+    const skyColors = new Float32Array(skyPos.count * 3);
+    for (let i = 0; i < skyPos.count; i++) {
+      const h = Math.max(0, skyPos.getY(i) / 330);
+      const t = Math.pow(h, 0.72);
+      skyTint.copy(skyBottom).lerp(skyTop, t);
+      skyColors[i * 3] = skyTint.r;
+      skyColors[i * 3 + 1] = skyTint.g;
+      skyColors[i * 3 + 2] = skyTint.b;
+    }
+    skyGeo.setAttribute('color', new THREE.BufferAttribute(skyColors, 3));
+    const skyMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false, fog: false });
     const sky = new THREE.Mesh(skyGeo, skyMat);
     sky.renderOrder = -10;
     this.scene.add(sky);
@@ -643,12 +708,15 @@ export class RewyndGame {
       this.scene.add(stars);
     }
 
-    const hemi = new THREE.HemisphereLight(new THREE.Color(era.skyBottom), new THREE.Color(era.ground2), era.night ? 1.35 : 1.55);
+    // WebGPURenderer matches lights by constructor, so when WebGPU is active
+    // the lights come from the same module as the renderer.
+    const LightLib = (this.gpuMod as unknown as typeof THREE | null) ?? THREE;
+    const hemi = new LightLib.HemisphereLight(new THREE.Color(era.skyBottom), new THREE.Color(era.ground2), era.night ? 1.35 : 1.55);
     this.scene.add(hemi);
-    const amb = new THREE.AmbientLight(new THREE.Color(era.fog), era.night ? 0.45 : 0.25);
+    const amb = new LightLib.AmbientLight(new THREE.Color(era.fog), era.night ? 0.45 : 0.25);
     this.scene.add(amb);
 
-    const sunLight = new THREE.DirectionalLight(new THREE.Color(era.night ? '#cfd8ff' : era.sun), era.night ? 2.2 : 2.9);
+    const sunLight = new LightLib.DirectionalLight(new THREE.Color(era.night ? '#cfd8ff' : era.sun), era.night ? 2.2 : 2.9);
     sunLight.position.set(sunDir.x * 70, 72, sunDir.z * 70);
     sunLight.castShadow = true;
     const mapSize = this.lowPower ? 1024 : 2048;
@@ -663,7 +731,7 @@ export class RewyndGame {
     sunLight.shadow.normalBias = 0.03;
     this.scene.add(sunLight);
     // Soft rim light from the opposite side keeps characters readable at night.
-    const rim = new THREE.DirectionalLight(new THREE.Color(era.accent), era.night ? 0.9 : 0.4);
+    const rim = new LightLib.DirectionalLight(new THREE.Color(era.accent), era.night ? 0.9 : 0.4);
     rim.position.set(-sunDir.x * 50, 26, -sunDir.z * 50);
     this.scene.add(rim);
   }
@@ -769,6 +837,38 @@ export class RewyndGame {
       this.scene.add(group);
       this.clouds.push({ group, speed: 0.7 + this.rng() * 1.1, baseX: bx, span: 260 });
     }
+
+    // Sparse low-poly grass tufts add life without hurting frame rate.
+    // Uses its own RNG so the shared bot roster stays identical on every device.
+    const grassRng = mulberry32(4301 + era.id * 131);
+    const grassCount = this.lowPower ? 240 : 520;
+    const grassGeo = new THREE.ConeGeometry(0.11, 0.62, 3);
+    const grassMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(era.foliage2).lerp(new THREE.Color(era.ground), 0.35),
+      roughness: 1,
+      flatShading: true,
+    });
+    const grass = new THREE.InstancedMesh(grassGeo, grassMat, grassCount);
+    const dummy = new THREE.Object3D();
+    let placed = 0;
+    for (let i = 0; i < grassCount * 2 && placed < grassCount; i++) {
+      const angle = grassRng() * TAU;
+      const radius = Math.sqrt(grassRng()) * 74;
+      const gx = Math.cos(angle) * radius;
+      const gz = Math.sin(angle) * radius;
+      if (Math.hypot(gx, gz) < 9) continue;
+      dummy.position.set(gx, 0.28, gz);
+      dummy.rotation.set((grassRng() - 0.5) * 0.25, grassRng() * TAU, (grassRng() - 0.5) * 0.25);
+      const s = 0.65 + grassRng() * 0.85;
+      dummy.scale.set(s, s * (0.8 + grassRng() * 0.7), s);
+      dummy.updateMatrix();
+      grass.setMatrixAt(placed, dummy.matrix);
+      placed++;
+    }
+    grass.instanceMatrix.needsUpdate = true;
+    grass.frustumCulled = false;
+    this.grassMesh = grass;
+    this.scene.add(grass);
   }
 
   /* ------------------------------------------------------------------ */
@@ -1157,6 +1257,43 @@ export class RewyndGame {
     this.circleCols.push({ x, z, r: 0.62 * scale, tree });
   }
 
+  private makeNameplate(name: string, sub: string, color: string) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, 512, 128);
+      ctx.fillStyle = 'rgba(7, 15, 24, 0.78)';
+      ctx.beginPath();
+      ctx.roundRect(16, 22, 480, 84, 20);
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(34, 40, 10, 48, 5);
+      ctx.fill();
+      ctx.fillStyle = '#f2f8ff';
+      ctx.font = '700 38px Inter, Arial, sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      const label = name.length > 13 ? name.slice(0, 12) + '…' : name;
+      ctx.fillText(label, 66, 62);
+      const nameWidth = Math.min(230, ctx.measureText(label).width);
+      ctx.font = '700 26px Inter, Arial, sans-serif';
+      ctx.fillStyle = color;
+      ctx.fillText(sub.toUpperCase(), Math.min(430, 76 + nameWidth), 63);
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, fog: false, toneMapped: false });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 0.875), material);
+    mesh.renderOrder = 5;
+    return mesh;
+  }
+
   private makeCharacter(outfit: string, trousers: string, accent: string, accent2: string, skin: string, hero = false) {
     const group = new THREE.Group();
     const cloth = new THREE.MeshStandardMaterial({ color: outfit, roughness: 0.8 });
@@ -1325,19 +1462,26 @@ export class RewyndGame {
       }
       usedNames.add(name);
 
+      const tier = rollBotTier(this.rng, era.id, i, totalBots);
       const botOutfits = ['#ff6b6b', '#5dd6ff', '#ffd166', '#9b7bff', '#49d69b', '#ff8f4d', '#ff7bd5', '#6d9cff', '#d4e05a'];
       const botSkin = ['#f2c39f', '#c98f68', '#8f5f43', '#f6d7bd', '#a9744f'][Math.floor(this.rng() * 5)];
       const builtBot = this.makeCharacter(
         botOutfits[Math.floor(this.rng() * botOutfits.length)],
         this.mixColor(era.ground2, '#1f2430', 0.58).getStyle(),
-        era.accent,
+        tier.color,
         botOutfits[Math.floor(this.rng() * botOutfits.length)],
         botSkin,
       );
       builtBot.group.position.set(bx, 0, bz);
       builtBot.group.rotation.y = this.rng() * TAU;
+      const label = this.makeNameplate(name, tier.name, tier.color);
+      label.position.set(0, 2.72, 0);
+      builtBot.group.add(label);
       this.scene.add(builtBot.group);
       const bodyMat = (builtBot.group.children.find((c) => (c as THREE.Mesh).geometry?.type === 'BoxGeometry' && (c as THREE.Mesh).position.y > 0.9 && (c as THREE.Mesh).position.y < 1.2) as THREE.Mesh)?.material as THREE.MeshStandardMaterial;
+      const shieldScale = era.id >= 10 ? 1 : era.id >= 5 ? 0.7 : 0.5;
+      const tierShield = Math.round(tier.shield * shieldScale);
+      const spawnYaw = builtBot.group.rotation.y;
       this.bots.push({
         id: this.botSeq++,
         name,
@@ -1345,11 +1489,11 @@ export class RewyndGame {
         bodyMat,
         x: bx,
         z: bz,
-        yaw: builtBot.group.rotation.y,
+        yaw: spawnYaw,
         health: 100,
         maxHealth: 100,
-        shield: era.id >= 10 ? 25 : 0,
-        maxShield: era.id >= 10 ? 25 : 0,
+        shield: tierShield,
+        maxShield: tierShield,
         alive: true,
         target: -1,
         nextThink: 1 + this.rng() * 2,
@@ -1357,15 +1501,22 @@ export class RewyndGame {
         waypointX: bx,
         waypointZ: bz,
         waypointAt: 0,
-        speed: 3.2 + this.rng() * 0.9,
-        accuracy: 0.34 + this.rng() * 0.16 + era.id * 0.004,
-        damage: 8 + this.rng() * 4 + (era.id >= 10 ? 1 : 0),
-        fireGap: 1.25 + this.rng() * 0.65,
-        range: 20 + this.rng() * 5,
+        speed: 3.15 * tier.speed,
+        accuracy: tier.accuracy + era.id * 0.003,
+        damage: tier.damage * (era.id >= 10 ? 1.08 : 1),
+        fireGap: tier.fireGap,
+        range: tier.range + era.id * 0.15,
         strafe: this.rng() > 0.5 ? 1 : -1,
         forced: false,
         hitFlash: 0,
         phase: this.rng() * TAU,
+        tier,
+        label,
+        nextBuildAt: 0,
+        lastHitAt: 0,
+        netX: bx,
+        netZ: bz,
+        netYaw: spawnYaw,
       });
     }
     this.aliveBots = this.bots.length;
@@ -1782,6 +1933,8 @@ export class RewyndGame {
     let hitAnything = false;
     let anyKill = false;
     let totalDamage = 0;
+    const humanHits = new Map<string, number>();
+    const botHits = new Map<number, number>();
 
     for (let p = 0; p < base.pellets; p++) {
       const angle = Math.atan2(aim.x, aim.z) + (this.rng() - 0.5) * totalSpread * 2;
@@ -1790,8 +1943,9 @@ export class RewyndGame {
       const worldHit = this.raycastObstacles(this.px, this.pz, dirX, dirZ, base.range);
       const maxDist = worldHit ? worldHit.dist : base.range;
 
-      // Find the closest bot along this pellet's path.
+      // Find the closest bot or online human along this pellet's path.
       let bestBot: Bot | null = null;
+      let bestHuman: RemoteHuman | null = null;
       let bestDist = maxDist;
       for (const bot of this.bots) {
         if (!bot.alive) continue;
@@ -1803,11 +1957,25 @@ export class RewyndGame {
         if (perp < 0.82) {
           bestDist = along;
           bestBot = bot;
+          bestHuman = null;
+        }
+      }
+      for (const human of this.remoteHumans) {
+        if (!human.alive) continue;
+        const ex = human.x - this.px;
+        const ez = human.z - this.pz;
+        const along = ex * dirX + ez * dirZ;
+        if (along < 0.6 || along > bestDist) continue;
+        const perp = Math.abs(ex * dirZ - ez * dirX);
+        if (perp < 0.95) {
+          bestDist = along;
+          bestHuman = human;
+          bestBot = null;
         }
       }
       // Chests can be shot open.
       let hitChest: ChestObj | null = null;
-      if (!bestBot) {
+      if (!bestBot && !bestHuman) {
         let chestDist = bestDist;
         for (const chest of this.chests) {
           if (chest.opened) continue;
@@ -1823,22 +1991,39 @@ export class RewyndGame {
         }
       }
 
-      const endDist = bestBot ? bestDist : hitChest ? Math.min(bestDist, Math.hypot(hitChest.x - this.px, hitChest.z - this.pz)) : worldHit ? Math.min(worldHit.dist, bestDist) : base.range;
+      const endDist = bestBot || bestHuman ? bestDist : hitChest ? Math.min(bestDist, Math.hypot(hitChest.x - this.px, hitChest.z - this.pz)) : worldHit ? Math.min(worldHit.dist, bestDist) : base.range;
       const end = this.tmpV3.set(this.px + dirX * endDist, 1.12, this.pz + dirZ * endDist);
       const tracerColor = base.kind === 'sniper' ? this.era.accent2 : base.kind === 'shotgun' ? '#ffe7a3' : this.era.accent;
       this.addTracer(origin, end, tracerColor, base.kind === 'sniper' ? 0.22 : 0.1);
       if (base.kind === 'sniper') this.spawnBeam(origin, end, tracerColor);
 
-      if (bestBot) {
+      if (bestHuman) {
         let dmg = base.damage * rarityMult;
         if (base.falloff) {
           const falloff = clamp(1 - Math.max(0, bestDist - 7) / 18, 0.32, 1);
           dmg *= falloff;
         }
-        const killed = this.damageBot(bestBot, dmg, 0);
+        humanHits.set(bestHuman.id, (humanHits.get(bestHuman.id) ?? 0) + dmg);
         hitAnything = true;
         totalDamage += dmg;
-        anyKill = anyKill || killed;
+      } else if (bestBot) {
+        let dmg = base.damage * rarityMult;
+        if (base.falloff) {
+          const falloff = clamp(1 - Math.max(0, bestDist - 7) / 18, 0.32, 1);
+          dmg *= falloff;
+        }
+        if (this.netClient) {
+          // The host owns bot health; this client just reports the hit.
+          bestBot.hitFlash = 0.12;
+          botHits.set(bestBot.id, (botHits.get(bestBot.id) ?? 0) + dmg);
+          hitAnything = true;
+          totalDamage += dmg;
+        } else {
+          const killed = this.damageBot(bestBot, dmg, 0);
+          hitAnything = true;
+          totalDamage += dmg;
+          anyKill = anyKill || killed;
+        }
       } else if (hitChest) {
         this.openChest(hitChest);
       } else if (worldHit) {
@@ -1846,6 +2031,9 @@ export class RewyndGame {
         if (base.kind === 'sniper') this.shockwave(this.px + dirX * endDist, this.pz + dirZ * endDist, this.era.accent2);
       }
     }
+
+    for (const [targetId, dmg] of humanHits) this.opts.onHumanShot?.(targetId, dmg);
+    for (const [botId, dmg] of botHits) this.opts.onBotShot?.(botId, dmg);
 
     if (hitAnything) {
       this.hitSeq += 1;
@@ -1899,7 +2087,9 @@ export class RewyndGame {
     }
     bot.health -= remaining;
     bot.hitFlash = 0.14;
-    bot.nextThink = Math.min(bot.nextThink, performance.now() / 1000 + 0.1);
+    const nowSec = performance.now() / 1000;
+    bot.lastHitAt = nowSec;
+    bot.nextThink = Math.min(bot.nextThink, nowSec + 0.1);
     if (killerIsPlayer) {
       bot.target = 0;
       this.damageDealt += amount;
@@ -1907,6 +2097,19 @@ export class RewyndGame {
     if (bot.health <= 0) {
       this.eliminateBot(bot, killerIsPlayer ? 'player' : _fromBotId);
       return true;
+    }
+    // Higher tiers throw up a wall when they get shot.
+    if (bot.tier.buildChance > 0 && nowSec >= bot.nextBuildAt && this.rng() < bot.tier.buildChance) {
+      let ax = this.px;
+      let az = this.pz;
+      if (_fromBotId > 0) {
+        const attacker = this.bots.find((b) => b.id === _fromBotId - 1);
+        if (attacker) {
+          ax = attacker.x;
+          az = attacker.z;
+        }
+      }
+      this.botBuildCover(bot, ax, az);
     }
     return false;
   }
@@ -1924,20 +2127,27 @@ export class RewyndGame {
     if (killer === 'player') {
       this.kills += 1;
       this.killSeq += 1;
-      this.addFeed(`You eliminated ${bot.name}`, 'you');
+      this.addFeed(`You eliminated ${bot.name} · ${bot.tier.name}`, 'you');
       this.addPopup(pos.x, 2.5, pos.z, 0, 'kill');
       const w = this.weapons[this.activeSlot];
       w.reserve = Math.min(w.base.reserveMax, w.reserve + 6);
       this.audio.hit(true);
+      this.opts.onBotKilled?.({
+        botId: bot.id,
+        botName: bot.name,
+        tier: bot.tier.name,
+        killerId: this.localPlayerId,
+        killerName: this.localPlayerName,
+      });
       this.emitHudSoon();
     } else if (killer !== 'storm') {
       const killerBot = this.bots.find((b) => b.id === killer);
       if (killerBot?.alive) {
         killerBot.target = -1;
-        if (this.rng() < 0.65) this.addFeed(`${killerBot.name} eliminated ${bot.name}`, 'info');
+        if (this.rng() < 0.65) this.addFeed(`${killerBot.name} · ${killerBot.tier.name} eliminated ${bot.name}`, 'info');
       }
     }
-    if (this.aliveBots <= 0 && this.health > 0) this.finishMatch(true);
+    if (this.aliveBots <= 0 && this.health > 0 && this.remoteAliveCount() === 0) this.finishMatch(true);
   }
 
   private damagePlayer(amount: number, source: 'bot' | 'storm' = 'bot') {
@@ -1965,10 +2175,15 @@ export class RewyndGame {
 
   private finishMatch(won: boolean) {
     if (this.phase === 'victory' || this.phase === 'eliminated') return;
-    this.placement = won ? 1 : 1 + this.aliveBots;
+    this.placement = won ? 1 : 1 + this.aliveBots + this.remoteAliveCount();
     this.phase = won ? 'victory' : 'eliminated';
     this.firing = false;
     this.keys.clear();
+    if (!won && this.pendingKiller) {
+      this.addFeed(`${this.pendingKiller.name} eliminated you`, 'danger');
+    }
+    const killer = this.pendingKiller;
+    this.pendingKiller = null;
     const result: MatchResult = {
       eraId: this.era.id,
       placement: this.placement,
@@ -1980,6 +2195,396 @@ export class RewyndGame {
     else this.audio.eliminated();
     this.emitHud(true);
     this.opts.onEnd(result);
+    if (!won) this.opts.onLocalDeath?.(killer);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Multiplayer bridge                                                 */
+  /* ------------------------------------------------------------------ */
+
+  setLocalIdentity(id: string, name: string) {
+    this.localPlayerId = id;
+    this.localPlayerName = name;
+  }
+
+  setNetRole(role: 'host' | 'client') {
+    this.netClient = role === 'client';
+  }
+
+  isNetClient() {
+    return this.netClient;
+  }
+
+  remoteAliveCount() {
+    let n = 0;
+    for (const human of this.remoteHumans) if (human.alive) n += 1;
+    return n;
+  }
+
+  getPlayerTransform() {
+    return {
+      x: Math.round(this.px * 100) / 100,
+      z: Math.round(this.pz * 100) / 100,
+      yaw: Math.round(this.playerYaw * 100) / 100,
+      alive: this.phase === 'playing' || this.phase === 'dropping' ? this.health > 0 : this.phase === 'victory',
+    };
+  }
+
+  getLocalKills() {
+    return this.kills;
+  }
+
+  private remoteColor(id: string) {
+    let hash = 0;
+    for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+    const palette = ['#ff6b6b', '#5dd6ff', '#ffd166', '#9b7bff', '#49d69b', '#ff8f4d', '#ff7bd5', '#6d9cff'];
+    return palette[hash % palette.length];
+  }
+
+  upsertRemoteHuman(info: { id: string; name: string; x: number; z: number; yaw: number; alive: boolean }) {
+    let human = this.remoteHumans.find((h) => h.id === info.id);
+    if (!human) {
+      const color = this.remoteColor(info.id);
+      const built = this.makeCharacter(
+        color,
+        this.mixColor(this.era.ground2, '#1f2430', 0.62).getStyle(),
+        this.era.accent,
+        color,
+        '#f2c39f',
+        true,
+      );
+      built.group.position.set(info.x, 0, info.z);
+      built.group.rotation.y = info.yaw;
+      const label = this.makeNameplate(info.name, 'PLAYER', '#94deff');
+      label.position.set(0, 2.72, 0);
+      built.group.add(label);
+      built.group.visible = info.alive;
+      this.scene.add(built.group);
+      human = {
+        id: info.id,
+        name: info.name,
+        x: info.x,
+        z: info.z,
+        yaw: info.yaw,
+        targetX: info.x,
+        targetZ: info.z,
+        targetYaw: info.yaw,
+        alive: info.alive,
+        group: built.group,
+        label,
+        color,
+      };
+      this.remoteHumans.push(human);
+    } else {
+      human.name = info.name;
+      human.targetX = info.x;
+      human.targetZ = info.z;
+      human.targetYaw = info.yaw;
+      if (Math.hypot(info.x - human.x, info.z - human.z) > 8) {
+        human.x = info.x;
+        human.z = info.z;
+        human.yaw = info.yaw;
+      }
+      if (human.alive !== info.alive) {
+        human.alive = info.alive;
+        human.group.visible = info.alive;
+        if (!info.alive) this.shockwave(human.x, human.z, '#ff6b6b');
+      }
+    }
+    human.group.position.set(human.x, 0, human.z);
+    human.group.rotation.y = human.yaw;
+  }
+
+  updateRemoteHuman(id: string, x: number, z: number, yaw: number, alive: boolean) {
+    const human = this.remoteHumans.find((h) => h.id === id);
+    if (!human) return;
+    human.targetX = x;
+    human.targetZ = z;
+    human.targetYaw = yaw;
+    if (human.alive !== alive) {
+      human.alive = alive;
+      human.group.visible = alive;
+      if (!alive) this.shockwave(human.x, human.z, '#ff6b6b');
+    }
+  }
+
+  hasRemoteHuman(id: string) {
+    return this.remoteHumans.some((h) => h.id === id);
+  }
+
+  getRemoteHumanIds() {
+    return this.remoteHumans.map((h) => h.id);
+  }
+
+  markRemoteHumanDead(id: string) {
+    const human = this.remoteHumans.find((h) => h.id === id);
+    if (!human) return;
+    human.alive = false;
+    human.targetX = human.x;
+    human.targetZ = human.z;
+    human.group.visible = false;
+  }
+
+  removeRemoteHuman(id: string) {
+    const idx = this.remoteHumans.findIndex((h) => h.id === id);
+    if (idx < 0) return;
+    const [human] = this.remoteHumans.splice(idx, 1);
+    if (human.group.parent) human.group.parent.remove(human.group);
+    disposeObject(human.group);
+  }
+
+  clearRemoteHumans() {
+    for (const human of [...this.remoteHumans]) this.removeRemoteHuman(human.id);
+  }
+
+  addNetworkFeed(text: string, tone: FeedItem['tone'] = 'info') {
+    this.addFeed(text, tone);
+    this.emitHudSoon();
+  }
+
+  private creditKill(killerId: string, killerName: string, victimName: string, tier?: string) {
+    const suffix = tier ? ` · ${tier}` : '';
+    if (killerId === this.localPlayerId && killerId !== '') {
+      this.kills += 1;
+      this.killSeq += 1;
+      this.addFeed(`You eliminated ${victimName}${suffix}`, 'you');
+      this.audio.hit(true);
+      this.emitHudSoon();
+    } else {
+      this.addFeed(`${killerName} eliminated ${victimName}${suffix}`, 'info');
+      this.emitHudSoon();
+    }
+  }
+
+  /** Host applies damage reported by a client. */
+  applyBotDamage(botId: number, amount: number, killerId: string, killerName: string) {
+    const bot = this.bots.find((b) => b.id === botId);
+    if (!bot || !bot.alive) return;
+    let remaining = amount;
+    if (bot.shield > 0) {
+      const absorbed = Math.min(bot.shield, remaining);
+      bot.shield -= absorbed;
+      remaining -= absorbed;
+    }
+    bot.health -= remaining;
+    bot.hitFlash = 0.14;
+    bot.lastHitAt = performance.now() / 1000;
+    if (bot.health <= 0) {
+      this.eliminateBotForNetwork(bot, killerId, killerName);
+      return;
+    }
+    this.emitHudSoon();
+  }
+
+  private eliminateBotForNetwork(bot: Bot, killerId: string, killerName: string) {
+    if (!bot.alive) return;
+    bot.alive = false;
+    bot.health = 0;
+    this.aliveBots = Math.max(0, this.aliveBots - 1);
+    const pos = { x: bot.x, z: bot.z };
+    bot.group.visible = false;
+    this.shockwave(pos.x, pos.z, this.era.accent2);
+    this.spawnPickup('wood', pos.x + (this.rng() - 0.5) * 1.4, pos.z + (this.rng() - 0.5) * 1.4, undefined, 25);
+    this.creditKill(killerId, killerName, bot.name, bot.tier.name);
+    this.opts.onBotKilled?.({
+      botId: bot.id,
+      botName: bot.name,
+      tier: bot.tier.name,
+      killerId,
+      killerName,
+    });
+  }
+
+  /** Client receives a host-authoritative kill event. */
+  applyBotKill(info: { botId: number; botName: string; tier: string; killerId: string; killerName: string }) {
+    const bot = this.bots.find((b) => b.id === info.botId);
+    if (bot?.alive) {
+      bot.alive = false;
+      bot.health = 0;
+      bot.group.visible = false;
+      this.aliveBots = Math.max(0, this.aliveBots - 1);
+      this.shockwave(bot.x, bot.z, this.era.accent2);
+      this.spawnPickup('wood', bot.x + (this.rng() - 0.5) * 1.4, bot.z + (this.rng() - 0.5) * 1.4, undefined, 25);
+    }
+    this.creditKill(info.killerId, info.killerName, info.botName, info.tier);
+  }
+
+  /** All clients hear about a human death so credits and feed stay in sync. */
+  registerHumanDeath(victimId: string, victimName: string, killerId: string, killerName: string) {
+    if (victimId === this.localPlayerId) return;
+    const human = this.remoteHumans.find((h) => h.id === victimId);
+    if (human && human.alive) {
+      human.alive = false;
+      human.group.visible = false;
+      this.shockwave(human.x, human.z, '#ff6b6b');
+    }
+    if (killerId === victimId) return;
+    this.creditKill(killerId, killerName, victimName);
+  }
+
+  /** Client takes PvP damage from another human. */
+  receiveDamageFromPlayer(amount: number, killerId: string, killerName: string) {
+    if (this.phase !== 'playing' || this.health <= 0) return;
+    this.pendingKiller = { id: killerId, name: killerName };
+    this.damagePlayer(amount, 'bot');
+    this.emitHudSoon();
+  }
+
+  /** Client takes damage from a bot on the host. */
+  receiveDamage(amount: number, fromName: string) {
+    if (this.phase !== 'playing' || this.health <= 0) return;
+    this.pendingKiller = { id: 'bot', name: fromName };
+    this.damagePlayer(amount, 'bot');
+    this.emitHudSoon();
+  }
+
+  getWorldSnapshot(): WorldSnapshot {
+    const storm: StormSnapshot = {
+      phase: this.stormPhaseIdx,
+      mode: this.stormMode,
+      timer: Math.round(this.stormTimer * 100) / 100,
+      radius: Math.round(this.stormRadius * 100) / 100,
+      cx: Math.round(this.stormCenterX * 100) / 100,
+      cz: Math.round(this.stormCenterZ * 100) / 100,
+      fromX: Math.round(this.stormFromX * 100) / 100,
+      fromZ: Math.round(this.stormFromZ * 100) / 100,
+      fromR: Math.round(this.stormFromR * 100) / 100,
+      toX: Math.round(this.stormToX * 100) / 100,
+      toZ: Math.round(this.stormToZ * 100) / 100,
+      toR: Math.round(this.stormToR * 100) / 100,
+      dps: this.stormDps,
+      duration: Math.round(this.stormDuration * 100) / 100,
+      warned: this.stormWarned,
+    };
+    return {
+      storm,
+      bots: this.bots.map((bot) => ({
+        id: bot.id,
+        x: Math.round(bot.x * 100) / 100,
+        z: Math.round(bot.z * 100) / 100,
+        yaw: Math.round(bot.yaw * 100) / 100,
+        h: Math.round(bot.health),
+        s: Math.round(bot.shield),
+        alive: bot.alive,
+      })),
+    };
+  }
+
+  applyWorldSnapshot(snapshot: WorldSnapshot) {
+    if (!this.netClient) return;
+    const storm = snapshot.storm;
+    if (storm) {
+      this.stormPhaseIdx = storm.phase;
+      this.stormMode = storm.mode;
+      this.stormTimer = storm.timer;
+      this.stormRadius = storm.radius;
+      this.stormCenterX = storm.cx;
+      this.stormCenterZ = storm.cz;
+      this.stormFromX = storm.fromX;
+      this.stormFromZ = storm.fromZ;
+      this.stormFromR = storm.fromR;
+      this.stormToX = storm.toX;
+      this.stormToZ = storm.toZ;
+      this.stormToR = storm.toR;
+      this.stormDps = storm.dps;
+      this.stormDuration = storm.duration;
+      this.stormWarned = storm.warned;
+      this.updateStormVisual();
+    }
+    let alive = 0;
+    for (const snap of snapshot.bots ?? []) {
+      const bot = this.bots.find((b) => b.id === snap.id);
+      if (!bot) continue;
+      bot.netX = snap.x;
+      bot.netZ = snap.z;
+      bot.netYaw = snap.yaw;
+      if (Math.hypot(snap.x - bot.x, snap.z - bot.z) > 14) {
+        bot.x = snap.x;
+        bot.z = snap.z;
+      }
+      if (bot.alive !== snap.alive) {
+        if (!snap.alive) {
+          bot.alive = false;
+          bot.health = 0;
+          bot.group.visible = false;
+          this.shockwave(bot.x, bot.z, this.era.accent2);
+        } else {
+          bot.alive = true;
+          bot.group.visible = true;
+        }
+      }
+      if (snap.alive) {
+        bot.health = snap.h;
+        bot.shield = snap.s;
+        alive += 1;
+      }
+    }
+    this.aliveBots = alive;
+  }
+
+  getNetworkOutcome(): { winnerId: string; winnerName: string } | null {
+    if (this.netClient || this.aliveBots > 0) return null;
+    const aliveRemotes = this.remoteHumans.filter((h) => h.alive);
+    const localAlive = this.phase === 'playing' && this.health > 0;
+    if (aliveRemotes.length === 0) {
+      return localAlive ? { winnerId: this.localPlayerId, winnerName: this.localPlayerName } : null;
+    }
+    if (!localAlive && aliveRemotes.length === 1) {
+      return { winnerId: aliveRemotes[0].id, winnerName: aliveRemotes[0].name };
+    }
+    return null;
+  }
+
+  forceMatchEnd(won: boolean) {
+    if (this.phase === 'victory' || this.phase === 'eliminated') return;
+    this.finishMatch(won);
+  }
+
+  private updateRemoteHumans(dt: number, nowSec: number) {
+    const k = 1 - Math.exp(-dt * 14);
+    for (const human of this.remoteHumans) {
+      if (!human.alive) continue;
+      human.x = lerp(human.x, human.targetX, k);
+      human.z = lerp(human.z, human.targetZ, k);
+      let diff = human.targetYaw - human.yaw;
+      while (diff > Math.PI) diff -= TAU;
+      while (diff < -Math.PI) diff += TAU;
+      human.yaw += diff * Math.min(1, dt * 12);
+      const bob = Math.abs(Math.sin(nowSec * 8.5 + human.x)) * 0.045;
+      human.group.position.set(human.x, bob, human.z);
+      human.group.rotation.y = human.yaw;
+      if (human.label) {
+        const camAngle = Math.atan2(this.camera.position.x - human.x, this.camera.position.z - human.z);
+        human.label.rotation.y = camAngle - human.yaw;
+      }
+    }
+  }
+
+  private updateBotsClient(dt: number, nowSec: number) {
+    const k = 1 - Math.exp(-dt * 16);
+    for (const bot of this.bots) {
+      if (!bot.alive) continue;
+      bot.x = lerp(bot.x, bot.netX, k);
+      bot.z = lerp(bot.z, bot.netZ, k);
+      let diff = bot.netYaw - bot.yaw;
+      while (diff > Math.PI) diff -= TAU;
+      while (diff < -Math.PI) diff += TAU;
+      bot.yaw += diff * Math.min(1, dt * 10);
+      bot.group.position.set(bot.x, Math.abs(Math.sin(nowSec * 8.5 + bot.phase)) * 0.045, bot.z);
+      bot.group.rotation.y = bot.yaw;
+      bot.group.rotation.z = Math.sin(nowSec * 8.5 + bot.phase) * 0.02;
+      if (bot.label) {
+        const camAngle = Math.atan2(this.camera.position.x - bot.x, this.camera.position.z - bot.z);
+        bot.label.rotation.y = camAngle - bot.yaw;
+      }
+      if (bot.hitFlash > 0) {
+        bot.hitFlash = Math.max(0, bot.hitFlash - dt);
+        bot.bodyMat.emissive.setRGB(1, 1, 1);
+        bot.bodyMat.emissiveIntensity = bot.hitFlash * 5;
+      } else if (bot.bodyMat.emissiveIntensity !== 0) {
+        bot.bodyMat.emissiveIntensity = 0;
+      }
+    }
   }
 
   private tryInteract() {
@@ -2234,6 +2839,25 @@ export class RewyndGame {
       return;
     }
     this.wood -= cost;
+    const wall = this.spawnWall(cx, cz, snapped, 140 * this.buildMult());
+    if (!wall) {
+      this.wood += cost;
+      return;
+    }
+    this.audio.build();
+    this.shockwave(cx, cz, this.era.accent2);
+    this.emitHudSoon();
+  }
+
+  private spawnWall(cx: number, cz: number, snapped: number, maxHp: number): WallObj | null {
+    if (Math.hypot(cx, cz) > 79) return null;
+    const fx = Math.sin(snapped);
+    const fz = Math.cos(snapped);
+    const hx = Math.abs(fz) > 0.5 ? 2.25 : 0.3;
+    const hz = Math.abs(fz) > 0.5 ? 0.3 : 2.25;
+    const collides = [...this.buildingCols, ...this.wallCols].some((b) => Math.abs(cx - b.x) < hx + b.hx + 0.05 && Math.abs(cz - b.z) < hz + b.hz + 0.05);
+    if (collides) return null;
+    void fx;
 
     const group = new THREE.Group();
     group.position.set(cx, 1.62, cz);
@@ -2261,19 +2885,28 @@ export class RewyndGame {
     group.add(emblem);
     this.scene.add(group);
 
-    const maxHp = 140 * this.buildMult();
     const wall: WallObj = { group, material: mat, x: cx, z: cz, hx, hz, hp: maxHp, maxHp, born: performance.now() };
     const col: BoxCollider = { x: cx, z: cz, hx, hz, wall };
     this.walls.push(wall);
     this.wallCols.push(col);
-    this.audio.build();
-    this.shockwave(cx, cz, this.era.accent2);
-
-    if (this.walls.length > 18) {
+    if (this.walls.length > 22) {
       const oldest = this.walls.shift();
       if (oldest) this.removeWall(oldest);
     }
-    this.emitHudSoon();
+    return wall;
+  }
+
+  private botBuildCover(bot: Bot, attackerX: number, attackerZ: number) {
+    const nowSec = performance.now() / 1000;
+    if (nowSec < bot.nextBuildAt || !bot.alive) return;
+    const ang = Math.atan2(attackerX - bot.x, attackerZ - bot.z);
+    const snapped = Math.round(ang / (Math.PI / 2)) * (Math.PI / 2);
+    const cx = bot.x + Math.sin(snapped) * 2.65;
+    const cz = bot.z + Math.cos(snapped) * 2.65;
+    const wall = this.spawnWall(cx, cz, snapped, 88 + bot.tier.buildChance * 110);
+    if (!wall) return;
+    bot.nextBuildAt = nowSec + 5.5 + this.rng() * 2.5;
+    this.shockwave(cx, cz, bot.tier.color);
   }
 
   private damageWall(wall: WallObj, amount: number) {
@@ -2299,22 +2932,33 @@ export class RewyndGame {
 
   private getEntityPos(id: number): { x: number; z: number; alive: boolean } {
     if (id === 0) return { x: this.px, z: this.pz, alive: this.health > 0 && (this.phase === 'playing' || this.phase === 'paused' || this.phase === 'victory') };
+    if (id >= 1000) {
+      const human = this.remoteHumans[id - 1000];
+      return human ? { x: human.x, z: human.z, alive: human.alive } : { x: 0, z: 0, alive: false };
+    }
     const bot = this.bots.find((b) => b.id === id - 1);
     return bot ? { x: bot.x, z: bot.z, alive: bot.alive } : { x: 0, z: 0, alive: false };
   }
 
   private pickBotTarget(bot: Bot, nowSec: number) {
     let bestId = -1;
-    let bestDist = bot.range + 3;
-    const candidates: Array<{ id: number; x: number; z: number }> = [{ id: 0, x: this.px, z: this.pz }];
+    let bestScore = bot.range + 3;
+    const candidates: Array<{ id: number; x: number; z: number; health: number }> = [{ id: 0, x: this.px, z: this.pz, health: this.health }];
     if (this.health <= 0) candidates.length = 0;
     for (const other of this.bots) {
-      if (other.id !== bot.id && other.alive) candidates.push({ id: other.id + 1, x: other.x, z: other.z });
+      if (other.id !== bot.id && other.alive) candidates.push({ id: other.id + 1, x: other.x, z: other.z, health: other.health });
+    }
+    for (let i = 0; i < this.remoteHumans.length; i++) {
+      const human = this.remoteHumans[i];
+      if (human.alive) candidates.push({ id: 1000 + i, x: human.x, z: human.z, health: 100 });
     }
     for (const c of candidates) {
       const d = Math.hypot(c.x - bot.x, c.z - bot.z);
-      if (d < bestDist) {
-        bestDist = d;
+      if (d > bot.range + 3) continue;
+      // Better tiers pick weakened or closer targets; rookies just take the nearest.
+      const score = d - (100 - c.health) * (bot.tier.key === 'rookie' ? 0 : 0.06);
+      if (score < bestScore) {
+        bestScore = score;
         bestId = c.id;
       }
     }
@@ -2337,11 +2981,19 @@ export class RewyndGame {
         bot.bodyMat.emissiveIntensity = 0;
       }
 
+      // Veteran+ rivals patch themselves up (and recharge shields at Elite+).
+      if (bot.tier.regen > 0 && nowSec - bot.lastHitAt > 4) {
+        if (bot.health < 100) bot.health = Math.min(100, bot.health + bot.tier.regen * dt);
+        if (bot.shield < bot.maxShield && (bot.tier.key === 'elite' || bot.tier.key === 'champion')) {
+          bot.shield = Math.min(bot.maxShield, bot.shield + bot.tier.regen * 0.6 * dt);
+        }
+      }
+
       const distC = Math.hypot(bot.x - cx, bot.z - cz);
       const outside = distC > Math.max(0.4, safeR - 1.4);
 
       if (nowSec >= bot.nextThink) {
-        bot.nextThink = nowSec + 0.3 + this.rng() * 0.16;
+        bot.nextThink = nowSec + bot.tier.reaction * (0.85 + this.rng() * 0.3);
         if (bot.target !== -1) {
           const tp = this.getEntityPos(bot.target);
           if (!tp.alive || Math.hypot(tp.x - bot.x, tp.z - bot.z) > bot.range + 5) bot.target = -1;
@@ -2374,7 +3026,7 @@ export class RewyndGame {
       } else if (target && td > 0.1) {
         const dx = (target.x - bot.x) / td;
         const dz = (target.z - bot.z) / td;
-        const preferred = 8 + (bot.id % 5);
+        const preferred = bot.tier.preferredRange;
         if (td > preferred + 2.5) {
           moveX = dx;
           moveZ = dz;
@@ -2430,7 +3082,8 @@ export class RewyndGame {
         const tz = target.z + (this.rng() - 0.5) * 0.9;
         const from = this.tmpV1.set(bot.x, 1.15, bot.z);
         const los = this.lineOfSight(bot.x, bot.z, target.x, target.z);
-        const targetIsPlayer = bot.target === 0;
+        const remoteIdx = bot.target >= 1000 ? bot.target - 1000 : -1;
+        const targetIsPlayer = bot.target === 0 || remoteIdx >= 0;
 
         if (targetIsPlayer) {
           if (los.blocked === 'wall' && los.wall) {
@@ -2440,15 +3093,20 @@ export class RewyndGame {
           } else {
             const hitChance = bot.accuracy * clamp(1 - td / 46, 0.35, 1);
             const willHit = this.rng() < hitChance;
-            const endX = willHit ? this.px : this.px + (this.rng() - 0.5) * 6;
-            const endZ = willHit ? this.pz : this.pz + (this.rng() - 0.5) * 6;
+            const endX = willHit ? target.x : target.x + (this.rng() - 0.5) * 6;
+            const endZ = willHit ? target.z : target.z + (this.rng() - 0.5) * 6;
             const end = this.tmpV2.set(endX, willHit ? 1.2 : 0.9 + this.rng() * 2, endZ);
             this.addTracer(from, end, '#ffad7d', 0.13);
             if (willHit) {
               const falloff = clamp(1 - td / 48, 0.55, 1);
-              this.damagePlayer(bot.damage * falloff);
-              this.emitHud(true);
-              if (this.phase !== 'playing') break;
+              if (remoteIdx >= 0) {
+                const human = this.remoteHumans[remoteIdx];
+                if (human?.alive) this.opts.onBotDamageHuman?.(human.id, bot.damage * falloff, bot.name);
+              } else {
+                this.damagePlayer(bot.damage * falloff);
+                this.emitHud(true);
+                if (this.phase !== 'playing') break;
+              }
             }
           }
         } else {
@@ -2711,6 +3369,29 @@ export class RewyndGame {
     for (const tree of this.trees) {
       if (tree.alive) tree.group.rotation.z = Math.sin(nowSec * 1.3 + tree.phase) * 0.012;
     }
+    // Keep rival nameplates facing the camera.
+    for (const bot of this.bots) {
+      if (bot.alive && bot.label) {
+        const camAngle = Math.atan2(this.camera.position.x - bot.x, this.camera.position.z - bot.z);
+        bot.label.rotation.y = camAngle - bot.yaw;
+      }
+    }
+  }
+
+  private adaptQuality() {
+    if (this.fps <= 0) return;
+    if (this.fps < 44 && this.qualityLevel < 2) {
+      this.qualityLevel += 1;
+      const ratio = Math.max(0.72, this.basePixelRatio - 0.25 * this.qualityLevel);
+      this.renderer.setPixelRatio(ratio);
+      const width = this.container.clientWidth || window.innerWidth;
+      const height = this.container.clientHeight || window.innerHeight;
+      this.renderer.setSize(width, height, false);
+      const canvas = this.renderer.domElement;
+      canvas.style.width = '100%';
+      canvas.style.height = '100%';
+      if (this.qualityLevel >= 2 && this.grassMesh) this.grassMesh.visible = false;
+    }
   }
 
   private updateCamera(dt: number, nowSec: number) {
@@ -2741,6 +3422,14 @@ export class RewyndGame {
 
   private frame(dt: number, nowMs: number) {
     const nowSec = nowMs / 1000;
+    this.fpsFrames += 1;
+    this.fpsTime += dt;
+    if (this.fpsTime >= 0.5) {
+      this.fps = Math.round(this.fpsFrames / this.fpsTime);
+      this.fpsFrames = 0;
+      this.fpsTime = 0;
+      this.adaptQuality();
+    }
     this.updateAmbient(dt, nowSec);
 
     if (this.phase === 'paused') {
@@ -2751,14 +3440,24 @@ export class RewyndGame {
       this.updateDrop(dt);
     } else if (this.phase === 'playing') {
       this.updateAim();
-      this.updateStorm(dt);
+      if (!this.netClient) this.updateStorm(dt);
       this.updatePlayer(dt, nowMs);
       if (this.phase === 'playing') {
         this.updatePickups(dt);
         this.updateStormDamage(dt);
       }
-      if (this.phase === 'playing') this.updateBots(dt, nowSec);
+      if (this.phase === 'playing') {
+        if (this.netClient) this.updateBotsClient(dt, nowSec);
+        else this.updateBots(dt, nowSec);
+      }
+    } else if (!this.netClient && this.phase === 'eliminated' && this.remoteAliveCount() > 0) {
+      // The host keeps the shared storm and bots running after being knocked out.
+      this.updateStorm(dt);
+      this.updateStormDamage(dt);
+      this.updateBots(dt, nowSec);
     }
+    if (this.netClient && this.phase === 'eliminated') this.updateBotsClient(dt, nowSec);
+    this.updateRemoteHumans(dt, nowSec);
     this.updateStormVisual();
     this.updateCamera(dt, nowSec);
     this.renderer.render(this.scene, this.camera);
@@ -2826,12 +3525,15 @@ export class RewyndGame {
     const stormOutside = this.phase === 'playing' && (this.stormRadius <= 0.6 || Math.hypot(this.px - this.stormCenterX, this.pz - this.stormCenterZ) > this.stormRadius);
     const reloadRemaining = this.reloadUntil > now ? (this.reloadUntil - now) / 1000 : 0;
     const playerAlive = this.phase !== 'eliminated' && this.health > 0;
-    const alive = this.phase === 'victory' ? 1 : this.aliveBots + (playerAlive ? 1 : 0);
+    const remoteCount = this.remoteHumans.length;
+    const remoteAlive = this.remoteAliveCount();
+    const alive = this.phase === 'victory' ? 1 : this.aliveBots + (playerAlive ? 1 : 0) + remoteAlive;
+    const totalPlayers = this.era.bots + remoteCount;
 
     const state: HudState = {
       phase: this.phase,
-      alive: this.phase === 'dropping' ? this.era.bots : alive,
-      total: this.era.bots,
+      alive: this.phase === 'dropping' ? totalPlayers : alive,
+      total: totalPlayers,
       kills: this.kills,
       health: Math.max(0, Math.ceil(this.health)),
       shield: Math.max(0, Math.ceil(this.shield)),
@@ -2854,6 +3556,8 @@ export class RewyndGame {
       placement: this.placement,
       matchTime: this.matchTime,
       muted: this.muted,
+      backend: this.backend,
+      fps: this.fps,
     };
     this.opts.onState(state);
   }

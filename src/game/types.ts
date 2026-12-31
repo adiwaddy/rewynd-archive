@@ -52,6 +52,10 @@ export interface HudState {
   placement: number;
   matchTime: number;
   muted: boolean;
+  /** Active renderer backend, e.g. "WebGPU" or "WebGL2". */
+  backend: string;
+  /** Smoothed frames per second (for the performance chip). */
+  fps: number;
 }
 
 export interface MatchResult {
@@ -67,4 +71,58 @@ export interface EngineOptions {
   onEnd: (result: MatchResult) => void;
   onToast?: (message: string) => void;
   muted: boolean;
+  /* Optional multiplayer hooks. The arena falls back to solo play when unset. */
+  onHumanShot?: (targetId: string, damage: number) => void;
+  onBotShot?: (botId: number, damage: number) => void;
+  onBotDamageHuman?: (targetId: string, damage: number, botName: string) => void;
+  onBotKilled?: (info: { botId: number; botName: string; tier: string; killerId: string; killerName: string }) => void;
+  onLocalDeath?: (killer: { id: string; name: string } | null) => void;
+}
+
+export interface RemoteHuman {
+  id: string;
+  name: string;
+  x: number;
+  z: number;
+  yaw: number;
+  targetX: number;
+  targetZ: number;
+  targetYaw: number;
+  alive: boolean;
+  group: import('three').Group;
+  label?: import('three').Mesh;
+  color: string;
+}
+
+export interface BotSnapshot {
+  id: number;
+  x: number;
+  z: number;
+  yaw: number;
+  h: number;
+  s: number;
+  alive: boolean;
+}
+
+export interface StormSnapshot {
+  phase: number;
+  mode: 'wait' | 'shrink' | 'final';
+  timer: number;
+  radius: number;
+  cx: number;
+  cz: number;
+  fromX: number;
+  fromZ: number;
+  fromR: number;
+  toX: number;
+  toZ: number;
+  toR: number;
+  dps: number;
+  duration: number;
+  warned: boolean;
+}
+
+export interface WorldSnapshot {
+  storm: StormSnapshot;
+  bots: BotSnapshot[];
 }

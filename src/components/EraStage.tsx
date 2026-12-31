@@ -1,4 +1,4 @@
-import type { Era } from '../data/eras';
+import { eraMapUrl, type Era } from '../data/eras';
 
 function lootLabel(loot: number) {
   if (loot >= 1.7) return 'Mythic odds';
@@ -41,7 +41,7 @@ export default function EraStage({ era }: { era: Era }) {
     >
       <img
         className="era-stage-mapimg"
-        src={`./maps/era-${era.id}.jpg`}
+        src={eraMapUrl(era)}
         alt={`${era.label} island map`}
         loading="lazy"
         decoding="async"

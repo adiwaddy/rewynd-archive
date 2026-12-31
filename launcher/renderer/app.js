@@ -1,5 +1,6 @@
 (() => {
   const ERAS = window.REWYND_ERAS || [];
+  const SITE_URL = 'https://adiwaddy.github.io/rewynd-archive/';
   const api = window.rewynd;
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
@@ -7,12 +8,13 @@
     String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
   const PLAY_SVG = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>';
-  const DOWNLOAD_BASE = 'https://github.com/adiwaddy/rewynd-archive/releases/download/v1.0.0/';
+  const DOWNLOAD_BASE = 'https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/';
   const DOWNLOAD_FILES = {
-    macArm: 'Rewynd-1.0.0-arm64.dmg',
-    macIntel: 'Rewynd-1.0.0-x64.dmg',
-    win: 'Rewynd-Setup-1.0.0.exe',
-    winZip: 'Rewynd-Windows-1.0.0.zip',
+    macArm: 'Rewynd-1.1.0-arm64.dmg',
+    macIntel: 'Rewynd-1.1.0-x64.dmg',
+    win: 'Rewynd-Setup-1.1.0.exe',
+    winZip: 'Rewynd-Windows-1.1.0.zip',
+    engineZip: 'Rewynd-Engine-1.1.0.zip',
   };
   const RANKS = [
     { name: 'Rookie', min: 0 },
@@ -21,7 +23,7 @@
     { name: 'Elite', min: 3200 },
     { name: 'Legend', min: 6500 },
   ];
-  const TAB_TITLES = { home: 'Home', eras: 'Eras', locker: 'Locker', downloads: 'Downloads', news: 'News', settings: 'Settings' };
+  const TAB_TITLES = { home: 'Home', eras: 'Eras', locker: 'Locker', engine: 'Engine', downloads: 'Downloads', news: 'News', settings: 'Settings' };
 
   let state = {
     callsign: 'Drifter-01',
@@ -32,13 +34,21 @@
     seenIntro: false,
     profile: null,
   };
-  let info = { version: '1.0.0', platform: 'macos', arch: 'arm64', gamePort: 41731 };
+  let info = { version: '1.1.0', platform: 'darwin', arch: 'arm64', gamePort: 41731, engineVersion: '1.1.0' };
+  let engine = {
+    platform: 'darwin', arch: 'arm64', supported: true, installed: false, installing: false,
+    running: false, version: null, expectedVersion: '1.1.0', appPath: '', appExists: false,
+    dataDir: '', freeGb: null, scriptAvailable: true,
+  };
+  let engineLog = [];
   let selectedEra = 14;
   let activeTab = 'home';
   let gameOpen = false;
   let toastTimer = 0;
   let coverTimer = 0;
 
+  const eraMapUrl = (era) => era.mapUrl || `./assets/maps/era-${era.id}.jpg`;
+  const eraSkinUrl = (era) => era.skinUrl || `./assets/skins/era-${era.id}.webp`;
   const eraById = (id) => ERAS.find((era) => era.id === id) || ERAS[ERAS.length - 1] || null;
   const currentEra = () => eraById(selectedEra) || eraById(state.era) || ERAS[0];
   const clampEra = (id) => {
@@ -161,7 +171,7 @@
     if (!era) return;
     const avatar = $('#user-avatar');
     const outfit = eraById(clampEra(state.outfitEra)) || era;
-    if (avatar) avatar.src = `./assets/skins/era-${outfit.id}.webp`;
+    if (avatar) avatar.src = eraSkinUrl(outfit);
     const callsign = $('#user-callsign');
     if (callsign) callsign.textContent = profileData().callsign;
     const userEra = $('#user-era');
@@ -169,7 +179,38 @@
     const vault = $('#vault-detail');
     if (vault) vault.textContent = gameOpen ? 'Arena window open' : 'Offline · bundled arena';
     const version = $('#version-chip');
-    if (version) version.textContent = `v${info.version || '1.0.0'}`;
+    if (version) version.textContent = `v${info.version || '1.1.0'}`;
+    renderEngineMini();
+  }
+
+  function engineStateLabel() {
+    if (engine.installing) return 'Installing…';
+    if (engine.running) return 'Running';
+    if (engine.installed) return 'Installed';
+    if (engine.platform !== 'darwin') return 'Mac only';
+    return 'Not installed';
+  }
+
+  function renderEngineMini() {
+    const card = $('#engine-mini');
+    if (!card) return;
+    const dot = $('#engine-mini-dot');
+    const title = $('#engine-mini-title');
+    const detail = $('#engine-mini-detail');
+    const installed = Boolean(engine.installed);
+    card.classList.toggle('ready', installed && !engine.installing);
+    card.classList.toggle('busy', Boolean(engine.installing));
+    if (dot) dot.className = 'vault-dot';
+    if (title) title.textContent = engine.installing ? 'Installing engine…' : engine.running ? 'Engine running' : 'Rewynd Engine';
+    if (detail) {
+      detail.textContent = engine.installing
+        ? 'Mac · setting up'
+        : installed
+          ? `Mac · v${engine.version || engine.expectedVersion || '1.1.0'} ready`
+          : engine.platform === 'darwin'
+            ? 'Mac · click to install'
+            : 'Mac · desktop app';
+    }
   }
 
   function renderHome() {
@@ -179,7 +220,7 @@
     if (hero) hero.style.setProperty('--hero-accent', era.accent);
     const media = $('#home-hero-media');
     if (media) {
-      media.style.backgroundImage = `linear-gradient(100deg, rgba(7, 10, 8, 0.2), rgba(7, 10, 8, 0) 55%), url('./assets/season-hero.jpg')`;
+      media.style.backgroundImage = `url('./assets/hero-official.jpg')`;
     }
     $('#home-hero-label').textContent = `${era.label} · ${era.build}`;
     $('#home-hero-title').textContent = era.name;
@@ -189,7 +230,7 @@
 
     $('#home-era-title').textContent = era.name;
     $('#home-era-label').textContent = era.label;
-    $('#home-era-map').src = `./assets/maps/era-${era.id}.jpg`;
+    $('#home-era-map').src = eraMapUrl(era);
     $('#home-era-map').alt = `${era.label} island map`;
     $('#home-era-build').textContent = era.build;
     $('#home-era-headline').textContent = era.headline;
@@ -225,7 +266,7 @@
       const item = eraById(id);
       return `
         <button type="button" class="quick-item" data-quick="${item.id}" style="--quick-accent:${item.accent}" title="Drop into ${esc(item.name)}">
-          <img src="./assets/maps/era-${item.id}.jpg" alt="" loading="lazy" />
+          <img src="${eraMapUrl(item)}" alt="" loading="lazy" />
           <span>
             <strong>${esc(item.label)}</strong>
             <em>${esc(item.name)}</em>
@@ -247,7 +288,7 @@
         <span class="era-row-play" data-row-play="${item.id}" title="Drop into ${esc(item.name)}" aria-hidden="true">${PLAY_SVG}</span>
       </button>`).join('');
 
-    $('#detail-map').src = `./assets/maps/era-${era.id}.jpg`;
+    $('#detail-map').src = eraMapUrl(era);
     $('#detail-map').alt = `${era.name} island map`;
     $('#detail-label').textContent = era.label;
     $('#detail-build').textContent = era.build;
@@ -277,7 +318,7 @@
     $('#locker-grid').innerHTML = ERAS.map((item) => `
       <button type="button" class="locker-card ${item.id === equipped ? 'selected' : ''}" data-locker="${item.id}" style="--locker-accent:${item.accent}" aria-pressed="${item.id === equipped}" aria-label="Equip the ${esc(item.name)} outfit">
         <span class="locker-card-glow" aria-hidden="true"></span>
-        <img src="./assets/skins/era-${item.id}.webp" alt="${esc(item.label)} outfit" loading="lazy" />
+        <img src="${eraSkinUrl(item)}" alt="${esc(item.label)} outfit" loading="lazy" />
         <span class="locker-card-meta">
           <span>
             <strong>${esc(item.label)} · ${esc(item.build.split('·')[0].trim())}</strong>
@@ -288,8 +329,76 @@
       </button>`).join('');
   }
 
+  function renderEngine() {
+    const supported = engine.platform === 'darwin';
+    const installed = Boolean(engine.installed);
+    const installing = Boolean(engine.installing);
+    renderEngineMini();
+
+    const label = $('#engine-status-label');
+    if (label) {
+      label.textContent = engineStateLabel();
+      label.style.color = installing ? 'var(--blue)' : installed ? 'var(--lime)' : 'var(--cream)';
+    }
+    const versionEl = $('#engine-version-label');
+    if (versionEl) versionEl.textContent = engine.version ? `v${engine.version}` : '—';
+    const locEl = $('#engine-location-label');
+    if (locEl) locEl.textContent = installed ? '~/Applications/Rewynd Engine.app' : '~/Applications';
+    const diskEl = $('#engine-disk-label');
+    if (diskEl) diskEl.textContent = typeof engine.freeGb === 'number' ? `${engine.freeGb} GB free` : '—';
+    const pill = $('#engine-art-pill');
+    if (pill) pill.textContent = `REWYND ENGINE ${engine.expectedVersion || info.engineVersion || '1.1.0'}`;
+    const platformPill = $('#engine-art-platform');
+    if (platformPill) platformPill.textContent = `${engine.platform === 'darwin' ? 'MACOS' : String(engine.platform).toUpperCase()} · ${String(engine.arch || '').toUpperCase()}`;
+
+    const installBtn = $('#engine-install');
+    const installLabel = $('#engine-install-label');
+    if (installBtn && installLabel) {
+      installBtn.disabled = installing;
+      installLabel.textContent = installing
+        ? 'Installing Rewynd Engine…'
+        : installed
+          ? 'Repair / update engine'
+          : 'Install Rewynd Engine';
+    }
+    const launchBtn = $('#engine-launch');
+    if (launchBtn) {
+      launchBtn.disabled = !installed || installing;
+      launchBtn.textContent = engine.running ? 'Engine is running' : 'Open Rewynd Engine';
+    }
+    const revealBtn = $('#engine-reveal');
+    if (revealBtn) revealBtn.style.display = installed || supported ? '' : 'none';
+
+    const logState = $('#engine-log-state');
+    const logDot = $('#engine-log-dot');
+    if (logState) logState.textContent = installing ? 'Installing' : engineLog.length ? 'Ready' : 'Idle';
+    if (logDot) logDot.classList.toggle('live', installing);
+    const logEl = $('#engine-log');
+    if (logEl) {
+      if (!engineLog.length) {
+        logEl.textContent = installed
+          ? `Rewynd Engine ${engine.version || ''} is installed. Press Open Rewynd Engine to play.`.trim()
+          : supported
+            ? 'Rewynd Engine is not installed yet. Press Install to set it up.'
+            : 'Rewynd Engine installs from the Mac launcher. On Windows, download the engine package from Downloads.';
+      } else {
+        logEl.innerHTML = engineLog.map((entry) => `<span class="${esc(entry.tone || 'out')}">${esc(entry.line)}</span>`).join('\n');
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+    }
+
+    const bannerAction = $('#banner-engine-action');
+    const bannerLabel = $('#banner-engine-label');
+    if (bannerAction && bannerLabel) {
+      bannerAction.disabled = installing;
+      bannerLabel.textContent = installing ? 'Installing engine…' : installed ? 'Open Rewynd Engine' : 'Install Rewynd Engine';
+    }
+    const bannerOpen = $('#banner-engine-open');
+    if (bannerOpen) bannerOpen.style.display = installed ? '' : 'none';
+  }
+
   function renderDownloads() {
-    const version = info.version || '1.0.0';
+    const version = info.version || '1.1.0';
     $('#dl-version').textContent = version;
     $('#about-version').textContent = version;
     const platformLabel = info.platform === 'darwin'
@@ -322,6 +431,7 @@
     renderHome();
     renderEras();
     renderLocker();
+    renderEngine();
     renderDownloads();
     renderSettings();
   }
@@ -331,6 +441,34 @@
     state = { ...state, ...next };
     selectedEra = clampEra(state.era);
     renderAll();
+  }
+
+  async function installEngineNow() {
+    if (!api || !api.installEngine) return;
+    try {
+      const result = await api.installEngine();
+      if (result && result.ok === false) {
+        engineLog = [...engineLog, { line: result.error || 'Could not start the installer.', tone: 'err' }];
+        renderEngine();
+        toast(result.error || 'Could not start the installer.');
+      }
+    } catch (error) {
+      toast('Could not start the Rewynd Engine installer.');
+    }
+  }
+
+  async function launchEngineNow() {
+    if (!api || !api.launchEngine) return;
+    try {
+      const result = await api.launchEngine();
+      if (result && result.ok === false) {
+        toast(result.error || 'Install Rewynd Engine first.');
+        return;
+      }
+      toast('Opening Rewynd Engine…');
+    } catch {
+      toast('Could not open Rewynd Engine.');
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -438,6 +576,15 @@
       toast(`Focus Mode on tab switch ${state.focusOnBlur ? 'on' : 'off'}.`);
     });
 
+    $('#banner-engine-action').addEventListener('click', () => {
+      if (engine.installed && !engine.installing) launchEngineNow();
+      else installEngineNow();
+    });
+    $('#banner-engine-open').addEventListener('click', () => launchEngineNow());
+    $('#engine-install').addEventListener('click', () => installEngineNow());
+    $('#engine-launch').addEventListener('click', () => launchEngineNow());
+    $('#engine-reveal').addEventListener('click', () => api.revealEngine && api.revealEngine().catch(() => undefined));
+
     $('#btn-min').addEventListener('click', () => api.minimize());
     $('#btn-max').addEventListener('click', () => api.toggleMaximize());
     $('#btn-close').addEventListener('click', () => api.close());
@@ -447,8 +594,8 @@
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const index = Number(event.key);
-      if (Number.isInteger(index) && index >= 1 && index <= 6) {
-        switchTab(['home', 'eras', 'locker', 'downloads', 'news', 'settings'][index - 1]);
+      if (Number.isInteger(index) && index >= 1 && index <= 7) {
+        switchTab(['home', 'eras', 'locker', 'engine', 'downloads', 'news', 'settings'][index - 1]);
       }
       if (event.key === 'Enter' && activeTab === 'eras') playEra(selectedEra);
       if (event.key === 'Enter' && activeTab === 'locker') switchTab('home');
@@ -466,11 +613,108 @@
       renderSidebar();
       toast('Welcome back. Career card updated.');
     });
+    if (api.onEngineStatus) {
+      api.onEngineStatus((status) => {
+        if (!status) return;
+        engine = { ...engine, ...status };
+        renderEngine();
+      });
+    }
+    if (api.onEngineLog) {
+      api.onEngineLog((entry) => {
+        if (!entry) return;
+        engineLog = [...engineLog.slice(-160), entry];
+        renderEngine();
+      });
+    }
+    if (api.onEngineDone) {
+      api.onEngineDone((result) => {
+        engineLog = [...engineLog.slice(-160), {
+          line: result && result.ok ? 'Rewynd Engine finished installing.' : 'Install did not complete. Check the log above.',
+          tone: result && result.ok ? 'ok' : 'err',
+        }];
+        renderEngine();
+        if (result && result.ok) toast('Rewynd Engine is ready.');
+        else toast('Engine install failed — see the log.');
+      });
+    }
   }
 
   /* ------------------------------------------------------------------ */
   /*  Boot                                                               */
   /* ------------------------------------------------------------------ */
+
+  function normalizeRemoteEra(raw, manifestUrl, base) {
+    if (!raw || typeof raw !== 'object') return null;
+    const id = Number(raw.id);
+    if (!Number.isInteger(id) || id < 0) return null;
+    const text = (key, fallback) => (typeof raw[key] === 'string' && raw[key].trim() ? raw[key] : fallback);
+    const num = (key, fallback) => (Number.isFinite(Number(raw[key])) ? Number(raw[key]) : fallback);
+    const asset = (value, fallback) => {
+      if (typeof value !== 'string' || !value.trim()) return fallback;
+      try { return new URL(value, manifestUrl).href; } catch { return fallback; }
+    };
+    const perkRaw = raw.perk && typeof raw.perk === 'object' ? raw.perk : {};
+    const kinds = Array.isArray(perkRaw.kinds) ? perkRaw.kinds.filter((k) => typeof k === 'string') : [];
+    return {
+      ...base,
+      ...raw,
+      id,
+      code: text('code', String(id).padStart(2, '0')),
+      chapter: num('chapter', base.chapter),
+      season: num('season', id),
+      label: text('label', `ERA ${id + 1}`),
+      name: text('name', `Rewynd Era ${id + 1}`),
+      subtitle: text('subtitle', 'A new chapter of Rewynd.'),
+      description: text('description', 'A new era has arrived on the island.'),
+      headline: text('headline', 'A new era has arrived.'),
+      released: text('released', ''),
+      mapName: text('mapName', 'Rewynd Island'),
+      accent: text('accent', base.accent),
+      accent2: text('accent2', base.accent2),
+      build: text('build', 'Rewynd Engine'),
+      loot: num('loot', base.loot),
+      storm: num('storm', base.storm),
+      bots: Math.max(4, Math.round(num('bots', base.bots))),
+      perk: {
+        name: typeof perkRaw.name === 'string' ? perkRaw.name : 'New Era',
+        desc: typeof perkRaw.desc === 'string' ? perkRaw.desc : 'A fresh perk for a fresh era.',
+        kinds: kinds.length ? kinds : base.perk.kinds,
+      },
+      mapUrl: asset(raw.map ?? raw.mapUrl, base.mapUrl),
+      skinUrl: asset(raw.skin ?? raw.skinUrl, base.skinUrl),
+    };
+  }
+
+  async function loadRemoteSeasons() {
+    if (typeof fetch !== 'function' || !ERAS.length) return;
+    const base = ERAS[ERAS.length - 1];
+    const tryManifest = async (url, timeoutMs) => {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+        if (!response.ok) return null;
+        const data = await response.json();
+        return { url: response.url || url, entries: Array.isArray(data.seasons) ? data.seasons : [] };
+      } catch {
+        return null;
+      } finally {
+        window.clearTimeout(timer);
+      }
+    };
+    const remote = (await tryManifest(`${SITE_URL}seasons/manifest.json?t=${Date.now()}`, 1800))
+      || (await tryManifest('./seasons/manifest.json', 800));
+    if (!remote) return;
+    for (const entry of remote.entries) {
+      const era = normalizeRemoteEra(entry, remote.url, base);
+      if (!era) continue;
+      const index = ERAS.findIndex((item) => item.id === era.id);
+      if (index >= 0) ERAS[index] = era;
+      else ERAS.push(era);
+    }
+    ERAS.sort((a, b) => a.id - b.id);
+  }
 
   async function boot() {
     if (!api) {
@@ -478,14 +722,17 @@
       return;
     }
     try {
-      const [appInfo, savedState, liveProfile] = await Promise.all([
+      const [appInfo, savedState, liveProfile, engineInfo] = await Promise.all([
         api.info(),
         api.getState(),
         api.getProfile().catch(() => null),
+        api.engineStatus ? api.engineStatus().catch(() => null) : Promise.resolve(null),
       ]);
       info = { ...info, ...(appInfo || {}) };
+      document.body.classList.add(info.platform === 'darwin' ? 'is-mac' : info.platform === 'win32' ? 'is-win' : 'is-other');
       state = { ...state, ...(savedState || {}) };
       if (liveProfile) state.profile = liveProfile;
+      if (engineInfo) engine = { ...engine, ...engineInfo };
       if (state.outfitEra === undefined || state.outfitEra === null) state.outfitEra = clampEra(state.era);
       selectedEra = clampEra(state.era);
       gameOpen = await api.isGameOpen().catch(() => false);
@@ -493,6 +740,7 @@
       /* render defaults */
     }
 
+    await loadRemoteSeasons();
     renderAll();
     bindEvents();
 

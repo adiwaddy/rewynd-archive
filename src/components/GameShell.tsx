@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, Crosshair, Focus, Hammer, Heart, LogOut, Pause, Play, RotateCcw, Shield, Skull, TreePine, Trophy, Volume2, VolumeX, Wind,
+  ArrowRight, Check, Copy, Crosshair, Focus, Hammer, Heart, LogOut, Pause, Play, RotateCcw, Shield, Skull, TreePine, Trophy, Users, Volume2, VolumeX, Wind,
 } from 'lucide-react';
 import { ERAS, type Era } from '../data/eras';
+import { BOT_TIERS } from '../game/bots';
 import { RewyndGame } from '../game/engine';
+import { ArenaNetwork, inviteUrl, makePlayerId, roomFromLocation, type PeerInfo, type RoomInfo } from '../game/network';
 import type { HudState, MatchResult, WeaponView } from '../game/types';
 import { loadProfile, rankFor, recordMatch, type Profile } from '../lib/profile';
 
@@ -56,6 +58,7 @@ export default function GameShell({ era, focusOpen, setFocusOpen, onExit, onChan
   const miniRef = useRef<HTMLCanvasElement>(null);
   const crossRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<RewyndGame | null>(null);
+  const netRef = useRef<ArenaNetwork | null>(null);
   const resultRef = useRef<FinishedResult | null>(null);
   const pausedRef = useRef(false);
   const resumeAfterFocusRef = useRef(false);
@@ -66,6 +69,11 @@ export default function GameShell({ era, focusOpen, setFocusOpen, onExit, onChan
   const [result, setResult] = useState<FinishedResult | null>(null);
   const [paused, setPaused] = useState(false);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
+  const [peers, setPeers] = useState<PeerInfo[]>([]);
+  const [copied, setCopied] = useState(false);
+  const [roomInfo, setRoomInfo] = useState<RoomInfo>(() => ({
+    code: roomFromLocation(era.id), online: 1, connected: false, isHost: true, configured: true,
+  }));
   const soundRef = useRef(soundOn);
   soundRef.current = soundOn;
   resultRef.current = result;
@@ -77,16 +85,27 @@ export default function GameShell({ era, focusOpen, setFocusOpen, onExit, onChan
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+    let cancelled = false;
+    let game: RewyndGame | null = null;
+    let net: ArenaNetwork | null = null;
     setHud(null);
     setResult(null);
     setPaused(false);
+    setPeers([]);
+    setCopied(false);
     resumeAfterFocusRef.current = false;
-    const game = new RewyndGame(host, era, {
+    const roomCode = roomFromLocation(era.id);
+    setRoomInfo({ code: roomCode, online: 1, connected: false, isHost: true, configured: true });
+
+    const profile = loadProfile();
+    const playerId = makePlayerId();
+
+    RewyndGame.create(host, era, {
       muted: !soundRef.current,
       onState: (state) => setHud(state),
       onEnd: (match) => {
-        const { profile, earned } = recordMatch(match);
-        const finished: FinishedResult = { ...match, earned, profile };
+        const { profile: nextProfile, earned } = recordMatch(match);
+        const finished: FinishedResult = { ...match, earned, profile: nextProfile };
         resultRef.current = finished;
         setResult(finished);
         setPaused(false);
@@ -96,15 +115,54 @@ export default function GameShell({ era, focusOpen, setFocusOpen, onExit, onChan
         window.clearTimeout(toastTimerRef.current);
         toastTimerRef.current = window.setTimeout(() => setToast(null), 2300);
       },
+      onHumanShot: (targetId, damage) => net?.sendHumanDamage(targetId, damage),
+      onBotShot: (botId, damage) => net?.sendBotDamage(botId, damage),
+      onBotDamageHuman: (targetId, damage, botName) => net?.sendBotDamageHuman(targetId, damage, botName),
+      onBotKilled: (info) => net?.broadcastBotKill(info),
+      onLocalDeath: (killer) => net?.broadcastLocalDeath(killer),
+    }).then((created) => {
+      if (cancelled) {
+        created.dispose();
+        return;
+      }
+      game = created;
+      engineRef.current = created;
+      created.setLocalIdentity(playerId, profile.callsign || 'Player');
+      if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__rewyndGame = created;
+      created.start();
+      net = new ArenaNetwork(created, roomCode, { id: playerId, name: profile.callsign || 'Player' }, {
+        onPeers: (nextPeers, info) => {
+          if (cancelled) return;
+          setPeers(nextPeers);
+          setRoomInfo(info);
+        },
+        onStatus: (info) => {
+          if (!cancelled) setRoomInfo(info);
+        },
+        onError: (message) => {
+          if (cancelled) return;
+          setToast({ id: Date.now(), text: message });
+          window.clearTimeout(toastTimerRef.current);
+          toastTimerRef.current = window.setTimeout(() => setToast(null), 2800);
+        },
+      });
+      netRef.current = net;
+      net.start();
+      document.title = `Rewynd · Live Session — ${era.label}`;
+    }).catch((error) => {
+      console.error('[Rewynd] failed to start game', error);
+      if (!cancelled) {
+        setToast({ id: Date.now(), text: 'The arena could not start. Try reloading.' });
+      }
     });
-    engineRef.current = game;
-    if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__rewyndGame = game;
-    game.start();
-    document.title = `Rewynd · Live Session — ${era.label}`;
+
     return () => {
+      cancelled = true;
       window.clearTimeout(toastTimerRef.current);
       document.title = 'Rewynd — Interactive Archive';
-      game.dispose();
+      net?.disconnect();
+      netRef.current = null;
+      game?.dispose();
       engineRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -223,6 +281,17 @@ export default function GameShell({ era, focusOpen, setFocusOpen, onExit, onChan
     setRunId((n) => n + 1);
   };
 
+  const copyInvite = async () => {
+    const link = inviteUrl(roomInfo.code || roomFromLocation(era.id), era.id);
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      window.prompt('Copy this invite link', link);
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2200);
+  };
+
   const phase = hud?.phase ?? 'dropping';
   const showHud = hud && phase !== 'dropping';
   const showDropIntro = hud && phase === 'dropping' && !result;
@@ -248,6 +317,11 @@ export default function GameShell({ era, focusOpen, setFocusOpen, onExit, onChan
             <span className="drop-kicker"><span className="live-dot" /> Now entering · {era.label}</span>
             <h2>{era.name}</h2>
             <p>{era.mapName} · {era.bots} players · 1 winner</p>
+            <div className="drop-tech">
+              <span className="drop-tech-chip">{hud?.backend ?? 'WebGL2'} renderer</span>
+              <span className="drop-tech-chip">5 bot levels</span>
+              <span className="drop-tech-chip">{roomInfo.online > 1 ? `${roomInfo.online} players in room` : `Room ${roomInfo.code.toUpperCase()}`}</span>
+            </div>
           </div>
           <div className="drop-meter-wrap">
             <div className="drop-meter"><span style={{ width: `${Math.round((hud?.dropProgress ?? 0) * 100)}%` }} /></div>
@@ -269,6 +343,12 @@ export default function GameShell({ era, focusOpen, setFocusOpen, onExit, onChan
                   <strong>REWYND</strong>
                   <span>{era.label} · {era.name}</span>
                 </div>
+              </div>
+              <div className="hud-net">
+                <span className={roomInfo.connected ? 'ok' : ''}>
+                  <i /> {roomInfo.online > 1 || roomInfo.connected ? `${roomInfo.online} in ${roomInfo.code.toUpperCase()}` : 'Solo arena'}
+                </span>
+                <em>{hud.backend} · {hud.fps} fps</em>
               </div>
               <div className="hud-stats">
                 <div className="hud-stat">
@@ -438,6 +518,34 @@ export default function GameShell({ era, focusOpen, setFocusOpen, onExit, onChan
               <strong>{era.perk.name}</strong>
               <p>{era.perk.desc}</p>
             </div>
+            <div className="pause-net">
+              <div className="pause-net-head">
+                <span><Users size={15} /> Arena room <strong>{roomInfo.code.toUpperCase()}</strong></span>
+                <button type="button" className="btn btn-ghost-dark btn-small" onClick={() => void copyInvite()}>
+                  {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Invite copied' : 'Copy invite link'}
+                </button>
+              </div>
+              <div className="pause-peers">
+                {peers.map((peer) => (
+                  <div key={peer.id} className={`pause-peer ${peer.isSelf ? 'self' : ''} ${peer.alive ? '' : 'down'}`}>
+                    <span className="peer-dot" />
+                    <span className="peer-name">{peer.name}{peer.isSelf ? ' (you)' : ''}{peer.isHost ? ' · host' : ''}</span>
+                    <strong>{peer.kills} elims</strong>
+                  </div>
+                ))}
+              </div>
+              <p className="pause-net-hint">
+                Open the invite link to join the same era. Shared bots, one storm and live PvP — the first player hosts and the room keeps going if they leave.
+              </p>
+              <div className="pause-tiers">
+                <span>Bot levels</span>
+                <div>
+                  {BOT_TIERS.map((tier) => (
+                    <i key={tier.key} style={{ ['--tier-color' as string]: tier.color }}>{tier.name}</i>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -474,7 +582,7 @@ export default function GameShell({ era, focusOpen, setFocusOpen, onExit, onChan
             <div className="result-main">
               <div className="result-place">
                 <span>Placement</span>
-                <strong>#{result.placement}<small> / {era.bots}</small></strong>
+                <strong>#{result.placement}<small> / {era.bots + Math.max(0, peers.length - 1)}</small></strong>
               </div>
               <div className="result-stats">
                 <div><span>Eliminations</span><strong>{result.kills}</strong></div>

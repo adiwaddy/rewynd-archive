@@ -13,11 +13,10 @@ export function BrandMark({ size = 34 }: { size?: number }) {
 export function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <a href="#top" className="brand" aria-label="Rewynd home">
-      <BrandMark size={34} />
-      {!compact && (
-        <span className="brand-word">
-          REWYND<span className="brand-dot">.</span>
-        </span>
+      {compact ? (
+        <BrandMark size={34} />
+      ) : (
+        <img className="brand-wordmark" src="./art/brand/wordmark.png" alt="Rewynd" />
       )}
     </a>
   );

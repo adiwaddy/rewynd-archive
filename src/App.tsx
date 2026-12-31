@@ -3,6 +3,7 @@ import {
   ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Download, Focus, Menu, Play, RotateCcw, ShieldCheck, Sparkles, Swords, Trophy, X, Zap,
 } from 'lucide-react';
 import { Brand, BrandMark } from './components/Brand';
+import CloudPlay, { CloudBadge } from './components/CloudPlay';
 import EraStage from './components/EraStage';
 import FaqSection from './components/FaqSection';
 import FocusDoc from './components/FocusDoc';
@@ -81,6 +82,19 @@ function loadInitialProfile(): Profile {
 const MARQUEE_ITEMS = [
   'No install', '15 eras', 'Focus Mode', 'Mac + Windows', 'Plays offline', 'Bot lobbies', 'One more drop', 'Built for the browser',
 ];
+
+const MODES = [
+  { name: 'Battle Royale', tag: 'Solo · 24 players', art: 'solo', era: 14 },
+  { name: 'Siphon', tag: 'Fast fights · full heals', art: 'siphon', era: 9 },
+  { name: '50 v 50', tag: 'Two teams · one island', art: 'fifty', era: 11 },
+  { name: 'Galactus', tag: 'Season finale event', art: 'galactus', era: 13 },
+  { name: 'Classic', tag: 'The original drop', art: 'classic', era: 0 },
+  { name: 'Cyclone', tag: 'High-mobility arena', art: 'cyclone', era: 6 },
+  { name: 'Disco Domination', tag: 'Capture the dance floors', art: 'disco', era: 12 },
+  { name: 'The Combine', tag: 'Warm up · hit the range', art: 'combine', era: 3 },
+];
+
+const HERO_MODES = ['solo', 'siphon', 'fifty', 'galactus'];
 
 export default function App() {
   const initialEra = useMemo(() => initialEraFromUrl(), []);
@@ -241,104 +255,79 @@ export default function App() {
         {/* ------------------------------------------------------------ HERO */}
         <section
           id="top"
-          className="hero"
+          className="hero hero-console"
           style={{
             ['--accent' as string]: era.accent,
             ['--accent2' as string]: era.accent2,
             ['--era-bg' as string]: era.bg,
           }}
         >
-          <div className="hero-bg" aria-hidden="true">
-            <div className="hero-orb orb-one" />
-            <div className="hero-orb orb-two" />
-            <div className="hero-grid" />
-          </div>
-
-          <div className="hero-copy">
-            <div className="eyebrow-pill">
-              <span className="pulse-dot" /> 15 eras · one island · zero install
-            </div>
-            <h1>
-              Press play
-              <br />
-              <span className="hero-h1-second">on the <em>past.</em></span>
-            </h1>
-            <p className="hero-sub">
-              Fifteen defining eras of battle royale, rebuilt for the browser. Land, loot, build and outlast the storm in
-              under five seconds — no download, no account, no waiting.
-            </p>
-            <div className="hero-actions">
-              <button type="button" className="btn btn-lime btn-xl" onClick={() => startGame(eraId)}>
-                <Play size={19} fill="currentColor" />
-                <span>Play free in browser</span>
-                <span className="btn-arrow"><ArrowUpRight size={18} /></span>
-              </button>
-              <a className="btn btn-outline btn-xl" href="#launcher">
-                <Download size={18} /> Get the launcher
-              </a>
-            </div>
-            <div className="hero-proof">
-              <div><strong>5 sec</strong><span>to first drop</span></div>
-              <div><strong>15</strong><span>playable eras</span></div>
-              <div><strong>0</strong><span>accounts needed</span></div>
-              <div><strong>100%</strong><span>free, forever</span></div>
-            </div>
-          </div>
-
-          <div className="hero-visual">
-            <div
-              className="hero-card"
-              style={{
-                background: `radial-gradient(85% 75% at 25% 15%, ${era.accent}55 0%, transparent 58%), linear-gradient(155deg, ${era.skyBottom}2e 0%, #0c100e 68%)`,
-              }}
-            >
-              <div className="hero-map">
-                <img
-                  key={era.id}
-                  className="hero-map-img"
-                  src={`./maps/era-${era.id}.jpg`}
-                  alt={`${era.label} battle royale island map`}
-                  decoding="async"
-                />
-                <svg className="hero-map-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                  <path d="M 4 24 C 24 26, 38 38, 49 50 S 74 76, 97 80" fill="none" stroke="#ffffff" strokeOpacity="0.82" strokeWidth="0.55" strokeDasharray="2.2 1.8" strokeLinecap="round" />
-                  <circle cx="10" cy="26" r="1.7" fill="#ffffff" />
-                  <circle cx="49" cy="50" r="2.2" fill="none" stroke="#d7ff45" strokeWidth="0.6" />
-                  <circle cx="49" cy="50" r="0.8" fill="#d7ff45" />
-                </svg>
-                <div className="hero-map-storm" aria-hidden="true" />
-                <div className="hero-map-grid" aria-hidden="true" />
+          <div className="hero-keyart" aria-hidden="true" style={{ backgroundImage: "url('./hero-keyart.jpg')" }} />
+          <div className="hero-shade" aria-hidden="true" />
+          <div className="hero-inner">
+            <div className="hero-copy">
+              <div className="hero-kicker">
+                <span className="pulse-dot" /> Live now · 15 eras · one island
               </div>
-              <div className="hero-card-top">
-                <span className="chip chip-live"><span className="pulse-dot" /> Live island map</span>
-                <span className="chip chip-ghost">{era.label} · {era.build}</span>
-              </div>
-              <div className="hero-card-bottom">
-                <div className="hero-card-era">
-                  <span>{era.label} · {era.build}</span>
-                  <strong>{era.name}</strong>
-                  <p>{era.subtitle}</p>
-                </div>
-                <button type="button" className="round-play" onClick={() => startGame(era.id)} aria-label={`Play ${era.name}`}>
-                  <Play size={21} fill="currentColor" />
+              <h1>{era.name}</h1>
+              <p className="hero-tagline">{era.subtitle}</p>
+              <p className="hero-sub">
+                Fifteen defining eras of battle royale, rebuilt for the browser. Land, loot, build and outlast the storm
+                in under five seconds — no download, no account, no waiting.
+              </p>
+              <div className="hero-actions">
+                <button type="button" className="btn btn-lime btn-xl" onClick={() => startGame(eraId)}>
+                  <Play size={19} fill="currentColor" />
+                  <span>Play free in browser</span>
+                  <span className="btn-arrow"><ArrowUpRight size={18} /></span>
                 </button>
+                <a className="btn btn-outline btn-xl" href="#launcher">
+                  <Download size={18} /> Get the launcher
+                </a>
+              </div>
+              <CloudPlay
+                eraId={eraId}
+                eraName={era.name}
+                playerName={profile.callsign}
+                onFallback={() => startGame(eraId)}
+              />
+              <div className="hero-proof">
+                <div><strong>5 sec</strong><span>to first drop</span></div>
+                <div><strong>15</strong><span>playable eras</span></div>
+                <div><strong>0</strong><span>accounts needed</span></div>
+                <div><strong>100%</strong><span>free, forever</span></div>
               </div>
             </div>
 
-            <div className="floating-note note-a">
-              <span className="note-icon"><Swords size={16} /></span>
-              <div>
-                <strong>{roomLabel}</strong>
-                <span>one winner · six storm phases</span>
+            <div className="hero-visual-console">
+              <div className="hero-season-badge">
+                <span>ERA {String(era.id + 1).padStart(2, '0')} / {ERAS.length}</span>
+                <strong>{era.build}</strong>
+              </div>
+              <button type="button" className="hero-feature-tile" onClick={() => startGame(eraId)}>
+                <img src="./art/modes/solo.jpg" alt="" />
+                <span className="hero-feature-shade" aria-hidden="true" />
+                <span className="hero-feature-copy">
+                  <em>Featured drop</em>
+                  <strong>{era.name}</strong>
+                  <span>{era.subtitle} · {era.bots} player lobby</span>
+                </span>
+                <span className="hero-feature-play" aria-hidden="true"><Play size={20} fill="currentColor" /></span>
+              </button>
+              <div className="hero-mode-strip" aria-label="Featured modes">
+                {HERO_MODES.map((art) => (
+                  <button key={art} type="button" onClick={() => startGame(eraId)} aria-label={`Play ${era.name}`}>
+                    <img src={`./art/modes/${art}.jpg`} alt="" />
+                  </button>
+                ))}
               </div>
             </div>
-            <div className="floating-note note-b">
-              <span className="note-icon lime"><Trophy size={16} /></span>
-              <div>
-                <strong>{profile.wins} career {profile.wins === 1 ? 'win' : 'wins'}</strong>
-                <span>{profile.drops} {profile.drops === 1 ? 'drop' : 'drops'} · {formatNumber(profile.points)} pts</span>
-              </div>
-            </div>
+          </div>
+          <div className="hero-live-strip">
+            <button type="button" onClick={() => startGame(eraId)}><strong className="good">PLAY</strong><span>drop into {era.name}</span></button>
+            <a href="#eras"><strong>{ERAS.length}</strong><span>eras to choose</span></a>
+            <a href="#modes"><strong>{MODES.length}</strong><span>featured modes</span></a>
+            <a href="#launcher"><strong>MAC + WIN</strong><span>desktop launcher</span></a>
           </div>
         </section>
 
@@ -359,6 +348,35 @@ export default function App() {
             ))}
           </div>
         </div>
+
+        {/* ----------------------------------------------------------- MODES */}
+        <section id="modes" className="section modes-section">
+          <div className="section-head">
+            <div>
+              <span className="kicker">02 / Pick your drop</span>
+              <h2>Eight modes.<br /><em>One button.</em></h2>
+            </div>
+            <div className="section-head-copy">
+              <p>
+                Every mode opens straight into the arena with its own pacing, loot rhythm and signature twist. Pick a tile
+                and the island starts loading.
+              </p>
+            </div>
+          </div>
+          <div className="modes-grid">
+            {MODES.map((mode) => (
+              <button key={mode.name} type="button" className="mode-card" onClick={() => startGame(mode.era)}>
+                <img src={`./art/modes/${mode.art}.jpg`} alt="" loading="lazy" />
+                <span className="mode-card-shade" aria-hidden="true" />
+                <span className="mode-card-copy">
+                  <em>{mode.tag}</em>
+                  <strong>{mode.name}</strong>
+                </span>
+                <span className="mode-card-play" aria-hidden="true"><Play size={14} fill="currentColor" /></span>
+              </button>
+            ))}
+          </div>
+        </section>
 
         {/* ------------------------------------------------------------ ERAS */}
         <section id="eras" className="section eras-section">
@@ -501,9 +519,9 @@ export default function App() {
             </div>
             <div>
               <span>Desktop</span>
-              <a href="https://github.com/adiwaddy/rewynd-archive/releases/download/v1.0.0/Rewynd-1.0.0-arm64.dmg" download>macOS · Apple silicon</a>
-              <a href="https://github.com/adiwaddy/rewynd-archive/releases/download/v1.0.0/Rewynd-1.0.0-x64.dmg" download>macOS · Intel</a>
-              <a href="https://github.com/adiwaddy/rewynd-archive/releases/download/v1.0.0/Rewynd-Setup-1.0.0.exe" download>Windows installer</a>
+              <a href="https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-1.1.0-arm64.dmg" download>macOS · Apple silicon</a>
+              <a href="https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-1.1.0-x64.dmg" download>macOS · Intel</a>
+              <a href="https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Setup-1.1.0.exe" download>Windows installer</a>
             </div>
             <div>
               <span>Archive</span>
@@ -515,7 +533,10 @@ export default function App() {
         </div>
         <div className="footer-bottom">
           <span>© 2026 Rewynd. Independent project. Not affiliated with any game publisher. All trademarks are property of their respective owners.</span>
-          <span className="footer-status"><i className="pulse-dot" /> All 15 eras online</span>
+          <span className="footer-status">
+            <CloudBadge />
+            <i className="pulse-dot" /> All 15 eras online
+          </span>
         </div>
       </footer>
 

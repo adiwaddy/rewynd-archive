@@ -1,7 +1,7 @@
 import {
   BookOpen, Check, Crosshair, Focus, Hammer, Layers, ShieldCheck, Sparkles, Swords, Target, Trophy, Users, WifiOff, Wind,
 } from 'lucide-react';
-import { ERAS } from '../data/eras';
+import { ERAS, eraSkinUrl } from '../data/eras';
 import type { Profile } from '../lib/profile';
 import CareerCard from './CareerCard';
 
@@ -151,7 +151,7 @@ export default function InsideSection({ profile, onPlay, onFocus, onSelectEra, o
                 aria-label={`Play ${item.label}: ${item.name}`}
               >
                 <span className="locker-glow" aria-hidden="true" />
-                <img src={`./skins/era-${item.id}.webp`} alt={`${item.label} outfit`} loading="lazy" decoding="async" />
+                <img src={eraSkinUrl(item)} alt={`${item.label} outfit`} loading="lazy" decoding="async" />
                 <span className="locker-meta">
                   <strong>{item.label}</strong>
                   <em>{item.name}</em>

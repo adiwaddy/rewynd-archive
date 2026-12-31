@@ -11,14 +11,7 @@
       <aside class="sidebar">
         <div class="drag-strip"></div>
         <div class="brand">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="22" height="22">
-              <path d="M19.4 8.1A8.3 8.3 0 1 0 20 13.7" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" />
-              <path d="M19.9 3.9v4.6h-4.6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M10.2 8.6 15.7 12l-5.5 3.4z" fill="currentColor" />
-            </svg>
-          </span>
-          <span class="brand-word">REWYND<span>.</span></span>
+          <img class="brand-logo" src="./assets/wordmark.png" alt="Rewynd" />
         </div>
 
         <nav class="nav" aria-label="Launcher sections">
@@ -34,21 +27,32 @@
             <svg viewBox="0 0 24 24"><path d="M12 3.2a2 2 0 1 0-2 2c0 1 2 1.4 2 3" /><path d="M12 8.2 3 14.5V19h18v-4.5z" /><path d="M3 14.5h18" /></svg>
             <span>Locker</span><em>03</em>
           </button>
+          <button type="button" class="nav-item" data-tab="engine">
+            <svg viewBox="0 0 24 24"><path d="M4 7.5h16v11H4z" /><path d="M8 7.5V5h8v2.5" /><path d="M12 11v4M10 13h4" /></svg>
+            <span>Engine</span><em>04</em>
+          </button>
           <button type="button" class="nav-item" data-tab="downloads">
             <svg viewBox="0 0 24 24"><path d="M12 3v12" /><path d="m7 11 5 5 5-5" /><path d="M4 20h16" /></svg>
-            <span>Downloads</span><em>04</em>
+            <span>Downloads</span><em>05</em>
           </button>
           <button type="button" class="nav-item" data-tab="news">
             <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2" /><path d="M7 9h7M7 12.5h10M7 16h10" /></svg>
-            <span>News</span><em>05</em>
+            <span>News</span><em>06</em>
           </button>
           <button type="button" class="nav-item" data-tab="settings">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" /><path d="M12 2.8v2.6M12 18.6v2.6M4.2 7.5l2.2 1.3M17.6 15.2l2.2 1.3M4.2 16.5l2.2-1.3M17.6 8.8l2.2-1.3M2.8 12h2.6M18.6 12h2.6" /></svg>
-            <span>Settings</span><em>06</em>
+            <span>Settings</span><em>07</em>
           </button>
         </nav>
 
         <div class="sidebar-foot">
+          <button type="button" class="vault-card engine-mini" id="engine-mini" data-goto="engine">
+            <span class="vault-dot" id="engine-mini-dot"></span>
+            <div>
+              <strong id="engine-mini-title">Rewynd Engine</strong>
+              <em id="engine-mini-detail">Mac · not installed</em>
+            </div>
+          </button>
           <div class="vault-card">
             <span class="vault-dot"></span>
             <div>
@@ -74,7 +78,7 @@
             <span class="crumb-current" id="crumb-current">Home</span>
           </div>
           <div class="titlebar-right">
-            <span class="version-chip" id="version-chip">v1.0.0</span>
+            <span class="version-chip" id="version-chip">v1.1.0</span>
             <button type="button" class="win-btn" id="btn-min" aria-label="Minimize">
               <svg viewBox="0 0 12 12"><path d="M2 6h8" /></svg>
             </button>
@@ -106,6 +110,66 @@
                 </div>
               </div>
               <div class="hero-badge" id="home-hero-badge">ERA 15 / 15</div>
+              <div class="hero-stats" aria-label="Rewynd at a glance">
+                <div class="hero-stat"><strong>15</strong><span>playable eras</span></div>
+                <div class="hero-stat"><strong>24</strong><span>player lobbies</span></div>
+                <div class="hero-stat"><strong>1.1.0</strong><span>full Mac engine</span></div>
+                <div class="hero-stat"><strong class="good">READY</strong><span>offline vault</span></div>
+              </div>
+            </div>
+
+            <div class="mode-rail" aria-label="Featured modes">
+              <button type="button" class="mode-tile" data-quick="14">
+                <img src="./assets/modes/solo.jpg" alt="" loading="lazy" />
+                <span class="mode-shade" aria-hidden="true"></span>
+                <span class="mode-copy"><em>Battle Royale</em><strong>Solo</strong></span>
+                <span class="mode-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></span>
+              </button>
+              <button type="button" class="mode-tile" data-quick="9">
+                <img src="./assets/modes/siphon.jpg" alt="" loading="lazy" />
+                <span class="mode-shade" aria-hidden="true"></span>
+                <span class="mode-copy"><em>High-action</em><strong>Siphon</strong></span>
+                <span class="mode-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></span>
+              </button>
+              <button type="button" class="mode-tile" data-quick="11">
+                <img src="./assets/modes/fifty.jpg" alt="" loading="lazy" />
+                <span class="mode-shade" aria-hidden="true"></span>
+                <span class="mode-copy"><em>Team warfare</em><strong>50 v 50</strong></span>
+                <span class="mode-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></span>
+              </button>
+              <button type="button" class="mode-tile" data-quick="13">
+                <img src="./assets/modes/galactus.jpg" alt="" loading="lazy" />
+                <span class="mode-shade" aria-hidden="true"></span>
+                <span class="mode-copy"><em>Season finale</em><strong>Galactus</strong></span>
+                <span class="mode-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></span>
+              </button>
+            </div>
+
+            <div class="engine-banner" id="engine-banner">
+              <div class="engine-banner-art" aria-hidden="true"></div>
+              <div class="engine-banner-copy">
+                <span class="eyebrow lime">Rewynd Engine for Mac</span>
+                <h2>The full engine. <em>On your Mac.</em></h2>
+                <p>Install the real Rewynd Engine — Wine, DXMT and the complete game stack — straight from this launcher, then press play. One click, no terminal, no admin password.</p>
+                <div class="engine-banner-actions">
+                  <button type="button" class="btn btn-lime" id="banner-engine-action">
+                    <svg viewBox="0 0 24 24" class="fill"><path d="M7 4.5v15l12-7.5z" /></svg>
+                    <span id="banner-engine-label">Install Rewynd Engine</span>
+                  </button>
+                  <button type="button" class="btn btn-ghost" id="banner-engine-open">Open engine</button>
+                  <button type="button" class="text-btn" data-goto="engine">How it works →</button>
+                </div>
+                <div class="engine-banner-meta">
+                  <span><strong>macOS 14.6+</strong> Apple silicon</span>
+                  <span><strong>~256 MB</strong> engine download</span>
+                  <span><strong>1.1.0</strong> current build</span>
+                </div>
+              </div>
+              <div class="engine-banner-thumbs" aria-hidden="true">
+                <img src="./assets/modes/classic.jpg" alt="" />
+                <img src="./assets/modes/siphon.jpg" alt="" />
+                <img src="./assets/modes/cyclone.jpg" alt="" />
+              </div>
             </div>
 
             <div class="home-grid">
@@ -230,6 +294,80 @@
             <div class="locker-grid" id="locker-grid"></div>
           </section>
 
+          <!-- ENGINE -->
+          <section class="tab-panel" id="tab-engine" data-title="Engine">
+            <div class="section-heading">
+              <div>
+                <span class="eyebrow lime">Rewynd Engine · macOS</span>
+                <h1>The full game. <em>Native to your Mac.</em></h1>
+              </div>
+              <p>The complete Rewynd Engine runs locally through Wine and DXMT. Install it here, then open it from the launcher whenever you want the full experience.</p>
+            </div>
+            <div class="engine-layout">
+              <article class="panel engine-panel">
+                <div class="engine-art">
+                  <img src="./assets/hero-official.jpg" alt="Rewynd Engine official key art" />
+                  <div class="engine-art-shade"></div>
+                  <div class="engine-art-top">
+                    <span class="pill" id="engine-art-pill">REWYND ENGINE 1.1.0</span>
+                    <span class="pill ghost" id="engine-art-platform">MACOS · ARM64</span>
+                  </div>
+                  <div class="engine-art-bottom">
+                    <span class="eyebrow lime">Full local engine</span>
+                    <h2>Wine + DXMT. <em>Zero cloud.</em></h2>
+                    <p>Everything runs on this Mac — engine backend, game data and your builds.</p>
+                  </div>
+                </div>
+                <div class="engine-status-grid">
+                  <div><span>Status</span><strong id="engine-status-label">Checking…</strong></div>
+                  <div><span>Installed version</span><strong id="engine-version-label">—</strong></div>
+                  <div><span>Mac location</span><strong id="engine-location-label">~/Applications</strong></div>
+                  <div><span>Free disk</span><strong id="engine-disk-label">—</strong></div>
+                </div>
+                <div class="engine-actions">
+                  <button type="button" class="btn btn-lime btn-lg" id="engine-install">
+                    <svg viewBox="0 0 24 24"><path d="M12 3v12" /><path d="m7 11 5 5 5-5" /><path d="M4 20h16" /></svg>
+                    <span id="engine-install-label">Install Rewynd Engine</span>
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-lg" id="engine-launch" disabled>Open Rewynd Engine</button>
+                  <button type="button" class="btn btn-ghost btn-lg" id="engine-reveal">Show in Finder</button>
+                </div>
+                <div class="engine-log-wrap">
+                  <div class="engine-log-head">
+                    <span><i id="engine-log-dot"></i> Installer log</span>
+                    <em id="engine-log-state">Idle</em>
+                  </div>
+                  <pre class="engine-log" id="engine-log">Rewynd Engine is not installed yet. Press Install to set it up.</pre>
+                </div>
+              </article>
+              <div class="side-stack">
+                <article class="panel engine-steps">
+                  <span class="eyebrow lime">What happens</span>
+                  <h2>Four steps to <em>full engine.</em></h2>
+                  <ol class="engine-step-list">
+                    <li><span>01</span><div><strong>Wine + DXMT</strong><em>About 260 MB downloaded once into your Application Support folder.</em></div></li>
+                    <li><span>02</span><div><strong>Rewynd Engine 1.1.0</strong><em>Verified with SHA-256 and unpacked into its own Windows prefix.</em></div></li>
+                    <li><span>03</span><div><strong>Open the engine</strong><em>Rewynd Engine appears in your Applications folder — no admin password.</em></div></li>
+                    <li><span>04</span><div><strong>Play</strong><em>Sign in when asked, grab a season build in the library and press play.</em></div></li>
+                  </ol>
+                  <button type="button" class="text-btn" data-goto="downloads">See all downloads →</button>
+                </article>
+                <article class="panel engine-req">
+                  <span class="eyebrow">Good to know</span>
+                  <h2>Mac checklist</h2>
+                  <div class="engine-req-rows">
+                    <div><span>macOS</span><strong>14.6 or later</strong></div>
+                    <div><span>Chip</span><strong>Apple silicon (M1+)</strong></div>
+                    <div><span>Rosetta</span><strong>Installed automatically</strong></div>
+                    <div><span>Free space</span><strong>6 GB+ (builds extra)</strong></div>
+                    <div><span>Admin password</span><strong>Not needed</strong></div>
+                  </div>
+                  <p class="engine-req-note">Install keeps everything inside <code>~/Library/Application Support/Rewynd/Engine</code>. Nothing else on your Mac is touched.</p>
+                </article>
+              </div>
+            </div>
+          </section>
+
           <!-- DOWNLOADS -->
           <section class="tab-panel" id="tab-downloads" data-title="Downloads">
             <div class="section-heading">
@@ -251,8 +389,8 @@
                   <span class="check-chip">Ready</span>
                 </div>
                 <div class="vault-rows">
-                  <div><span>Launcher version</span><strong id="dl-version">1.0.0</strong></div>
-                  <div><span>Arena engine</span><strong>Rewynd Web 1.0.0</strong></div>
+                  <div><span>Launcher version</span><strong id="dl-version">1.1.0</strong></div>
+                  <div><span>Arena engine</span><strong>Rewynd Web 1.1.0</strong></div>
                   <div><span>Era packs</span><strong>15 / 15 installed</strong></div>
                   <div><span>Connection needed</span><strong>None</strong></div>
                 </div>
@@ -265,22 +403,27 @@
                 <div class="dl-list">
                   <button type="button" class="dl-row" data-download="macArm">
                     <span class="dl-os">MAC</span>
-                    <span><strong>macOS · Apple silicon</strong><em>Rewynd-1.0.0-arm64.dmg</em></span>
+                    <span><strong>macOS · Apple silicon</strong><em>Rewynd-1.1.0-arm64.dmg</em></span>
                     <span class="dl-go">Download</span>
                   </button>
                   <button type="button" class="dl-row" data-download="macIntel">
                     <span class="dl-os">MAC</span>
-                    <span><strong>macOS · Intel</strong><em>Rewynd-1.0.0-x64.dmg</em></span>
+                    <span><strong>macOS · Intel</strong><em>Rewynd-1.1.0-x64.dmg</em></span>
                     <span class="dl-go">Download</span>
                   </button>
                   <button type="button" class="dl-row" data-download="win">
                     <span class="dl-os">WIN</span>
-                    <span><strong>Windows 10 / 11</strong><em>Rewynd-Setup-1.0.0.exe</em></span>
+                    <span><strong>Windows 10 / 11</strong><em>Rewynd-Setup-1.1.0.exe</em></span>
                     <span class="dl-go">Download</span>
                   </button>
                   <button type="button" class="dl-row" data-download="winZip">
                     <span class="dl-os">WIN</span>
-                    <span><strong>Windows portable</strong><em>Rewynd-Windows-1.0.0.zip</em></span>
+                    <span><strong>Windows portable</strong><em>Rewynd-Windows-1.1.0.zip</em></span>
+                    <span class="dl-go">Download</span>
+                  </button>
+                  <button type="button" class="dl-row" data-download="engineZip">
+                    <span class="dl-os">ENG</span>
+                    <span><strong>Rewynd Engine package</strong><em>Rewynd-Engine-1.1.0.zip · 256 MB</em></span>
                     <span class="dl-go">Download</span>
                   </button>
                 </div>
@@ -302,8 +445,8 @@
               <div class="news-lead-shade"></div>
               <div class="news-lead-copy">
                 <span class="eyebrow lime">Dec 31, 2026 · Release</span>
-                <h2>Season 4 closes the timeline — and the whole archive is now offline.</h2>
-                <p>Rewynd 1.0 bundles every era from First Light to Nexus Rising, with Focus Mode, a locker of icons and a native launcher for macOS and Windows.</p>
+                <h2>Rewynd 1.1 — the full engine now installs from your Mac launcher.</h2>
+                <p>Rewynd 1.1 adds one-click Rewynd Engine install on macOS, live console polish, WebGPU browser play and a native launcher for macOS and Windows.</p>
                 <button type="button" class="btn btn-lime" id="news-play">Drop into Era 15</button>
               </div>
             </div>
@@ -375,10 +518,10 @@
               <div class="side-stack">
                 <article class="panel settings-side">
                   <span class="eyebrow">About</span>
-                  <h2>Rewynd 1.0.0</h2>
-                  <p>An independent interactive archive and browser battle royale. Built to launch fast, stay quiet on school networks and never need an account.</p>
+                  <h2>Rewynd 1.1.0</h2>
+                  <p>An independent interactive archive and browser battle royale. Built to launch fast, stay quiet on school networks and put the full engine one click away on your Mac.</p>
                   <div class="about-rows">
-                    <div><span>App</span><strong id="about-version">1.0.0</strong></div>
+                    <div><span>App</span><strong id="about-version">1.1.0</strong></div>
                     <div><span>Platform</span><strong id="about-platform">macOS · arm64</strong></div>
                     <div><span>Vault port</span><strong id="about-port">41731</strong></div>
                   </div>

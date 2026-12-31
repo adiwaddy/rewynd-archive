@@ -1,0 +1,316 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ArrowUpRight, Check, Cloud, CloudOff, ExternalLink, Gamepad2, LoaderCircle, MonitorPlay, Play, RefreshCw, Server, X,
+} from 'lucide-react';
+import {
+  allocateCloudSession,
+  cancelCloudSession,
+  cloudConfigured,
+  fetchCloudStatus,
+  getCloudSession,
+  isSafeStreamUrl,
+  watchCloudSession,
+  type CloudSession,
+  type CloudStatus,
+} from '../lib/cloud';
+
+type Phase = 'idle' | 'checking' | 'allocating' | 'waiting' | 'live' | 'offline' | 'failed';
+
+interface CloudPlayProps {
+  eraId: number;
+  eraName: string;
+  playerName: string;
+  onFallback: () => void;
+}
+
+const EMPTY_STATUS: CloudStatus = { online: 0, freeSlots: 0, activeSessions: 0, nodes: [] };
+
+const WAIT_STEPS = [
+  { key: 'queued', label: 'Session queued' },
+  { key: 'claimed', label: 'GPU node assigned' },
+  { key: 'starting', label: 'Rewynd Engine starting' },
+  { key: 'live', label: 'Stream live' },
+] as const;
+
+function stepIndex(status: CloudSession['status'] | undefined): number {
+  if (!status) return 0;
+  const idx = WAIT_STEPS.findIndex((step) => step.key === status);
+  return idx < 0 ? 0 : idx;
+}
+
+export default function CloudPlay({ eraId, eraName, playerName, onFallback }: CloudPlayProps) {
+  const [status, setStatus] = useState<CloudStatus>(EMPTY_STATUS);
+  const [open, setOpen] = useState(false);
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [session, setSession] = useState<CloudSession | null>(null);
+  const [message, setMessage] = useState('');
+  const sessionRef = useRef<CloudSession | null>(null);
+  sessionRef.current = session;
+
+  const refreshStatus = useCallback(async () => {
+    const next = await fetchCloudStatus();
+    setStatus(next);
+    return next;
+  }, []);
+
+  useEffect(() => {
+    if (!cloudConfigured) return;
+    void refreshStatus();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refreshStatus();
+    }, 20000);
+    return () => window.clearInterval(timer);
+  }, [refreshStatus]);
+
+  /* Lock page scroll behind the cloud player. */
+  useEffect(() => {
+    if (!open) return;
+    document.body.classList.add('no-scroll');
+    return () => document.body.classList.remove('no-scroll');
+  }, [open]);
+
+  const refreshSession = useCallback(async (id: string) => {
+    const next = await getCloudSession(id);
+    if (!next) return;
+    setSession(next);
+    if (next.status === 'live' && isSafeStreamUrl(next.stream_url)) {
+      setPhase('live');
+    } else if (next.status === 'failed') {
+      setPhase('failed');
+      setMessage(next.error || 'The cloud runner could not start Rewynd Engine. Please try again.');
+    } else if (next.status === 'ended') {
+      if (sessionRef.current?.status !== 'ended' || true) {
+        setPhase((prev) => (prev === 'live' ? prev : 'failed'));
+        setMessage(next.error || 'The cloud session ended.');
+      }
+    }
+  }, []);
+
+  /* Poll the session while the player waits or plays. */
+  useEffect(() => {
+    if (!open || !session?.id) return;
+    if (session.status === 'ended' || session.status === 'failed') return;
+    const id = session.id;
+    const timer = window.setInterval(() => {
+      void refreshSession(id);
+    }, 1500);
+    const unsubscribe = watchCloudSession(id, () => {
+      void refreshSession(id);
+    });
+    return () => {
+      window.clearInterval(timer);
+      unsubscribe();
+    };
+  }, [open, session?.id, session?.status, refreshSession]);
+
+  const closeModal = useCallback(() => {
+    const current = sessionRef.current;
+    if (current && ['queued', 'claimed', 'starting', 'live'].includes(current.status)) {
+      void cancelCloudSession(current.id);
+    }
+    setOpen(false);
+    setPhase('idle');
+    setSession(null);
+    setMessage('');
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code === 'Escape') {
+        event.preventDefault();
+        closeModal();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, closeModal]);
+
+  const launchCloud = useCallback(async () => {
+    setOpen(true);
+    setSession(null);
+    setMessage('');
+    setPhase('checking');
+    const latest = await refreshStatus();
+    if (latest.freeSlots <= 0) {
+      setPhase('offline');
+      return;
+    }
+    setPhase('allocating');
+    const result = await allocateCloudSession(eraId, playerName);
+    if (!result.ok || !result.session) {
+      setPhase('offline');
+      setMessage(
+        result.reason === 'busy'
+          ? 'Every cloud runner is busy right now.'
+          : result.reason === 'not-configured'
+            ? 'Cloud play is not configured on this build.'
+            : 'No cloud runner answered. Play the instant browser arena instead.',
+      );
+      return;
+    }
+    setSession(result.session);
+    setPhase('waiting');
+  }, [eraId, playerName, refreshStatus]);
+
+  const retry = useCallback(() => {
+    void launchCloud();
+  }, [launchCloud]);
+
+  const playArena = useCallback(() => {
+    const current = sessionRef.current;
+    if (current && ['queued', 'claimed', 'starting'].includes(current.status)) {
+      void cancelCloudSession(current.id);
+    }
+    setOpen(false);
+    setPhase('idle');
+    setSession(null);
+    onFallback();
+  }, [onFallback]);
+
+  const online = status.freeSlots > 0;
+  const live = phase === 'live' && isSafeStreamUrl(session?.stream_url);
+  const currentStep = stepIndex(session?.status);
+  const waiting = phase === 'checking' || phase === 'allocating' || phase === 'waiting';
+
+  return (
+    <>
+      <div className="cloud-play">
+        <button type="button" className="btn btn-cloud btn-xl" onClick={() => void launchCloud()}>
+          <Cloud size={18} />
+          <span>Play real Rewynd Engine via cloud</span>
+          <span className="btn-arrow"><ArrowUpRight size={18} /></span>
+        </button>
+        <span className={`cloud-pill ${online ? 'is-online' : ''}`}>
+          <i className="pulse-dot" />
+          {!cloudConfigured
+            ? 'Cloud not configured'
+            : online
+              ? `${status.freeSlots} cloud ${status.freeSlots === 1 ? 'slot' : 'slots'} free right now`
+              : 'Cloud runners offline · arena ready'}
+        </span>
+      </div>
+
+      {open && (
+        <div className="cloud-overlay" role="dialog" aria-modal="true" aria-label="Rewynd Cloud play">
+          <div className={`cloud-modal ${live ? 'is-live' : ''}`}>
+            <div className="cloud-modal-bar">
+              <span className="cloud-modal-brand">
+                <span className="cloud-modal-icon"><Cloud size={15} /></span>
+                REWYND CLOUD <em>LIVE REWYNDBR</em>
+              </span>
+              <span className="cloud-modal-meta">{eraName} · {playerName}</span>
+              <button type="button" className="cloud-close" onClick={closeModal} aria-label="Close cloud play">
+                <X size={18} />
+              </button>
+            </div>
+
+            {live ? (
+              <div className="cloud-stream">
+                <iframe
+                  key={session?.id}
+                  src={session!.stream_url!}
+                  title={`Rewynd Cloud stream — ${eraName}`}
+                  allow="fullscreen; autoplay; gamepad; clipboard-write; encrypted-media"
+                  allowFullScreen
+                />
+              </div>
+            ) : (
+              <div className="cloud-body">
+                {waiting && (
+                  <>
+                    <div className="cloud-spinner"><LoaderCircle size={32} /></div>
+                    <h3>{phase === 'checking' ? 'Finding a cloud runner…' : phase === 'allocating' ? 'Reserving your node…' : 'Warming up Rewynd Engine…'}</h3>
+                    <p className="cloud-sub">
+                      {phase === 'waiting' && session?.node_name
+                        ? `Your session is on ${session.node_name}${session.node_region ? ` (${session.node_region})` : ''}. This usually takes a few seconds.`
+                        : 'Supabase is brokering a GPU node for you. Keep this tab open.'}
+                    </p>
+                    <ol className="cloud-steps">
+                      {WAIT_STEPS.map((step, index) => (
+                        <li key={step.key} className={index < currentStep ? 'done' : index === currentStep ? 'active' : ''}>
+                          <span>{index < currentStep ? <Check size={13} /> : index + 1}</span>
+                          {step.label}
+                        </li>
+                      ))}
+                    </ol>
+                    <div className="cloud-actions">
+                      <button type="button" className="btn btn-ghost-dark btn-lg" onClick={playArena}>
+                        <Gamepad2 size={16} /> Skip · play browser arena
+                      </button>
+                      <button type="button" className="btn btn-outline btn-lg" onClick={closeModal}>
+                        Cancel
+                      </button>
+                    </div>
+                    {session && <span className="cloud-session-id">Session {session.id.slice(0, 8)}</span>}
+                  </>
+                )}
+
+                {(phase === 'offline' || phase === 'failed' || phase === 'checking') && (
+                  <>
+                    <div className="cloud-offline-icon"><CloudOff size={30} /></div>
+                    <h3>{phase === 'failed' ? 'Cloud session ended' : 'No cloud runner online'}</h3>
+                    <p className="cloud-sub">
+                      {message ||
+                        'A Windows GPU runner is offline right now. The instant browser arena is ready — same eras, same storm.'}
+                    </p>
+                    <div className="cloud-actions">
+                      <button type="button" className="btn btn-lime btn-lg" onClick={playArena}>
+                        <Play size={16} fill="currentColor" /> Play {eraName} in browser
+                      </button>
+                      <button type="button" className="btn btn-outline btn-lg" onClick={retry}>
+                        <RefreshCw size={16} /> Try cloud again
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            {live && (
+              <div className="cloud-live-bar">
+                <span><i className="pulse-dot" /> Live on {session?.node_name ?? 'Rewynd Cloud'}</span>
+                <span className="cloud-live-actions">
+                  <a href={session!.stream_url!} target="_blank" rel="noreferrer">
+                    <ExternalLink size={14} /> Open full screen
+                  </a>
+                  <button type="button" onClick={playArena}>
+                    <MonitorPlay size={14} /> Switch to browser arena
+                  </button>
+                  <button type="button" onClick={closeModal}>End session</button>
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function CloudBadge() {
+  const [status, setStatus] = useState<CloudStatus>(EMPTY_STATUS);
+  useEffect(() => {
+    if (!cloudConfigured) return;
+    let cancelled = false;
+    const load = async () => {
+      const next = await fetchCloudStatus();
+      if (!cancelled) setStatus(next);
+    };
+    void load();
+    const timer = window.setInterval(load, 20000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  return (
+    <span className={`footer-cloud ${status.online > 0 ? 'is-online' : ''}`}>
+      <Server size={13} />
+      {status.online > 0
+        ? `Rewynd Cloud · ${status.online} ${status.online === 1 ? 'runner' : 'runners'} online · ${status.freeSlots} free`
+        : 'Rewynd Cloud · runners offline'}
+    </span>
+  );
+}

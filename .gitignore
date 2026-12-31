@@ -4,6 +4,9 @@ dist/
 *.log
 .vite/
 
+# Engine source/package (published as release assets, not in git)
+engine/
+
 # Launcher
 launcher/node_modules/
 launcher/release/

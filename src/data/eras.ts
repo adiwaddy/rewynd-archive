@@ -52,6 +52,9 @@ export interface Era {
   build: string;
   perk: EraPerk;
   headline: string;
+  /** Optional remote pack art; falls back to the bundled /maps and /skins files. */
+  mapUrl?: string;
+  skinUrl?: string;
 }
 
 export const ERAS: Era[] = [
@@ -664,3 +667,114 @@ export function getEra(id: number): Era {
 }
 
 export const TOTAL_BOTS = ERAS[ERAS.length - 1].bots;
+
+/* ------------------------------------------------------------------ */
+/*  Remote season packs                                                */
+/* ------------------------------------------------------------------ */
+/*  A season is data, not code. Publish new season JSON + art under    */
+/*  /seasons/<slug>/ and list it in /seasons/manifest.json. Every web   */
+/*  and launcher client picks it up on next open — no app rebuild.      */
+
+function absoluteAsset(manifestUrl: string, value: unknown): string | undefined {
+  if (typeof value !== 'string' || !value.trim()) return undefined;
+  try {
+    return new URL(value, manifestUrl).href;
+  } catch {
+    return undefined;
+  }
+}
+
+function normalizeRemoteEra(raw: Record<string, unknown>, manifestUrl: string, base: Era): Era | null {
+  const id = Number(raw.id);
+  if (!Number.isInteger(id) || id < 0) return null;
+  const text = (key: keyof Era, fallback: string) =>
+    typeof raw[key] === 'string' && String(raw[key]).trim() ? String(raw[key]) : fallback;
+  const num = (key: keyof Era, fallback: number) => {
+    const value = Number(raw[key]);
+    return Number.isFinite(value) ? value : fallback;
+  };
+  const perkRaw = (raw.perk && typeof raw.perk === 'object' ? raw.perk : {}) as Record<string, unknown>;
+  const kinds = Array.isArray(perkRaw.kinds) ? perkRaw.kinds.filter((k): k is PerkKind => typeof k === 'string') : [];
+  return {
+    id,
+    code: text('code', String(id).padStart(2, '0')),
+    chapter: num('chapter', base.chapter) as Era['chapter'],
+    season: num('season', id),
+    label: text('label', `ERA ${id + 1}`),
+    name: text('name', `Rewynd Era ${id + 1}`),
+    subtitle: text('subtitle', 'A new chapter of Rewynd.'),
+    description: text('description', 'A new era has arrived on the island.'),
+    headline: text('headline', 'A new era has arrived.'),
+    released: text('released', ''),
+    mapName: text('mapName', 'Rewynd Island'),
+    pois: Array.isArray(raw.pois) ? raw.pois.filter((p): p is string => typeof p === 'string') : base.pois,
+    accent: text('accent', base.accent),
+    accent2: text('accent2', base.accent2),
+    bg: text('bg', base.bg),
+    panel: text('panel', base.panel),
+    skyTop: text('skyTop', base.skyTop),
+    skyBottom: text('skyBottom', base.skyBottom),
+    fog: text('fog', base.fog),
+    ground: text('ground', base.ground),
+    ground2: text('ground2', base.ground2),
+    foliage: text('foliage', base.foliage),
+    foliage2: text('foliage2', base.foliage2),
+    water: text('water', base.water),
+    sun: text('sun', base.sun),
+    night: Boolean(raw.night),
+    loot: num('loot', base.loot),
+    storm: num('storm', base.storm),
+    bots: Math.max(4, Math.round(num('bots', base.bots))),
+    sizeMB: num('sizeMB', 0),
+    build: text('build', 'Rewynd Engine'),
+    perk: {
+      name: typeof perkRaw.name === 'string' ? perkRaw.name : 'New Era',
+      desc: typeof perkRaw.desc === 'string' ? perkRaw.desc : 'A fresh perk for a fresh era.',
+      kinds: kinds.length ? kinds : base.perk.kinds,
+      strength: Number.isFinite(Number(perkRaw.strength)) ? Number(perkRaw.strength) : base.perk.strength,
+    },
+    mapUrl: absoluteAsset(manifestUrl, raw.map ?? raw.mapUrl) ?? base.mapUrl,
+    skinUrl: absoluteAsset(manifestUrl, raw.skin ?? raw.skinUrl) ?? base.skinUrl,
+  };
+}
+
+export function eraMapUrl(era: Era): string {
+  return era.mapUrl || `./maps/era-${era.id}.jpg`;
+}
+
+export function eraSkinUrl(era: Era): string {
+  return era.skinUrl || `./skins/era-${era.id}.webp`;
+}
+
+let remoteSeasonsLoaded: Promise<void> | null = null;
+
+export function loadRemoteSeasons(): Promise<void> {
+  if (remoteSeasonsLoaded) return remoteSeasonsLoaded;
+  remoteSeasonsLoaded = (async () => {
+    if (typeof window === 'undefined' || typeof fetch !== 'function') return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 2200);
+    try {
+      const manifestUrl = new URL('./seasons/manifest.json', document.baseURI).href;
+      const response = await fetch(manifestUrl, { signal: controller.signal, cache: 'no-store' });
+      if (!response.ok) return;
+      const manifest = (await response.json()) as { seasons?: unknown[] };
+      const entries = Array.isArray(manifest.seasons) ? manifest.seasons : [];
+      const base = ERAS[ERAS.length - 1];
+      for (const entry of entries) {
+        if (!entry || typeof entry !== 'object') continue;
+        const era = normalizeRemoteEra(entry as Record<string, unknown>, manifestUrl, base);
+        if (!era) continue;
+        const existing = ERAS.findIndex((item) => item.id === era.id);
+        if (existing >= 0) ERAS[existing] = era;
+        else ERAS.push(era);
+      }
+      ERAS.sort((a, b) => a.id - b.id);
+    } catch {
+      /* offline: bundled seasons still work */
+    } finally {
+      window.clearTimeout(timer);
+    }
+  })();
+  return remoteSeasonsLoaded;
+}

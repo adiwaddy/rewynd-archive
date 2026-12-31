@@ -1,9 +1,11 @@
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const http = require('node:http');
+const { spawn, spawnSync } = require('node:child_process');
 
 const GAME_PORT = 41731;
+const ENGINE_VERSION = '1.1.0';
 const PREVIEW = process.argv.includes('--preview');
 const SMOKE = process.argv.includes('--smoke');
 const MIME = {
@@ -133,15 +135,46 @@ function broadcast(channel, payload) {
 /*  Windows                                                            */
 /* ------------------------------------------------------------------ */
 
+function installAppMenu() {
+  if (process.platform !== 'darwin') return;
+  const template = [
+    {
+      label: 'Rewynd',
+      submenu: [
+        { role: 'about' },
+        { type: 'separator' },
+        { role: 'hide' },
+        { role: 'hideOthers' },
+        { role: 'unhide' },
+        { type: 'separator' },
+        { role: 'quit' },
+      ],
+    },
+    { role: 'editMenu' },
+    { role: 'viewMenu' },
+    { role: 'windowMenu' },
+    {
+      role: 'help',
+      submenu: [
+        { label: 'Rewynd Website', click: () => shell.openExternal('https://adiwaddy.github.io/rewynd-archive/') },
+      ],
+    },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
 function createLauncherWindow() {
+  const isMac = process.platform === 'darwin';
   launcherWin = new BrowserWindow({
-    width: 1260,
-    height: 820,
-    minWidth: 1020,
-    minHeight: 680,
+    width: 1300,
+    height: 840,
+    minWidth: 1040,
+    minHeight: 700,
     show: false,
-    frame: false,
-    backgroundColor: '#070908',
+    frame: isMac,
+    titleBarStyle: isMac ? 'hiddenInset' : 'default',
+    trafficLightPosition: isMac ? { x: 16, y: 17 } : undefined,
+    backgroundColor: '#070e16',
     title: 'Rewynd',
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: {
@@ -170,6 +203,7 @@ async function capturePreviews(win) {
     ['home', 'launcher-preview.png'],
     ['eras', 'launcher-eras.png'],
     ['locker', 'launcher-locker.png'],
+    ['engine', 'launcher-engine.png'],
     ['downloads', 'launcher-downloads.png'],
   ];
   await wait(2000);
@@ -216,7 +250,7 @@ async function openGame(eraId) {
     minWidth: 960,
     minHeight: 600,
     show: false,
-    backgroundColor: '#070908',
+    backgroundColor: '#070e16',
     title: 'Rewynd Arena',
     icon: path.join(__dirname, 'build', 'icon.png'),
     autoHideMenuBar: true,
@@ -285,6 +319,132 @@ async function openGame(eraId) {
 }
 
 /* ------------------------------------------------------------------ */
+/*  Rewynd Engine (full local engine via Wine on Mac)                  */
+/* ------------------------------------------------------------------ */
+
+let engineInstalling = false;
+let engineChild = null;
+
+function engineScriptPath() {
+  const direct = path.join(__dirname, 'engine', 'install-mac.sh');
+  if (fs.existsSync(direct)) return direct;
+  const unpacked = direct.replace('app.asar', 'app.asar.unpacked');
+  return unpacked;
+}
+
+function enginePaths() {
+  const home = app.getPath('home');
+  const dir = path.join(home, 'Library', 'Application Support', 'Rewynd', 'Engine');
+  const engineApp = path.join(home, 'Applications', 'Rewynd Engine.app');
+  return { home, dir, engineApp };
+}
+
+function getEngineStatus() {
+  const { dir, engineApp } = enginePaths();
+  const versionFile = path.join(dir, 'version');
+  let version = null;
+  try { version = fs.readFileSync(versionFile, 'utf8').trim() || null; } catch { /* not installed */ }
+  let installed = false;
+  try { installed = Boolean(version) && fs.existsSync(engineApp) && fs.existsSync(path.join(dir, 'run.sh')); } catch { installed = false; }
+  let running = false;
+  try { running = spawnSync('pgrep', ['-f', 'RewyndEngine.exe'], { stdio: 'ignore' }).status === 0; } catch { running = false; }
+  let freeGb = null;
+  try {
+    const out = spawnSync('df', ['-g', app.getPath('home')], { encoding: 'utf8' });
+    const parts = (out.stdout || '').trim().split(/\s+/);
+    if (parts.length >= 4) freeGb = Number(parts[3]);
+  } catch { /* ignore */ }
+  return {
+    platform: process.platform,
+    arch: process.arch,
+    supported: process.platform === 'darwin',
+    installed,
+    installing: engineInstalling,
+    running,
+    version,
+    expectedVersion: ENGINE_VERSION,
+    appPath: engineApp,
+    appExists: fs.existsSync(engineApp),
+    dataDir: dir,
+    freeGb,
+    scriptAvailable: fs.existsSync(engineScriptPath()),
+    downloadUrl: `https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Engine-${ENGINE_VERSION}.zip`,
+  };
+}
+
+function installEngine() {
+  if (process.platform !== 'darwin') {
+    shell.openExternal('https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Engine-1.1.0.zip');
+    return { ok: true, openedDownload: true };
+  }
+  if (engineInstalling) return { ok: true, already: true };
+  const script = engineScriptPath();
+  if (!fs.existsSync(script)) return { ok: false, error: 'The Mac engine installer is missing from this build.' };
+  engineInstalling = true;
+  broadcast('engine:status', getEngineStatus());
+  broadcast('engine:log', { line: '$ Installing Rewynd Engine on this Mac…', tone: 'info' });
+  engineChild = spawn('/bin/bash', [script], {
+    env: {
+      ...process.env,
+      REWYND_AUTO_YES: '1',
+      REWYND_PROGRESS: '0',
+      REWYND_ENGINE_URL: process.env.REWYND_ENGINE_URL || `https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Engine-${ENGINE_VERSION}.zip`,
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const forward = (chunk, tone) => {
+    const text = chunk.toString();
+    for (const rawLine of text.split(/\r?\n/)) {
+      const line = rawLine.replace(/\x1b\[[0-9;]*m/g, '').trimEnd();
+      if (line) broadcast('engine:log', { line, tone });
+    }
+  };
+  engineChild.stdout.on('data', (chunk) => forward(chunk, 'out'));
+  engineChild.stderr.on('data', (chunk) => forward(chunk, 'err'));
+  engineChild.on('error', (error) => {
+    engineInstalling = false;
+    engineChild = null;
+    broadcast('engine:log', { line: String(error.message || error), tone: 'err' });
+    broadcast('engine:status', getEngineStatus());
+    broadcast('engine:done', { ok: false, error: String(error.message || error) });
+  });
+  engineChild.on('close', (code) => {
+    engineInstalling = false;
+    engineChild = null;
+    const status = getEngineStatus();
+    broadcast('engine:log', {
+      line: code === 0 ? `✓ Rewynd Engine ${ENGINE_VERSION} is ready.` : `Installer exited with code ${code}.`,
+      tone: code === 0 ? 'ok' : 'err',
+    });
+    broadcast('engine:status', status);
+    broadcast('engine:done', { ok: code === 0 && status.installed, code: code || 0 });
+  });
+  return { ok: true, started: true };
+}
+
+function launchEngine() {
+  const status = getEngineStatus();
+  if (process.platform === 'darwin') {
+    if (!status.installed) return { ok: false, error: 'Install Rewynd Engine first.' };
+    const child = spawn('open', [status.appPath], { detached: true, stdio: 'ignore' });
+    child.unref();
+    return { ok: true };
+  }
+  return { ok: false, error: 'Rewynd Engine is available for Mac from this launcher. On Windows, download it from the release page.' };
+}
+
+function revealEngine() {
+  const status = getEngineStatus();
+  if (process.platform === 'darwin') {
+    const target = fs.existsSync(status.appPath) ? status.appPath : status.dataDir;
+    if (fs.existsSync(target)) shell.showItemInFolder(target);
+    else shell.openExternal('https://github.com/adiwaddy/rewynd-archive/releases/tag/v1.1.0');
+    return { ok: true };
+  }
+  return { ok: false };
+}
+
+/* ------------------------------------------------------------------ */
 /*  IPC                                                                */
 /* ------------------------------------------------------------------ */
 
@@ -295,7 +455,13 @@ ipcMain.handle('app:info', () => ({
   gamePort,
   website: 'https://adiwaddy.github.io/rewynd-archive/',
   downloadPage: 'https://adiwaddy.github.io/rewynd-archive/#launcher',
+  engineVersion: ENGINE_VERSION,
 }));
+
+ipcMain.handle('engine:status', () => getEngineStatus());
+ipcMain.handle('engine:install', () => installEngine());
+ipcMain.handle('engine:launch', () => launchEngine());
+ipcMain.handle('engine:reveal', () => revealEngine());
 
 ipcMain.handle('state:get', () => state);
 ipcMain.handle('state:set', (_event, patch) => {
@@ -400,6 +566,7 @@ if (!gotLock) {
 
   app.whenReady().then(async () => {
     loadState();
+    installAppMenu();
     gamePort = (await startGameServer()) || 0;
     createLauncherWindow();
     if (SMOKE) runSmoke().catch((error) => { console.error('[smoke]', error); app.exit(1); });

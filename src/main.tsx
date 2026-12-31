@@ -10,12 +10,19 @@ import '@fontsource/ibm-plex-mono/500.css';
 import '@fontsource-variable/manrope';
 import './styles.css';
 import App from './App';
+import { loadRemoteSeasons } from './data/eras';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+async function boot() {
+  // Season packs are remote data: new eras appear without rebuilding the app.
+  await loadRemoteSeasons();
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}
+
+void boot();
 
 // Offline-ready: cache the app shell after the first visit. The launcher loads
 // the same bundle from its local vault, where this simply no-ops.

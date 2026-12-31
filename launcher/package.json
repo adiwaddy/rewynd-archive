@@ -1,8 +1,8 @@
 {
   "name": "rewynd-launcher",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Rewynd desktop launcher — offline arena vault for macOS and Windows",
+  "description": "Rewynd desktop launcher \u2014 offline arena vault and Rewynd Engine installer for macOS and Windows",
   "author": "Rewynd",
   "main": "main.cjs",
   "scripts": {
@@ -22,7 +22,7 @@
   "build": {
     "appId": "com.rewynd.launcher",
     "productName": "Rewynd",
-    "copyright": "Copyright © 2026 Rewynd",
+    "copyright": "Copyright \u00a9 2026 Rewynd",
     "asar": true,
     "compression": "maximum",
     "npmRebuild": false,
@@ -36,6 +36,7 @@
       "preload.cjs",
       "renderer/**/*",
       "game/**/*",
+      "engine/**/*",
       "package.json"
     ],
     "mac": {
@@ -47,10 +48,16 @@
       "minimumSystemVersion": "11.0",
       "artifactName": "${productName}-${version}-${arch}.${ext}",
       "target": [
-        { "target": "dmg", "arch": ["arm64", "x64"] }
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
       ],
       "extendInfo": {
-        "NSHumanReadableCopyright": "Copyright © 2026 Rewynd",
+        "NSHumanReadableCopyright": "Copyright \u00a9 2026 Rewynd",
         "LSApplicationCategoryType": "public.app-category.games"
       }
     },
@@ -59,16 +66,35 @@
       "icon": "build/icon.png",
       "iconSize": 104,
       "contents": [
-        { "x": 138, "y": 200, "type": "file" },
-        { "x": 398, "y": 200, "type": "link", "path": "/Applications" }
+        {
+          "x": 138,
+          "y": 200,
+          "type": "file"
+        },
+        {
+          "x": 398,
+          "y": 200,
+          "type": "link",
+          "path": "/Applications"
+        }
       ]
     },
     "win": {
       "icon": "build/icon.png",
       "artifactName": "${productName}-${version}-win-${arch}.${ext}",
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "zip", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
       ]
     },
     "nsis": {
@@ -79,6 +105,9 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Rewynd",
       "artifactName": "${productName}-Setup-${version}.${ext}"
-    }
+    },
+    "asarUnpack": [
+      "engine/**"
+    ]
   }
 }

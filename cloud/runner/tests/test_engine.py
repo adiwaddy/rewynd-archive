@@ -47,7 +47,7 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
             "ready=True,session_id=os.environ['REWYND_SESSION_ID'],"
             "ready_nonce=os.environ['REWYND_GAME_READY_NONCE'],"
             "player_name=os.environ['REWYND_PLAYER_NAME'],"
-            "game_pid=os.getpid(),backend_online=True,bot_count=50))); "
+            "game_pid=os.getpid(),backend_online=True,match_online=True,human_count=1,bot_count=50))); "
             "time.sleep(60)"
         )
         config = config_for(
@@ -104,6 +104,8 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
                 "player_name": "Cloud Player",
                 "game_pid": process.process.pid,
                 "backend_online": True,
+                "match_online": True,
+                "human_count": 1,
                 "bot_count": 50,
             })
             with self.assertRaises(EngineError) as caught:

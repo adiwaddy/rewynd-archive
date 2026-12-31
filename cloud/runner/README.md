@@ -8,7 +8,7 @@ The browser loads Selkies' actual client: WebRTC carries desktop H.264 and Opus 
 
 1. `cloud_allocate_session` atomically assigns a queued session. Migration `0002_cloud_session_security.sql` returns a random owner capability once; only its SHA-256 hash is stored.
 2. The runner changes `queued -> claimed -> starting`. In `wpf-ui` mode it saves/restores the Engine settings, selects the requested era's explicitly configured build, starts the real Engine, sets the requested mode/name, and invokes the existing Play button through Windows UI Automation.
-3. `Start-RewyndSession.ps1` configures one human + 50 bots in the local backend, finds the real client process, and waits for a responsive client window plus the named player's backend-online signal. It writes a session-id/nonce-bound readiness document. `live` is impossible without that evidence.
+3. `Start-RewyndSession.ps1` configures one human + 50 bots in the local backend, finds the real client process, and waits for a responsive client window plus the named player's backend-online signal. It also requires `/admin/api/sessions` to show that player alone in exactly one real match, with no second online human. It writes a session-id/nonce-bound readiness document. `live` is impossible without that evidence.
 4. The runner provisions one controller token through Selkies `POST /api/tokens`, sets `game_ready_at`, `client_seen_at`, and `stream_url=https://host/#token=...`, then changes the row to `live`.
 5. The browser presents its owner capability on every poll, heartbeat, and cancellation. Heartbeats keep the browser-liveness timestamp fresh. Browser timeout, cancellation, process exit, TTL expiry, or failure revokes the token and stops the verified launcher/client process tree.
 6. Restart recovery validates persisted process creation identities before killing leftovers, restores the settings backup, closes stale rows, clears Selkies tokens, and only then advertises capacity.
@@ -86,7 +86,7 @@ REWYND_ENGINE_READY_FILE={session_dir}/game-ready.json
 # REWYND_ENGINE_READY_URL=http://127.0.0.1:7777/ready
 ```
 
-Readiness responses are JSON and must contain `ready: true`, the exact `session_id`, the per-launch `ready_nonce`, exact `player_name`, a live real-client `game_pid`, `backend_online: true`, and `bot_count: 50`. HTTP pollers must return the nonce; the runner never fills it in from its own plan. See `%LOCALAPPDATA%\RewyndCloudRunner\sessions\<id>\engine.log`, `game-driver.log`, `game-plan.json`, and `active.json` for diagnostics.
+Readiness responses are JSON and must contain `ready: true`, the exact `session_id`, the per-launch `ready_nonce`, exact `player_name`, a live real-client `game_pid`, `backend_online: true`, `match_online: true`, `human_count: 1`, and `bot_count: 50`. The WPF helper derives the match/human evidence from `/admin/api/overview` and `/admin/api/sessions`; other drivers must prove the same contract rather than manufacturing constants. HTTP pollers must return the nonce; the runner never fills it in from its own plan. See `%LOCALAPPDATA%\RewyndCloudRunner\sessions\<id>\engine.log`, `game-driver.log`, `game-plan.json`, and `active.json` for diagnostics.
 
 ### External/Wine driver
 

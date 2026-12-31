@@ -204,6 +204,8 @@ class GameDriver:
                 raise GameError(f"Game readiness {key} does not match this session")
         if value.get("ready") is not True or value.get("backend_online") is not True:
             raise GameError("Game readiness did not prove a backend-online game client")
+        if value.get("match_online") is not True or value.get("human_count") != 1:
+            raise GameError("Game readiness did not prove a real match with exactly one human")
         if value.get("bot_count") != 50:
             raise GameError("Game readiness did not prove the 50-bot configuration")
         game_pid = value.get("game_pid")

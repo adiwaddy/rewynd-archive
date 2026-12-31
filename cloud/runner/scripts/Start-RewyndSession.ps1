@@ -142,6 +142,7 @@ $GamePid = [int]$Game.ProcessId
 Write-Step "Real game client started (PID $GamePid)"
 
 $Online = $false
+$MatchFound = $false
 $WindowReady = $false
 $Deadline = (Get-Date).AddSeconds(180)
 while ((Get-Date) -lt $Deadline) {
@@ -150,15 +151,23 @@ while ((Get-Date) -lt $Deadline) {
     $WindowReady = $GameProcess.MainWindowHandle -ne 0 -and $GameProcess.Responding
     try {
         $Overview = Invoke-Backend 'GET' '/admin/api/overview'
-        $Online = @($Overview.online | Where-Object { $_.displayName -ieq [string]$Plan.player_name }).Count -gt 0
+        $OnlinePlayers = @($Overview.online)
+        $Online = $OnlinePlayers.Count -eq 1 -and @($OnlinePlayers | Where-Object { $_.displayName -ieq [string]$Plan.player_name }).Count -eq 1
+        $Sessions = @(Invoke-Backend 'GET' '/admin/api/sessions')
+        $MatchingSessions = @($Sessions | Where-Object {
+            @($_.players | Where-Object { $_.displayName -ieq [string]$Plan.player_name }).Count -eq 1
+        })
+        $MatchFound = $MatchingSessions.Count -eq 1 -and @($MatchingSessions[0].players).Count -eq 1
     } catch {
         $Online = $false
+        $MatchFound = $false
     }
-    if ($WindowReady -and $Online) { break }
+    if ($WindowReady -and $Online -and $MatchFound) { break }
     Start-Sleep -Milliseconds 500
 }
 if (-not $WindowReady) { throw "The real game client never opened a responsive window" }
-if (-not $Online) { throw "The real player did not come online in the local Rewynd backend" }
+if (-not $Online) { throw "The backend must show exactly one online human with this session's player name" }
+if (-not $MatchFound) { throw "The named player did not appear alone in exactly one real backend match" }
 
 $Ready = [ordered]@{
     version = 1
@@ -171,10 +180,12 @@ $Ready = [ordered]@{
     game_pid = $GamePid
     game_path = [string]$Plan.client_path
     backend_online = $true
+    match_online = $true
+    human_count = 1
     bot_count = 50
     ready_at = (Get-Date).ToUniversalTime().ToString('o')
 }
 $Temporary = $ReadyFile + '.tmp'
 $Ready | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $Temporary -Encoding UTF8
 Move-Item -LiteralPath $Temporary -Destination $ReadyFile -Force
-Write-Step 'READY: real game window + backend-online player + 50-bot configuration verified'
+Write-Step 'READY: responsive real client + one-human backend match + 50-bot configuration verified'

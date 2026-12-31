@@ -60,8 +60,10 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 
 - **Owner:** Kimi backend/progression chat (prompt 2, started Dec 31 2026).
 - **Owns:** `engine/backend/**`, backend tests and focused backend documentation. Current slice: build capability manifest, party/social durability, Arena/tournament persistence, Season 1 progression cap.
-- **Status:** Source audit confirms real account/MCP, parties, matchmaking, Arena/tournaments, XP/Battle Pass rewards and locker persistence. Implementing explicit per-build capabilities and regression tests; no real-device run claimed by this lane.
-- **Next:** complete and test the capability/progression slice, harden social and ranked persistence, document exact APIs and parity.
+- **Status:** Landed the capability/progression slice. `/rewynd/api/capabilities`, `/rewynd/api/capabilities/:build`, and status `latestEra` now report opt-in build truth; unknown builds claim no capabilities and the `3901517` boundary resolves to Season 3. Party join confirmation now has durable applicants, pending visibility, idempotent joins, captain-only confirm/reject, capacity checks, expiry, notifications, and restart/malformed-snapshot recovery. Season 1 honors its native level-99 table and lower configured caps without retaining excess capped XP. Arena/tournament persistence behavior is covered without changing unsorted store semantics.
+- **Evidence:** `npm test` passes 13/13; syntax checks pass for the changed backend modules. Tests cover capability HTTP routes, known/unknown builds, party authorization/replay/expiry/restart/recovery, Season 1 cap behavior, Arena Hype replay/restart, and tournament replay/restart. Exact routes, snapshot compatibility, and parity limits are in `engine/backend/README.md`. No native-client, real-device, or live-match run was performed or claimed.
+- **Commit:** `954c1af` — `Implement backend capability and party progression slice`.
+- **Next:** harden MCP/locker/Battle Pass transaction persistence with route-level restart and failure-injection tests, then perform native-client party/progression verification. Keep future-era capabilities gated until their vertical slices exist.
 
 ### WPF — Engine UI and runtime
 

@@ -84,6 +84,12 @@ Profiles are stored in `accounts/<accountId>/profiles/*.json`. A multi-profile M
 
 No profile schema or storage migration is introduced for this transaction coverage.
 
+## Match-result reward recovery
+
+The dedicated-server `POST /fortnite/api/game/v2/battleroyale/recordresults` path is covered with a real Season 12 tournament Solo result. `createTournamentStore.recordResult` now snapshots its pre-request state and restores it if the tournament JSON write fails. This prevents a failed write from leaving a memory-only match that a retry mistakes for a persisted duplicate.
+
+The regression test fails the tournament rename once, retries the same match, and then replays it after recreating every store. Tournament points, Season XP/Battle Pass progress, stats, and the original answer are preserved; the match is recorded exactly once and replaying it does not change the tournament, Athena, shared-profile, or stats files. This is recovery through the existing match ID deduplication flow, not a claim of a single atomic transaction across all backend stores.
+
 ## Ranked and tournament persistence
 
 - Arena Hype is stored per account in `accounts/<accountId>/arena.json`; match IDs are deduplicated and Hype cannot become negative.
@@ -93,6 +99,6 @@ No profile schema or storage migration is introduced for this transaction covera
 
 ## Verification and parity limits
 
-`npm test` runs the Node test suite for capability routes, party lifecycle/restart recovery, Season 1 progression, MCP locker/Battle Pass transaction rollback and restart behavior, Arena persistence, and tournament replay/restart behavior. These are route-level and in-process persistence tests, not proof of a native-client match.
+`npm test` runs the Node test suite for capability routes, party lifecycle/restart recovery, Season 1 progression, MCP locker/Battle Pass transaction recovery, real match-result reward recovery, Arena persistence, and tournament replay/restart behavior. These are route-level and in-process persistence tests, not proof of a native-client match.
 
 This milestone does **not** claim a real-device/native-client end-to-end run, a GPU stream, or complete Retrac/FModS feature parity. Launcher/UI work, client-specific behavior, and future-era support require their own integration and verification.

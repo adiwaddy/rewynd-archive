@@ -8,7 +8,7 @@ from pathlib import Path
 
 from rewynd_runner.config import Config
 from rewynd_runner.util import ConfigError, env_with_file
-from rewynd_runner.validation import validate_host
+from rewynd_runner.validation import capability_problems, validate_host
 
 from tests.helpers import config_for
 
@@ -73,6 +73,20 @@ class ConfigTests(unittest.TestCase):
             settings.write_text(json.dumps({"Library": [{"Root": str(build), "Version": "12.40", "Changelist": 12353830}]}), encoding="utf-8")
             problems = validate_host(config)
             self.assertFalse(any("matching WPF Library record" in problem for problem in problems))
+
+    def test_offline_capability_check_uses_the_real_backend_registry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            capability_dir = root / "backend" / "src" / "builds"
+            capability_dir.mkdir(parents=True)
+            source_dir = Path(__file__).resolve().parents[3] / "engine" / "backend" / "src" / "builds"
+            for name in ("capabilities.js", "detect.js"):
+                (capability_dir / name).write_bytes((source_dir / name).read_bytes())
+            command = [str(root / "RewyndEngine.exe")]
+            self.assertEqual(capability_problems(command, {12: 12353830}), [])
+            self.assertTrue(any("not registered" in problem for problem in capability_problems(command, {12: 99999999})))
+            self.assertTrue(any("another era" in problem for problem in capability_problems(command, {13: 12353830})))
+            self.assertEqual(capability_problems(command, {}), [])
 
     def test_json_command_and_arguments(self):
         with tempfile.TemporaryDirectory() as directory:

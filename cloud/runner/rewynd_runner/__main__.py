@@ -24,7 +24,7 @@ async def async_main(check: bool) -> int:
     config = load_config()
     require_valid_host(config)
     if check:
-        print("Host preflight OK (no processes launched; no GPU/match test claimed)")
+        print("Host preflight OK (no Engine/Selkies processes launched; no GPU/match test claimed)")
         print(f"Node: {config.node_id}")
         print(f"Stream endpoint: {config.public_stream_url}")
         print(f"Engine executable: {config.engine_command[0] if config.engine_command else '(not configured)'}")

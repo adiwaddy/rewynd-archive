@@ -5,8 +5,9 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 from pathlib import Path
-from typing import List
+from typing import Dict, List
 
 from .config import Config
 from .game import GameError, wpf_build_record
@@ -23,6 +24,52 @@ def _executable_problem(command: str) -> str:
     if shutil.which(command):
         return ""
     return f"Executable is not on PATH: {command}"
+
+
+def capability_problems(engine_command: List[str], mapped_builds: Dict[int, int]) -> List[str]:
+    """Evaluate the installed backend registry without starting the Engine or a server."""
+    if not mapped_builds:
+        return []
+    if not engine_command:
+        return ["The real Engine command is required to locate backend build capabilities"]
+    node = shutil.which("node")
+    if not node:
+        return ["Node.js is required to verify the installed backend build capabilities"]
+    module_path = Path(engine_command[0]).resolve().parent / "backend" / "src" / "builds" / "capabilities.js"
+    script = """
+import { pathToFileURL } from 'node:url';
+const modulePath = process.argv[1];
+const builds = JSON.parse(process.argv[2]);
+const { capabilityManifest } = await import(pathToFileURL(modulePath).href);
+const result = Object.fromEntries(builds.map(([era, build]) => [era, capabilityManifest(build)]));
+process.stdout.write(JSON.stringify(result));
+"""
+    try:
+        completed = subprocess.run(
+            [node, "--input-type=module", "--eval", script, str(module_path), json.dumps(list(mapped_builds.items()))],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        if completed.returncode != 0:
+            raise ValueError("registry evaluation failed")
+        manifests = json.loads(completed.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError, json.JSONDecodeError):
+        return ["The installed backend capability registry could not be evaluated; verify the Engine package and Node.js"]
+    problems: List[str] = []
+    for era in mapped_builds:
+        manifest = manifests.get(str(era)) if isinstance(manifests, dict) else None
+        if not isinstance(manifest, dict) or manifest.get("manifestVersion") != 1 or manifest.get("known") is not True:
+            problems.append(f"Era {era}: changelist {mapped_builds[era]} is not registered by the installed backend")
+            continue
+        if not isinstance(manifest.get("era"), dict) or manifest["era"].get("season") != era:
+            problems.append(f"Era {era}: the backend capability manifest belongs to another era")
+            continue
+        capabilities = manifest.get("capabilities")
+        if not isinstance(capabilities, dict) or any(capabilities.get(name) is not True for name in ("battleRoyale", "matchmaking", "bots")):
+            problems.append(f"Era {era}: backend capabilities do not provide Battle Royale, matchmaking and bots")
+    return problems
 
 
 def validate_host(config: Config) -> List[str]:
@@ -66,6 +113,7 @@ def validate_host(config: Config) -> List[str]:
             problems.append(f"WPF launch helper is missing: {script}")
         if not config.era_build_map:
             problems.append("REWYND_ERA_BUILD_MAP_JSON must name every supported era explicitly")
+        mapped_builds: Dict[int, int] = {}
         for era, root in sorted(config.era_build_map.items()):
             build = Path(root)
             win64 = build / "FortniteGame" / "Binaries" / "Win64" / "FortniteClient-Win64-Shipping.exe"
@@ -76,9 +124,11 @@ def validate_host(config: Config) -> List[str]:
                 )
             if isinstance(settings_value, dict):
                 try:
-                    wpf_build_record(settings_value, root)
+                    record = wpf_build_record(settings_value, root)
+                    mapped_builds[era] = record["Changelist"]
                 except GameError as exc:
                     problems.append(f"Era {era}: {exc}")
+        problems.extend(capability_problems(config.engine_command, mapped_builds))
         if not shutil.which("powershell.exe") and not shutil.which("powershell"):
             problems.append("PowerShell was not found; wpf-ui cannot invoke the stock launcher")
     return problems

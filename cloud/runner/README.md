@@ -27,7 +27,7 @@ The Supabase service-role/secret key and Selkies master token **never enter the 
 - The real Rewynd Engine package kept together (including data/backend files). Do not point at the web build.
 - An Engine account/build setup that already works manually. Complete sign-in and download/setup before running the node.
 - Every advertised era mapped to its own real game build. Unsupported eras fail instead of silently selecting another season.
-- Python 3.9+, a server-only Supabase service-role/secret key, and **both** `supabase/migrations/0001_rewynd_cloud.sql` and `0002_cloud_session_security.sql` applied.
+- Python 3.9+ and Node.js 22+ for the runner and offline build-registry checks, a server-only Supabase service-role/secret key, and **both** `supabase/migrations/0001_rewynd_cloud.sql` and `0002_cloud_session_security.sql` applied.
 
 Windows support is currently experimental in Selkies. `scripts/setup.ps1` pins verified pre-release `5747784` (2026-12-31), which contains Windows capture/audio/input and the secure token API; stable 2.3.2 does not provide the same Windows implementation.
 
@@ -65,7 +65,7 @@ scripts\run.ps1 -Check
 scripts\run.ps1
 ```
 
-`-Check` validates the Engine/Selkies executables, WPF helper, settings JSON, exact mapped build records/changelists, and readiness contract without starting processes or printing secrets. It is a preflight, **not** a GPU/match test. `REWYND_WEB_ORIGINS` must exactly match the website origin. For GitHub Pages it is `https://adiwaddy.github.io` (no `/rewynd-archive` path). Add comma-separated production mirror/development origins as needed.
+`-Check` validates the Engine/Selkies executables, WPF helper, settings JSON, exact mapped build records/changelists, and readiness contract without starting Engine/Selkies processes or printing secrets. It also evaluates the installed backend's real `capabilityManifest(...)` with Node to reject unregistered builds, era mismatches, and missing Battle Royale/matchmaking/bot capabilities before advertising an era. This offline registry check starts no server and makes no network connection. It is a preflight, **not** a GPU/match test. `REWYND_WEB_ORIGINS` must exactly match the website origin. For GitHub Pages it is `https://adiwaddy.github.io` (no `/rewynd-archive` path). Add comma-separated production mirror/development origins as needed.
 
 ## Real-game launch and readiness
 

@@ -49,6 +49,12 @@ The actual response includes the complete era metadata and every capability flag
 
 The Electron launcher imports the installed backend's `capabilityManifest(...)` directly before selecting a build, so it does not maintain a second support registry. Unregistered builds and unavailable core gameplay capabilities leave `SelectedBuild` unchanged. For the cloud worker, `GET /admin/api/sessions` includes `build` (the session's `hostBuild`) and `playlistName`; these are loopback-admin evidence fields used to bind a ready match to the requested client and mode. They do not replace native-client or live-match verification.
 
+## Matchmaking ticket security
+
+Player and game-server matchmaking tickets keep the native `Epic-Signed` payload/signature format. The WebSocket upgrade now rejects malformed signed payloads and tickets five minutes or more after issue; timestamps more than 30 seconds in the future also fail closed. Ticket HMAC keys remain process-local and random, so tickets issued before a backend restart are rejected rather than treated as durable login credentials. Tickets are not persisted as an alternative to account authentication.
+
+Coverage includes valid player/server tickets, the exact expiry boundary, clock skew, malformed fields, bad signatures/kinds, real matchmaker integration, and restart invalidation. These are protocol tests, not a native-client or live-match result.
+
 ## Party join confirmation
 
 Party routes remain under `/party/api/v1/:namespace`, including the compatibility namespace used by existing clients.

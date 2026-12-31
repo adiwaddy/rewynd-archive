@@ -23,6 +23,13 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 - Retrac manifest/chunk downloader foundation exists; UI integration and production permission/source strategy still need care.
 - FMod has no verified safe current official installer. Do not download or ship the untrusted `Redir.dll`/fake-FMod launcher.
 
+## Active priority — launcher, Engine and cloud only
+
+- **User directive (Dec 31 2026):** pause general website, marketing and side-feature work. Every available chat is assigned to launcher usability/performance, real Engine input/reliability, or the real cloud-to-Chrome path. Backend changes are allowed only when needed by those vertical slices.
+- **ROOT:** one-step installed Season → Play, verified Engine repair/update, and honest huge-download/storage UX. Season-selection fixtures and isolated smoke are passing; published Engine package verification passed 4,486 files and the standalone/package executables now both match signed release hash `87ea011b…`.
+- **WPF:** real keyboard/mouse/controller audit plus smooth runtime behavior. Do not claim hardware or FPS results without measurements.
+- **CLOUD/WEB QA:** finish real-game startup, secure sessions and browser diagnostics. Cloud remains unavailable until a real Windows GPU host completes a match; mocked runner tests are not cloud availability.
+
 ## Workstreams
 
 ### LOCAL — Local-first real Engine bridge
@@ -91,11 +98,11 @@ This file is the shared coordination point for all Rewynd coding chats. Read it 
 ### BACKEND — Engine features
 
 - **Owner:** Kimi backend/progression chat (prompt 2, started Dec 31 2026).
-- **Owns:** `engine/backend/**`, backend tests and focused backend documentation. Current slices: build capability manifest, party/social durability, MCP locker/Battle Pass transaction recovery, Arena/tournament persistence, Season 1 progression cap.
-- **Status:** Landed the capability/progression slice. `/rewynd/api/capabilities`, `/rewynd/api/capabilities/:build`, and status `latestEra` report opt-in build truth; unknown builds claim no capabilities and the `3901517` boundary resolves to Season 3. Party join confirmation has durable applicants, pending visibility, idempotent joins, captain-only confirm/reject, capacity checks, expiry, notifications, and restart/malformed-snapshot recovery. Season 1 honors its native level-99 table and lower configured caps without retaining excess capped XP. MCP transaction tests now prove multi-profile locker rollback/retry/restart, malformed bulk-equip atomicity, and Battle Pass failed-write rollback plus one-debit/replay-safe purchase behavior; the existing transaction implementation needed no risky rewrite.
-- **Evidence:** `npm test` passes 16/16; syntax checks pass for changed backend modules/tests. Coverage includes capability HTTP routes, party authorization/replay/expiry/restart/recovery, Season 1 caps, MCP route failure injection, Arena Hype replay/restart, and tournament replay/restart. Exact routes, snapshot compatibility, transaction behavior, and parity limits are in `engine/backend/README.md`. No native-client, real-device, or live-match run was performed or claimed.
-- **Commits:** `954c1af` (capability/party/progression), `6147e69` (MCP transaction recovery coverage).
-- **Next:** cover the real match-result → XP/Battle Pass/ranked-reward path with replay, restart, and failure-injection tests; then verify party/progression on a native client. Keep future-era capabilities gated until their vertical slices exist.
+- **Owns:** `engine/backend/**`, backend tests and focused backend documentation. Current slices: build capability manifest, party/social durability, MCP locker/Battle Pass transaction recovery, real match-result reward recovery, Arena/tournament persistence, Season 1 progression cap.
+- **Status:** Landed capability/party/progression and MCP transaction milestones. Capability APIs report opt-in build truth; party confirmation is durable and captain-only; Season 1 honors its native cap; locker/Battle Pass multi-profile failures roll back and purchases debit once. The real `recordresults` regression found and fixed a tournament-store bug: failed JSON writes previously left a memory-only match that a retry treated as a persisted duplicate. `recordResult` now restores pre-request state on write failure, so retry records tournament points, XP/Battle Pass progress, stats, and the original answer exactly once before and after restart.
+- **Evidence:** `npm test` passes 17/17; syntax checks pass for changed backend modules/tests. Coverage includes capability HTTP routes, party authorization/replay/expiry/restart/recovery, Season 1 caps, MCP route failure injection, real Season 12 `recordresults` tournament-write failure/retry/replay/restart, Arena Hype replay/restart, and tournament replay/restart. Exact routes, snapshot compatibility, transaction behavior, and parity limits are in `engine/backend/README.md`. No native-client, real-device, or live-match run was performed or claimed.
+- **Commits:** `954c1af` (capability/party/progression), `6147e69` (MCP transaction recovery), `07e7a26` (match-result write recovery).
+- **Next:** extend match-result recovery to Arena and remaining cross-store failure points, then verify party/progression on a native client. Keep future-era capabilities gated until their vertical slices exist.
 
 ### WPF — Engine UI and runtime
 

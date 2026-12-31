@@ -96,7 +96,8 @@ const MODES = [
 
 const HERO_MODES = ['solo', 'siphon', 'fifty', 'galactus'];
 
-export default function App({ onShowIndex }: { onShowIndex: () => void }) {
+export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowIndex: () => void; startCloudOnOpen?: boolean }) {
+  void startCloudOnOpen;
   const initialEra = useMemo(() => initialEraFromUrl(), []);
   const [eraId, setEraId] = useState(initialEra);
   const [gameEraId, setGameEraId] = useState<number | null>(() => (shouldAutoplay() ? initialEra : null));

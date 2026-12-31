@@ -1,20 +1,40 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 /**
  * Focus Mode: a very convincing study note that covers the entire viewport.
  * Toggle with the backtick (`) key. The game pauses while this is open.
  */
 export default function FocusDoc({ onClose }: { onClose: () => void }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const previousTitle = document.title;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    const close = dialog?.querySelector<HTMLElement>('.focus-doc-close');
+    const scroll = dialog?.querySelector<HTMLElement>('.focus-doc-scroll');
     document.title = 'Reference Notes — Circular Time';
+    close?.focus();
+    const onTab = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' || !close || !scroll) return;
+      if (event.shiftKey && document.activeElement === close) {
+        event.preventDefault();
+        scroll.focus();
+      } else if (!event.shiftKey && document.activeElement === scroll) {
+        event.preventDefault();
+        close.focus();
+      }
+    };
+    dialog?.addEventListener('keydown', onTab);
     return () => {
+      dialog?.removeEventListener('keydown', onTab);
       document.title = previousTitle;
+      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     };
   }, []);
 
   return (
-    <div className="focus-doc" role="dialog" aria-modal="true" aria-label="Study note: Rewind Theory">
+    <div ref={dialogRef} className="focus-doc" role="dialog" aria-modal="true" aria-label="Study note: Rewind Theory">
       <div className="focus-doc-bar">
         <div className="focus-doc-brand">
           <span className="focus-doc-seal">R</span>
@@ -31,7 +51,7 @@ export default function FocusDoc({ onClose }: { onClose: () => void }) {
         </div>
       </div>
 
-      <div className="focus-doc-scroll">
+      <div className="focus-doc-scroll" tabIndex={0} aria-label="Study note content">
         <article className="focus-doc-paper">
           <aside className="focus-doc-toc">
             <span className="focus-doc-eyebrow">Contents</span>
@@ -53,7 +73,7 @@ export default function FocusDoc({ onClose }: { onClose: () => void }) {
             <div className="focus-doc-meta">
               <span>Study Note 04</span>
               <span>Cognitive Science · Memory & Place</span>
-              <span>Peer-reviewed summary</span>
+              <span>Illustrative study note</span>
             </div>
             <h1>Rewind Theory: Why the Past Feels Closer Than It Is</h1>
             <p className="focus-doc-lead">

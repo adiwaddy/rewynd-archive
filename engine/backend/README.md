@@ -1,0 +1,88 @@
+# Rewynd Engine backend
+
+This is the real Engine HTTP backend. It is not the removed lightweight web arena and does not replace the native game client.
+
+## Run and test
+
+Requires Node.js 22 or newer.
+
+```sh
+npm install
+npm start
+npm test
+```
+
+The default HTTP port is `5595`; the local service is `http://127.0.0.1:5595`. Use `--port`, `--data`, or `config.json` for the existing configuration options. The default data directory is `data` relative to the backend working directory.
+
+## Build capabilities
+
+The backend exposes an opt-in capability manifest so launchers and bridges do not infer support merely from a recognized build number:
+
+- `GET /rewynd/api/capabilities` returns the registered era catalog and latest registered era.
+- `GET /rewynd/api/capabilities/:build` returns one build manifest. Both numeric builds and the `CL-` prefix are accepted.
+- `GET /rewynd/api/status` includes `latestEra` alongside the existing status fields.
+
+A build manifest has this shape:
+
+```json
+{
+  "manifestVersion": 1,
+  "build": "3724489",
+  "version": "1.8",
+  "known": true,
+  "era": { "chapter": 1, "season": 1, "name": "Season 1" },
+  "capabilities": {
+    "parties": true,
+    "partyJoinConfirmation": true,
+    "battlePass": false
+  }
+}
+```
+
+The actual response includes the complete era metadata and every capability flag. Capability flags are deliberately explicit:
+
+- Chapter 1 build 1.8 remains supported without claiming the later Battle Pass, saved-loadout, or Arena APIs.
+- Mid-era flags such as tournaments and saved loadouts use the requesting build, not only its season.
+- Season 3 begins at build `3901517`; that boundary is not accidentally classified as Season 2.
+- An unregistered build returns `known: false`, `version: null`, `era: null`, and every capability as `false`. This is separate from the build allow-list decision.
+- Chapter 2 Season 4 (`14.60`) is the latest registered era. Later eras must be implemented and registered before their capabilities are advertised.
+
+## Party join confirmation
+
+Party routes remain under `/party/api/v1/:namespace`, including the compatibility namespace used by existing clients.
+
+Create or update a party with `config.join_confirmation: true` to require captain approval. A join then behaves as follows:
+
+1. `POST /parties/:partyId/members/:accountId/join` creates one durable applicant and returns `{ "status": "PENDING", "party_id": "..." }` instead of adding a member.
+2. Repeating that join is idempotent while the application is live; it does not duplicate the applicant or notification.
+3. `GET /user/:accountId` includes the party in `pending`, while `current` remains empty until confirmation.
+4. The captain receives `MEMBER_REQUIRE_CONFIRMATION`. Only the captain can call:
+   - `POST /parties/:partyId/members/:accountId/confirm`
+   - `POST /parties/:partyId/members/:accountId/reject`
+5. Confirmation rechecks party capacity, removes the applicant, adds the member, and emits `MEMBER_JOINED`. Reject removes the applicant without adding a member. Both return `204` on success.
+6. Confirming or rejecting an applicant that no longer exists returns `404` with `errors.com.rewyndinc.social.party.applicant_not_found`. Expired applications cannot be confirmed and disappear from pending results. A fresh join may be made after rejection or expiry.
+
+Applications use the party's `invite_ttl` lifetime. Applicants, invites, members, and expiry timestamps are stored together in `party/parties.json` beneath the configured data directory.
+
+### Snapshot compatibility
+
+No migration script is required. Older party snapshots without `applicants` load with an empty applicant list. Malformed member/applicant/invite collections are normalized during restore. Expired applicants and invites are omitted when snapshots are written. Damaged JSON is set aside using the existing `.unreadable-<timestamp>` recovery behavior rather than preventing the party API from starting.
+
+## Season 1 progression cap
+
+Season 1 retains its native level table, whose maximum level is 99. The effective cap is the lower of that native maximum and the configured Battle Pass `maxSeasonLevel`.
+
+For example, with `maxSeasonLevel: 10`, XP cannot advance the profile beyond level 10 and excess XP at that cap is cleared. The default configuration does not invent levels beyond the native table. The internal `nextSeasonXp` and `maxSeasonLevel` helpers share this rule with match progression.
+
+## Ranked and tournament persistence
+
+- Arena Hype is stored per account in `accounts/<accountId>/arena.json`; match IDs are deduplicated and Hype cannot become negative.
+- Arena store listing is not a leaderboard. `arenaBoard` supplies ranked ordering and synthetic rivals where enabled.
+- Tournament results and leaderboard state are stored in `tournaments.json`; recording the same match result again does not award duplicate points.
+- Existing account/MCP progression, locker, matchmaking, Battle Bus/warmup, and bot behavior remain in the real backend. Compatibility identifiers such as `ReTilted-Public` are unchanged.
+
+## Verification and parity limits
+
+`npm test` runs the Node test suite for capability routes, party lifecycle/restart recovery, Season 1 progression, Arena persistence, and tournament replay/restart behavior. These are API and in-process persistence tests, not proof of a native-client match.
+
+This milestone does **not** claim a real-device/native-client end-to-end run, a GPU stream, or complete Retrac/FModS feature parity. Launcher/UI work, client-specific behavior, and future-era support require their own integration and verification.

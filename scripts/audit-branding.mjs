@@ -72,6 +72,7 @@ function isEngineInternalLine(rel, line) {
   if (rel !== 'launcher/main.cjs') return false;
   if (line.includes('-epicapp=Fortnite')) return true;
   if (line.includes('FortniteGame/Binaries/Win64/FortniteLauncher.exe')) return true;
+  if (line.includes('rewynd-smoke') && line.includes('FortniteGame')) return true;
   if (line.includes('ReTiltedDefaultsAdded')) return true;
   if (/RewyndHQ/.test(line) && /Launcher.*settings\.json/.test(line)) return true;
   return false;

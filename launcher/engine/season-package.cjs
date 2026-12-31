@@ -255,7 +255,7 @@ async function planFullSeasonPackage(options = {}) {
       kind, manifest: options.manifest, plan,
       outputDir: plan.outputDir, installRoot: plan.outputDir,
       downloadBytes: plan.downloadSize, intermediateBytes: 0,
-      assemblyBytes: plan.installSize - plan.cachedFileObjectBytes,
+      assemblyBytes: plan.installSize - plan.cachedFileObjectBytes - plan.fileObjectPartBytes,
       installBytes: plan.installSize,
       completedBytes: 0,
     };
@@ -284,12 +284,16 @@ function createFullSeasonProgress(plan, onProgress) {
   let assemblyBytes = 0;
   let materializedBytes = 0;
   let inFlightFileBytes = 0;
+  let fileResumeBytes = 0;
   let networkBytes = 0;
   let completed = false;
   const supportBytes = plan.content.totalBytes;
 
   function snapshot(event = 'full-season-progress') {
-    const inFlight = Math.min(inFlightFileBytes, Math.max(0, plan.client.installBytes + plan.client.assemblyBytes - assemblyBytes - materializedBytes));
+    const inFlight = Math.min(
+      Math.max(0, inFlightFileBytes - fileResumeBytes),
+      Math.max(0, plan.client.installBytes + plan.client.assemblyBytes - assemblyBytes - materializedBytes),
+    );
     const completedBytes = completed
       ? plan.totalBytes
       : Math.min(plan.totalBytes, supportBytes + downloadBytes + intermediateBytes + assemblyBytes + materializedBytes + inFlight);
@@ -320,11 +324,18 @@ function createFullSeasonProgress(plan, onProgress) {
     if (event?.intermediateBytes !== undefined) intermediateBytes = event.intermediateBytes;
     if (event?.materializedBytes !== undefined) materializedBytes = event.materializedBytes;
     if (event?.networkBytes !== undefined) networkBytes = event.networkBytes;
-    if (type === 'file-start') inFlightFileBytes = 0;
-    if (type === 'file-progress') inFlightFileBytes = event.completedFileBytes || 0;
-    if (type === 'file-materialize-start') {
-      assemblyBytes += inFlightFileBytes;
+    if (type === 'file-start') {
       inFlightFileBytes = 0;
+      fileResumeBytes = 0;
+    }
+    if (type === 'file-progress') {
+      inFlightFileBytes = event.completedFileBytes || 0;
+      if (event.resumed) fileResumeBytes = inFlightFileBytes;
+    }
+    if (type === 'file-materialize-start') {
+      assemblyBytes += Math.max(0, inFlightFileBytes - fileResumeBytes);
+      inFlightFileBytes = 0;
+      fileResumeBytes = 0;
     }
     if (type === 'file-materialize-progress') inFlightFileBytes = event.completedFileBytes || 0;
     if (type === 'file-complete' || type === 'install-complete') inFlightFileBytes = 0;

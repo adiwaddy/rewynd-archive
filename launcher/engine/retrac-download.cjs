@@ -594,6 +594,24 @@ async function verifyFile(filePath, expected, options = {}) {
   }
 }
 
+async function fileObjectResumeBytes(fileObject, expected, options = {}) {
+  if (options.verifyExisting === false) return 0;
+  throwIfAborted(options.signal);
+  try {
+    const stats = await fsp.lstat(`${fileObject}.part`);
+    if (!stats.isFile() || stats.isSymbolicLink()) {
+      throw new DownloadError('Unsafe file object .part: expected a regular file, not a symlink');
+    }
+    if (!Number.isSafeInteger(stats.size) || stats.size < 0 || stats.size > expected.size) {
+      throw new DownloadError(`Partial file object for ${expected.relativePath} has an invalid size`);
+    }
+    return stats.size;
+  } catch (error) {
+    if (error.code === 'ENOENT') return 0;
+    throw error;
+  }
+}
+
 async function planInstall(options) {
   const { manifest } = options;
   if (!manifest?.files || !manifest?.chunks) throw new DownloadError('A parsed build manifest is required');
@@ -617,11 +635,22 @@ async function planInstall(options) {
     }
   }
   const neededChunks = new Map();
+  const resumedObjects = new Set();
+  let fileObjectPartBytes = 0;
   for (const entry of pendingFiles) {
     if (entry.fileObjectCached) continue;
+    entry.resumeBytes = await fileObjectResumeBytes(entry.fileObject, entry.file, options);
+    if (entry.resumeBytes > 0 && !resumedObjects.has(entry.file.sha1)) {
+      resumedObjects.add(entry.file.sha1);
+      fileObjectPartBytes += entry.resumeBytes;
+    }
+    let partStart = 0;
     for (const part of entry.file.parts) {
       const chunk = manifest.chunks.get(part.guid);
-      if (!neededChunks.has(chunk.sha1)) neededChunks.set(chunk.sha1, chunk);
+      if (partStart + part.size > entry.resumeBytes && !neededChunks.has(chunk.sha1)) {
+        neededChunks.set(chunk.sha1, chunk);
+      }
+      partStart += part.size;
     }
   }
   let downloadSize = 0;
@@ -646,8 +675,9 @@ async function planInstall(options) {
   }
   return {
     outputDir, cacheDir, pendingFiles, verifiedFiles, neededChunks, downloadSize, installSize,
-    cachedChunkBytes, missingChunkBytes, cachedFileObjectBytes,
+    cachedChunkBytes, missingChunkBytes, cachedFileObjectBytes, fileObjectPartBytes,
     cachedFileObjects: pendingFiles.filter((entry) => entry.fileObjectCached).length,
+    resumedFileObjects: resumedObjects.size,
   };
 }
 
@@ -659,13 +689,38 @@ async function ensureFileObject(entry, manifest, cacheDir, options) {
     const fileObjectPart = `${fileObject}.part`;
     let handle;
     const hash = crypto.createHash('sha1');
+    let resumeBytes = 0;
     let completed = 0;
     let lastChunkSha = null;
     let lastPayload = null;
     try {
-      handle = await fsp.open(fileObjectPart, 'w');
+      resumeBytes = await fileObjectResumeBytes(fileObject, file, options);
+      completed = resumeBytes;
+      handle = await fsp.open(fileObjectPart, resumeBytes > 0 ? 'r+' : 'w');
+      const readBuffer = Buffer.allocUnsafe(Math.min(1024 * 1024, Math.max(1, resumeBytes)));
+      let position = 0;
+      while (position < resumeBytes) {
+        throwIfAborted(options.signal);
+        const buffer = readBuffer.subarray(0, Math.min(readBuffer.length, resumeBytes - position));
+        const { bytesRead } = await handle.read(buffer, 0, buffer.length, position);
+        if (!bytesRead) throw new DownloadError('Partial file object changed while it was being verified');
+        hash.update(buffer.subarray(0, bytesRead));
+        position += bytesRead;
+      }
+      if (resumeBytes > 0) {
+        options.onProgress?.({
+          type: 'file-progress', filename: file.relativePath, fileBytes: file.size,
+          completedFileBytes: completed, resumed: true,
+        });
+      }
+      let partStart = 0;
       for (const part of file.parts) {
         throwIfAborted(options.signal);
+        const partEnd = partStart + part.size;
+        if (partEnd <= resumeBytes) {
+          partStart = partEnd;
+          continue;
+        }
         const chunk = manifest.chunks.get(part.guid);
         if (chunk.sha1 !== lastChunkSha) {
           const buffer = await fsp.readFile(chunkObjectPath(cacheDir, chunk));
@@ -677,10 +732,12 @@ async function ensureFileObject(entry, manifest, cacheDir, options) {
         if (part.offset + part.size > lastPayload.length) {
           throw new ManifestError(`Chunk part ${part.guid}:${part.offset}+${part.size} exceeds decoded data ${lastPayload.length} for ${file.relativePath}`);
         }
-        const data = lastPayload.subarray(part.offset, part.offset + part.size);
+        const sourceOffset = Math.max(0, resumeBytes - partStart);
+        const data = lastPayload.subarray(part.offset + sourceOffset, part.offset + part.size);
         await writeAll(handle, data, completed);
         hash.update(data);
-        completed += part.size;
+        completed += data.length;
+        partStart = partEnd;
         options.onProgress?.({ type: 'file-progress', filename: file.relativePath, fileBytes: file.size, completedFileBytes: completed });
       }
       if (completed !== file.size || hash.digest('hex') !== file.sha1) {
@@ -690,12 +747,14 @@ async function ensureFileObject(entry, manifest, cacheDir, options) {
       await handle.close();
       handle = null;
       await fsp.rename(fileObjectPart, fileObject);
-      return { assembled: true };
+      return { assembled: true, resumedBytes: resumeBytes };
     } catch (error) {
       if (handle) {
         try { await handle.close(); } catch { /* preserve original error */ }
       }
-      await fsp.rm(fileObjectPart, { force: true });
+      // A partial assembly is useful only after cancellation or a process crash.
+      // Validation/disk errors remove it so the next attempt cannot resume bad data.
+      if (error.name !== 'AbortError') await fsp.rm(fileObjectPart, { force: true });
       throw error;
     }
   });
@@ -899,6 +958,8 @@ async function installBuild(options) {
     missingChunkBytes: plan.missingChunkBytes,
     cachedFileObjectBytes: plan.cachedFileObjectBytes,
     cachedFileObjects: plan.cachedFileObjects,
+    resumedAssemblyBytes: plan.fileObjectPartBytes,
+    resumedFileObjects: plan.resumedFileObjects,
     ...finalState,
   };
   options.onProgress?.({ type: 'install-complete', ...result });

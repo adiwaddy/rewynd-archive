@@ -623,6 +623,46 @@ test('14.60 full season package binds exact client and historical content comple
   });
 });
 
+test('14.60 full season resume keeps partial assembly progress monotonic', async () => {
+  const fixture = makeFullSeasonFixture();
+  await withTemp(async (root) => {
+    const handler = chunkRequestHandler(fixture);
+    await withServer(handler, async (base) => {
+      const outputDir = path.join(root, 'output');
+      const cacheDir = path.join(root, 'cache');
+      const enginePackageRoot = path.join(__dirname, '..', '..', 'engine', 'package');
+      const initial = await planFullSeasonPackage({ manifest: fixture.manifest, outputDir, cacheDir, enginePackageRoot });
+      const controller = new AbortController();
+      await assert.rejects(installFullSeasonPackage({
+        plan: initial,
+        mirrors: [base],
+        signal: controller.signal,
+        onProgress(event) {
+          if (event.event === 'file-progress') controller.abort();
+        },
+      }), (error) => error.name === 'AbortError');
+      const requests = handler.requests.length;
+      const plan = await planFullSeasonPackage({ manifest: fixture.manifest, outputDir, cacheDir, enginePackageRoot });
+      assert.equal(plan.client.plan.resumedFileObjects, 1);
+      assert.equal(plan.client.plan.fileObjectPartBytes, 6);
+      assert.equal(plan.client.assemblyBytes, initial.client.assemblyBytes - 6);
+      const events = [];
+      const result = await installFullSeasonPackage({
+        plan,
+        mirrors: [base],
+        materialize: 'copy',
+        onProgress: (event) => events.push(event),
+      });
+      assert.equal(result.ready, true);
+      assert.equal(result.clientResult.resumedAssemblyBytes, 6);
+      assert.equal(events.at(-1).type, 'full-season-complete');
+      assert.equal(events.at(-1).completedBytes, plan.totalBytes);
+      assert.ok(events.every((event, index) => index === 0 || event.completedBytes >= events[index - 1].completedBytes));
+      assert.equal(handler.requests.length, requests, 'resume reuses verified chunks and partial assembly');
+    });
+  });
+});
+
 test('full season completion fails closed if historical content changes', async () => {
   const fixture = makeFullSeasonFixture();
   await withTemp(async (root) => {
@@ -697,6 +737,44 @@ test('install assembles files, verifies SHA-1, and skips verified files', async 
         verifyFile(path.join(outputDir, 'docs/readme.txt'), fixture.manifest.files[0], { signal: controller.signal }),
         (error) => error.name === 'AbortError',
       );
+    });
+  });
+});
+
+test('cancelled file assembly resumes its verified partial object without network', async () => {
+  const fixture = makeFixture();
+  await withTemp(async (root) => {
+    const handler = chunkRequestHandler(fixture);
+    await withServer(handler, async (base) => {
+      const outputDir = path.join(root, 'output');
+      const cacheDir = path.join(root, 'cache');
+      const controller = new AbortController();
+      await assert.rejects(installBuild({
+        manifest: fixture.manifest,
+        mirrors: [base],
+        outputDir,
+        cacheDir,
+        signal: controller.signal,
+        onProgress(event) {
+          if (event.type === 'file-progress') controller.abort();
+        },
+      }), (error) => error.name === 'AbortError');
+      const partial = `${fileObjectPath(cacheDir, fixture.manifest.files[0])}.part`;
+      assert.equal((await fsp.stat(partial)).size, fixture.manifest.files[0].parts[0].size);
+      const requests = handler.requests.length;
+      const events = [];
+      const resumed = await installBuild({
+        manifest: fixture.manifest, mirrors: [base], outputDir, cacheDir,
+        onProgress: (event) => events.push(event),
+      });
+      assert.equal(resumed.resumedFileObjects, 1);
+      assert.equal(resumed.resumedAssemblyBytes, fixture.manifest.files[0].parts[0].size);
+      assert.equal(resumed.fileObjectAssembled, 3);
+      assert.ok(events.some((event) => event.type === 'file-progress' && event.resumed && event.completedFileBytes === 6));
+      assert.equal(handler.requests.length, requests, 'partial assembly and cached chunks require no more network');
+      assert.deepEqual(await fsp.readFile(path.join(outputDir, 'docs/readme.txt')), fixture.file1);
+      assert.deepEqual(await fsp.readFile(path.join(outputDir, 'docs/partial.txt')), fixture.file2);
+      assert.equal(fs.existsSync(partial), false);
     });
   });
 });

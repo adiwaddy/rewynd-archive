@@ -73,7 +73,7 @@ The support fingerprint covers the Engine's `builds/**/*.js`, `events/**/*.js` a
 The whole total is fixed by the plan:
 
 - **12.61:** archive download bytes + archive extraction bytes + installed client bytes + measured historical-content preparation bytes.
-- **14.60:** manifest download bytes + pending file-assembly bytes + pending materialization bytes + measured historical-content preparation bytes. Cached assembled files remove their assembly bytes from the plan, so resume does not charge that work twice.
+- **14.60:** manifest download bytes + pending file-assembly bytes + pending materialization bytes + measured historical-content preparation bytes. Cached assembled files and verified partial-object prefixes remove their assembly bytes from the plan, so resume does not charge that work twice. Shared file objects are counted once even when several output files have the same SHA-1.
 
 This intentionally differs from the low-level `event.totalBytes` on archive/chunk events. Those low-level totals describe only one transport stage.
 
@@ -92,7 +92,7 @@ This intentionally differs from the low-level `event.totalBytes` on archive/chun
 }
 ```
 
-Completed work includes content preflight, verified archive resume ranges, file assembly, output materialization, and extraction. On 14.60, `file-progress` contributes only the current file's in-flight assembly bytes. `file-materialize-start` settles those bytes before output copying starts, while `file-materialize-progress` reports the streamed copy. `file-complete` does not add in-flight bytes again because they are already in the cumulative counters. On 12.61, `intermediateBytes` accounts for nested/outer extraction separately from the final game files.
+Completed work includes content preflight, verified archive resume ranges, file assembly, output materialization, and extraction. On 14.60, `file-progress` contributes only the current file's in-flight assembly bytes; a `resumed` event establishes the existing prefix as a baseline rather than new work. `file-materialize-start` settles those bytes before output copying starts, while `file-materialize-progress` reports the streamed copy. `file-complete` does not add in-flight bytes again because they are already in the cumulative counters. On 12.61, `intermediateBytes` accounts for nested/outer extraction separately from the final game files.
 
 The final event occurs only after the client installer, exact executable and historical-content fingerprint all pass. A zero-work plan reports complete only at actual completion.
 
@@ -123,5 +123,6 @@ Tiny local fixtures exercise both transports without downloading a real season:
 - 12.61 archive download/extraction, exact client registration, event/LTM presence, zero separate content network bytes, and unified progress.
 - 14.60 manifest/chunk installation, exact client registration, event/LTM presence, monotonic unified progress, and launch-executable verification.
 - Completion rejection when the historical-content fingerprint changes after planning.
+- Cancellation during file assembly preserves the partial object, resumes it without additional network and keeps unified progress monotonic.
 - Cancellation during streamed materialization preserves assembled data, removes the incomplete output and resumes with no additional network.
 - Existing archive resume/range/nested-extraction and all downloader/cache/cancellation/lock tests remain in force.

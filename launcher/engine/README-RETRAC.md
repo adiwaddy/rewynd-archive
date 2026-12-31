@@ -76,7 +76,10 @@ A single persistent cache contains two kinds of content-addressed objects:
   objects avoid both chunk downloads and file reconstruction.
 * `.part` files persist across interruption. Completed cache objects are committed
   by rename. A server that ignores `Range` causes a partial download to restart;
-  its bytes are never appended to a partial file.
+  its bytes are never appended to a partial file. Partial file-object assembly also
+  resumes after cancellation: the existing prefix is hashed, only its remaining
+  parts are written, and the completed object's SHA-1 must still match. Invalid or
+  unsafe partial objects fail closed instead of being trusted.
 * Objects are **not** evicted automatically. Deleting the cache is allowed but loses
   the no-redownload benefit. Cache accounting is explicit through `getCacheStats`.
 
@@ -322,7 +325,8 @@ include:
   materializedBytes, materializedSharedBytes, materializedCopiedBytes,
   materializedMethods: { reflink, hardlink, copy },
   cachedChunkBytes, missingChunkBytes,
-  cachedFileObjects, cachedFileObjectBytes
+  cachedFileObjects, cachedFileObjectBytes,
+  resumedFileObjects, resumedAssemblyBytes
 }
 ```
 
@@ -341,10 +345,12 @@ Pass an `AbortSignal` as `signal`. `onProgress` receives:
 Install events also carry cumulative `completedChunks`, `completedBytes`,
 `networkBytes`, materialization counters, `totalChunks`, and `totalBytes`.
 `chunk-progress` includes `chunkBytes`, `networkDelta`, and `networkChunkBytes`.
+A resumed `file-progress` has `resumed: true` and reports the already assembled
+prefix in `completedFileBytes`; later events remain cumulative for that file.
 `file-materialize-progress` includes the output `filename`, `fileBytes` and
 `completedFileBytes` during verified streaming copies. The full-season progress
 adapter combines file assembly and materialization without charging resumed cached
-file objects twice.
+file objects or their existing partial prefixes twice.
 Retry delays use capped exponential backoff (`retryDelayMs * 2^attempt`, bounded by
 `retryMaxDelayMs`). HTTP `Retry-After` seconds/date values are honored within that
 same cap. `manifest-retry` and `chunk-retry` report the completed attempt, next

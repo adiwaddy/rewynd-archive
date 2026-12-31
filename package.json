@@ -18,6 +18,7 @@
     "verify:release": "node scripts/verify-release.mjs",
     "audit:branding": "node scripts/audit-branding.mjs",
     "accept:cloud-chrome": "node scripts/cloud-browser-acceptance.mjs",
+    "verify:cloud-production": "node scripts/cloud-production-check.mjs",
     "preview:launcher": "node scripts/capture-launcher-previews.mjs"
   },
   "dependencies": {

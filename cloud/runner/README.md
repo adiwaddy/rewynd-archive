@@ -123,6 +123,8 @@ Defaults target 60 FPS, full-color H.264, 128 kbps Opus, adaptive congestion con
 
 No Windows GPU host has been validated by this repository's development checks. `npm run accept:cloud-chrome` builds the actual site and exercises CloudPlay in installed Chrome with explicit local control-plane/Selkies fixtures: selected season/player allocation, authenticated device hash, owner-capability get/heartbeat/cancel, late-allocation cancellation, invalid-stream rejection/cleanup, terminal polling shutdown, iframe loading, fragment-token handling, and cross-origin stats. It is browser integration evidence, not a native match or GPU stream.
 
+`npm run verify:cloud-production` makes read-only public RPC/auth checks against `.env.production` (or matching environment variables). It reports the 0002/0003 RPC contract, legacy RPC removal, anonymous sign-in, and fresh worker capacity separately, and never creates an auth user, session, or node. A nonzero exit is expected until every prerequisite is ready.
+
 Before calling cloud play production-ready or paying for hosting:
 
 1. Apply all three migrations in order, enable authenticated cloud sign-in, and run `scripts\run.ps1 -Check` on the intended host.

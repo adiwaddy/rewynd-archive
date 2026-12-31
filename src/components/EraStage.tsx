@@ -1,12 +1,5 @@
 import { eraMapUrl, type Era } from '../data/eras';
 
-function lootLabel(loot: number) {
-  if (loot >= 1.7) return 'Mythic odds';
-  if (loot >= 1.4) return 'Generous';
-  if (loot >= 1.2) return 'Balanced+';
-  return 'Classic';
-}
-
 /* Authentic island landmarks for each chapter. Kept in one place so the
    cards show real drop spots instead of placeholder names. */
 const C1_POIS = ['Tilted Towers', 'Pleasant Park', 'Retail Row', 'Loot Lake', 'Salty Springs'];
@@ -29,9 +22,6 @@ function poiNames(era: Era) {
 export default function EraStage({ era }: { era: Era }) {
   const names = poiNames(era);
   const pins = names.map((name, i) => ({ name, ...PIN_SLOTS[i] }));
-  const stormX = 50 + Math.cos(era.id * 1.8) * 13;
-  const stormY = 50 + Math.sin(era.id * 1.8) * 10;
-
   return (
     <div
       className="era-stage"
@@ -50,16 +40,16 @@ export default function EraStage({ era }: { era: Era }) {
       <div className="era-stage-scan" aria-hidden="true" />
 
       <div className="era-stage-top">
-        <span><i className="live-dot" style={{ background: era.accent }} /> Live island map</span>
+        <span><i className="live-dot" style={{ background: era.accent }} /> Season map reference</span>
         <span>{era.label} · {era.build}</span>
       </div>
 
       <div className="era-stage-map" aria-hidden="true">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-          <circle cx={stormX} cy={stormY} r="27" fill="#b078ff" fillOpacity="0.1" stroke="#e3b4ff" strokeOpacity="0.8" strokeWidth="0.45" />
-          <circle cx={stormX} cy={stormY} r="16" fill="none" stroke={era.accent2} strokeOpacity="0.8" strokeWidth="0.4" strokeDasharray="1.8 2" />
+          <circle cx="50" cy="50" r="27" fill="#b078ff" fillOpacity="0.1" stroke="#e3b4ff" strokeOpacity="0.8" strokeWidth="0.45" />
+          <circle cx="50" cy="50" r="16" fill="none" stroke={era.accent2} strokeOpacity="0.8" strokeWidth="0.4" strokeDasharray="1.8 2" />
           <circle cx="50" cy="50" r="33" fill="none" stroke="#ffffff" strokeOpacity="0.28" strokeWidth="0.28" strokeDasharray="1.4 2.2" />
-          <path d={`M 50 50 L ${stormX} ${stormY}`} fill="none" stroke="#ffffff" strokeOpacity="0.4" strokeWidth="0.28" strokeDasharray="1.2 1.8" />
+          <path d="M 18 82 L 82 18" fill="none" stroke="#ffffff" strokeOpacity="0.4" strokeWidth="0.28" strokeDasharray="1.2 1.8" />
         </svg>
 
         {pins.map((pin, i) => (
@@ -81,10 +71,10 @@ export default function EraStage({ era }: { era: Era }) {
       <div className="era-stage-code" aria-hidden="true">{era.code}</div>
 
       <div className="era-stage-bottom">
-        <span className="stage-chip">Loot · {lootLabel(era.loot)}</span>
-        <span className="stage-chip">Storm ×{era.storm.toFixed(2)}</span>
-        <span className="stage-chip">{era.bots} players</span>
-        <span className="stage-chip">Perk · {era.perk.name}</span>
+        <span className="stage-chip">Full-season package</span>
+        <span className="stage-chip">{era.label}</span>
+        <span className="stage-chip">{era.build}</span>
+        <span className="stage-chip">Capabilities checked before Play</span>
       </div>
     </div>
   );

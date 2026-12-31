@@ -9,15 +9,15 @@ a study checklist work locally before unlock. This is a presentation and discove
 1. Open the site and select **Session access**, or press **Shift+R** outside a text field.
 2. Read the connection notes and type the instruction word shown there (`OPEN`). It is not a secret
    or a password.
-3. Select **Unlock web access**. The full experience loads on demand and continues to CloudPlay.
-4. CloudPlay allocates a real remote GPU session for the full Rewynd Engine and streams it into Chrome.
-   If no cloud session is available, there is no lightweight browser-arena substitute.
+3. Select **Unlock web access**. The full experience loads on demand and opens the local-first real Engine connector.
+4. Choose one full season, then Download/Play or Locker. Local Play needs the installed season package; an explicit GPU
+   stream requires an available remote runner. No cloud availability is promised, and there is no lightweight arena substitute.
 
 The choice is stored in `localStorage` when the browser permits it. Choose **Index** in the unlocked
 site header to clear that choice and return to the study workspace. Direct session links containing
-`?play=1` or `?autoplay=1` open the same CloudPlay flow for launcher/deep-link compatibility.
-A saved unlock does not start a new cloud session on every reload; allocation happens on the unlock
-action or when the user selects CloudPlay.
+`?play=1` or `?autoplay=1` open the same real Engine connector for launcher/deep-link compatibility.
+A saved unlock does not start local Play or allocate a GPU session on every reload; actions happen only
+when requested by the user.
 
 The workspace uses neutral page/manifest metadata, `noindex, nofollow, noarchive`, and a `robots.txt`
 that asks crawlers not to index the site. Search engines and takedown processes are outside the app's
@@ -33,7 +33,7 @@ as private hosting or authentication.
   when requested, so a first visit does not download every map and outfit in the background.
 - Offline availability is limited to content that has actually been cached, and depends on browser,
   storage and device policy. A first successful connection is required.
-- Live Engine play is never offline: runner allocation and the stream require working cloud connectivity.
+- Local Play can work after the complete selected season is installed; GPU runner allocation and streaming always need working cloud connectivity.
 
 Study notes and checklist state use separate local browser keys and are not sent to CloudPlay. Before
 relying on offline study access, open the workspace once and test it on the same device and browser profile.
@@ -43,13 +43,14 @@ relying on offline study access, open the workspace once and test it on the same
 | Feature | Required connectivity |
 | --- | --- |
 | Study workspace | HTTPS to the static site host; cached notes/workspace content may then work offline. |
+| Local Engine status and Play | Loopback access to an approved Rewynd Launcher plus the complete selected season package; browser/launcher pairing may also need OS protocol permission. |
 | Cloud session allocation/status | HTTPS to the configured Supabase RPC endpoints; WebSocket access improves session updates but polling remains available. |
 | Real-engine cloud stream | An available GPU runner plus reachable HTTPS signaling and WebRTC/stream endpoints. Restrictive networks may need a correctly configured TURN service, preferably over TLS/443. |
 | Desktop downloads | HTTPS to GitHub's release/download hosts unless those URLs are moved. |
 
-If Supabase, WebSockets, WebRTC or the stream host is blocked, CloudPlay cannot work. There is no local
-website play path, and no front-end change can promise otherwise. Service workers also require a secure
-context (HTTPS, or localhost during development).
+If Supabase, WebSockets, WebRTC or the stream host is blocked, GPU CloudPlay cannot work. Local real-Engine
+play is a separate path and still requires an approved launcher and its full season package. No front-end
+change can promise network access. Service workers also require a secure context (HTTPS, or localhost during development).
 
 ## If the static host is blocked
 

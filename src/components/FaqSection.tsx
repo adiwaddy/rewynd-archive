@@ -10,6 +10,14 @@ const FAQS = [
     a: 'Chrome pairs with Rewynd Launcher and opens the actual Rewynd Engine on your Mac or PC; the game does not run as browser JavaScript. Devices that cannot run it can explicitly start the same real Engine on a remote GPU. There is no browser arena or silent substitute.',
   },
   {
+    q: 'How does season setup work?',
+    a: 'From Home, open Season and select one complete build. Download that full season, then use Play or open Locker. Rewynd does not ask you to manage a second browser game or a pile of separate mode installs.',
+  },
+  {
+    q: 'Which modes and live events are offered?',
+    a: 'Only features exposed by the selected real Engine build. Battle Royale, Arena and tournaments follow its capability report. Best-of-season events such as Thanos are curated only when the exact build and playlist support them; the website does not substitute a lightweight mode.',
+  },
+  {
     q: 'Do I need a gaming PC for local play?',
     a: 'You need a supported macOS or Windows device capable of running the real client. Apple silicon Macs use Wine/DXMT and Rosetta; Windows runs the client directly. Other devices can use the real GPU-stream fallback when a runner is available.',
   },
@@ -35,7 +43,7 @@ export default function FaqSection({ onFocus }: { onFocus: () => void }) {
   return (
     <section id="faq" className="section faq-section">
       <div className="faq-intro">
-        <span className="kicker lime">05 / Good questions</span>
+        <span className="kicker lime">04 / Good questions</span>
         <h2>Before you<br /><em>drop in.</em></h2>
         <p>Everything worth knowing about CloudPlay, the launcher and the study workspace.</p>
         <div className="faq-card">

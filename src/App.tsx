@@ -77,21 +77,8 @@ function loadInitialProfile(): Profile {
 }
 
 const MARQUEE_ITEMS = [
-  'Local first', '15 eras', 'Focus Mode', 'Mac + Windows', 'Real local Engine', 'GPU fallback', 'One more drop', 'Chrome control',
+  'One real Engine', 'One full season', 'Season library', 'Download / Play', 'Locker', 'Local + GPU', 'Capability checked', 'No substitutes',
 ];
-
-const MODES = [
-  { name: 'Battle Royale', tag: 'Solo · 24 players', art: 'solo', era: 14 },
-  { name: 'Siphon', tag: 'Fast fights · full heals', art: 'siphon', era: 9 },
-  { name: '50 v 50', tag: 'Two teams · one island', art: 'fifty', era: 11 },
-  { name: 'Galactus', tag: 'Season finale event', art: 'galactus', era: 13 },
-  { name: 'Classic', tag: 'The original drop', art: 'classic', era: 0 },
-  { name: 'Cyclone', tag: 'High-mobility mode', art: 'cyclone', era: 6 },
-  { name: 'Disco Domination', tag: 'Capture the dance floors', art: 'disco', era: 12 },
-  { name: 'The Combine', tag: 'Warm up · hit the range', art: 'combine', era: 3 },
-];
-
-const HERO_MODES = ['solo', 'siphon', 'fifty', 'galactus'];
 
 export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowIndex: () => void; startCloudOnOpen?: boolean }) {
   const initialEra = useMemo(() => initialEraFromUrl(), []);
@@ -159,10 +146,6 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
     railRef.current?.scrollBy({ left: dir * 460, behavior: 'smooth' });
   };
 
-  const selectEra = (id: number) => {
-    setEraId(id);
-  };
-
   return (
     <>
       <a className="skip-link" href="#top">Skip to content</a>
@@ -170,11 +153,11 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
       <header className="site-header">
         <div className="header-inner">
           <Brand />
-          <nav className={`site-nav ${menuOpen ? 'open' : ''}`} aria-label="Primary">
+          <nav id="site-nav" className={`site-nav ${menuOpen ? 'open' : ''}`} aria-label="Primary">
             <button type="button" className="nav-focus" onClick={() => { setMenuOpen(false); startPlay(eraId); }}>Play</button>
-            <a href="#eras" onClick={() => setMenuOpen(false)}>Eras</a>
-            <a href="#launcher" onClick={() => setMenuOpen(false)}>Launcher</a>
-            <a href="#modes" onClick={() => setMenuOpen(false)}>Modes</a>
+            <a href="#eras" onClick={() => setMenuOpen(false)}>Season</a>
+            <a href="#launcher" onClick={() => setMenuOpen(false)}>Download / Play</a>
+            <a href="#locker" onClick={() => setMenuOpen(false)}>Locker</a>
             <a href="#faq" onClick={() => setMenuOpen(false)}>FAQ</a>
             <button type="button" className="nav-focus" onClick={() => { setMenuOpen(false); onShowIndex(); }}>Index</button>
             <button type="button" className="nav-focus" onClick={() => { setMenuOpen(false); setFocusOpen(true); }}>
@@ -183,13 +166,14 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
           </nav>
           <div className="header-actions">
             <button type="button" className="btn btn-lime btn-small header-play" onClick={() => startPlay(eraId)}>
-              <Play size={14} fill="currentColor" /> Play free
+              <Play size={14} fill="currentColor" /> Download / Play
             </button>
             <button
               type="button"
               className="menu-toggle"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={menuOpen}
+              aria-controls="site-nav"
               onClick={() => setMenuOpen((open) => !open)}
             >
               {menuOpen ? <X size={21} /> : <Menu size={21} />}
@@ -214,17 +198,17 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
           <div className="hero-inner">
             <div className="hero-copy">
               <div className="hero-kicker">
-                <span className="pulse-dot" /> Live now · 15 eras · one island
+                <span className="pulse-dot" /> Season library · one full-season install
               </div>
-              <h1>{era.name}</h1>
-              <p className="hero-tagline">{era.subtitle}</p>
+              <h1>{era.label}</h1>
+              <p className="hero-tagline">{era.name} · {era.subtitle}</p>
               <p className="hero-sub">
-                Chrome connects to Rewynd Launcher and opens the full Rewynd Engine on this Mac or PC. No remote video is needed for local play.
-                If this device cannot run the real client, choose the explicit GPU-stream fallback. There is no browser arena or silent substitute.
+                Choose a season, download its full real Engine package, then Play or open Locker. Local play uses this Mac or PC;
+                GPU streaming is an explicit fallback only when a runner is available. One game, with no browser-arena substitute.
               </p>
               <CloudPlay
                 eraId={eraId}
-                eraName={era.name}
+                eraName={era.label}
                 playerName={profile.callsign}
                 launchRequest={playRequest}
               />
@@ -234,10 +218,10 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
                 </a>
               </div>
               <div className="hero-proof">
-                <div><strong>LOCAL</strong><span>full Engine on device</span></div>
-                <div><strong>15</strong><span>era choices</span></div>
-                <div><strong>1</strong><span>real client, no substitutes</span></div>
-                <div><strong>100%</strong><span>local career data</span></div>
+                <div><strong>HOME</strong><span>one season library</span></div>
+                <div><strong>1</strong><span>full season per install</span></div>
+                <div><strong>PLAY</strong><span>local or GPU Engine</span></div>
+                <div><strong>LOCKER</strong><span>local outfit choices</span></div>
               </div>
             </div>
 
@@ -250,26 +234,19 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
                 <img src="./art/modes/solo.jpg" alt="" />
                 <span className="hero-feature-shade" aria-hidden="true" />
                 <span className="hero-feature-copy">
-                  <em>Featured drop</em>
-                  <strong>{era.name}</strong>
-                  <span>{era.subtitle} · {era.bots} player lobby</span>
+                  <em>Selected full season</em>
+                  <strong>{era.label}</strong>
+                  <span>{era.build} · capabilities checked before Play</span>
                 </span>
                 <span className="hero-feature-play" aria-hidden="true"><Play size={20} fill="currentColor" /></span>
               </button>
-              <div className="hero-mode-strip" aria-label="Featured modes">
-                {HERO_MODES.map((art) => (
-                  <button key={art} type="button" onClick={() => startPlay(eraId)} aria-label={`Play ${era.name}`}>
-                    <img src={`./art/modes/${art}.jpg`} alt="" />
-                  </button>
-                ))}
-              </div>
             </div>
           </div>
           <div className="hero-live-strip">
-            <button type="button" onClick={() => startPlay(eraId)}><strong className="good">PLAY</strong><span>drop into {era.name}</span></button>
-            <a href="#eras"><strong>{ERAS.length}</strong><span>eras to choose</span></a>
-            <a href="#modes"><strong>{MODES.length}</strong><span>featured modes</span></a>
-            <a href="#launcher"><strong>MAC + WIN</strong><span>desktop launcher</span></a>
+            <button type="button" onClick={() => startPlay(eraId)}><strong className="good">PLAY</strong><span>download or open {era.label}</span></button>
+            <a href="#eras"><strong>{ERAS.length}</strong><span>season references</span></a>
+            <a href="#locker"><strong>LOCKER</strong><span>local outfit choices</span></a>
+            <a href="#launcher"><strong>MAC + WIN</strong><span>full-season installer</span></a>
           </div>
         </section>
 
@@ -291,46 +268,17 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
           </div>
         </div>
 
-        {/* ----------------------------------------------------------- MODES */}
-        <section id="modes" className="section modes-section">
-          <div className="section-head">
-            <div>
-              <span className="kicker">02 / Pick your drop</span>
-              <h2>Eight modes.<br /><em>One button.</em></h2>
-            </div>
-            <div className="section-head-copy">
-              <p>
-                Every mode asks the local bridge to open the real Engine with its own pacing and signature twist.
-                Pick a tile to set your preferred era, then choose its installed build in the real Engine.
-              </p>
-            </div>
-          </div>
-          <div className="modes-grid">
-            {MODES.map((mode) => (
-              <button key={mode.name} type="button" className="mode-card" onClick={() => startPlay(mode.era)}>
-                <img src={`./art/modes/${mode.art}.jpg`} alt="" loading="lazy" />
-                <span className="mode-card-shade" aria-hidden="true" />
-                <span className="mode-card-copy">
-                  <em>{mode.tag}</em>
-                  <strong>{mode.name}</strong>
-                </span>
-                <span className="mode-card-play" aria-hidden="true"><Play size={14} fill="currentColor" /></span>
-              </button>
-            ))}
-          </div>
-        </section>
-
         {/* ------------------------------------------------------------ ERAS */}
         <section id="eras" className="section eras-section">
           <div className="section-head">
             <div>
-              <span className="kicker">01 / The timeline</span>
-              <h2>Fifteen eras.<br /><em>Zero filler.</em></h2>
+              <span className="kicker">01 / Season</span>
+              <h2>Choose a season.<br /><em>Install the real build.</em></h2>
             </div>
             <div className="section-head-copy">
               <p>
-                Every drop from the very first landing to the finale is its own hand-tuned match. Pick a lane and the whole
-                island changes with it — sky, loot, storm and one signature perk.
+                Browse the season references, select one full package, then use Download / Play. The local launcher checks
+                the exact Engine build and installed capabilities rather than inventing a separate web version.
               </p>
               <div className="rail-controls">
                 <button type="button" onClick={() => scrollRail(-1)} aria-label="Scroll eras left"><ChevronLeft size={18} /></button>
@@ -339,16 +287,31 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
             </div>
           </div>
 
-          <div className="era-rail" ref={railRef} role="tablist" aria-label="Choose an era">
-            {ERAS.map((item) => (
+          <div className="era-rail" ref={railRef} role="tablist" aria-label="Choose a season">
+            {ERAS.map((item, index) => (
               <button
                 key={item.id}
+                id={`era-tab-${item.id}`}
                 type="button"
                 role="tab"
                 aria-selected={item.id === era.id}
+                aria-controls="era-panel"
+                tabIndex={item.id === era.id ? 0 : -1}
                 className={`era-pill ${item.id === era.id ? 'active' : ''}`}
                 style={{ ['--pill-accent' as string]: item.accent, ['--pill-secondary' as string]: item.accent2 }}
                 onClick={() => setEraId(item.id)}
+                onKeyDown={(event) => {
+                  let nextIndex: number | null = null;
+                  if (event.key === 'ArrowRight') nextIndex = (index + 1) % ERAS.length;
+                  else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + ERAS.length) % ERAS.length;
+                  else if (event.key === 'Home') nextIndex = 0;
+                  else if (event.key === 'End') nextIndex = ERAS.length - 1;
+                  if (nextIndex === null) return;
+                  event.preventDefault();
+                  const next = ERAS[nextIndex];
+                  setEraId(next.id);
+                  document.getElementById(`era-tab-${next.id}`)?.focus();
+                }}
               >
                 <span className="era-pill-top">
                   <span className="era-pill-code">{item.code}</span>
@@ -361,7 +324,7 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
             ))}
           </div>
 
-          <div className="era-detail" key={era.id}>
+          <div className="era-detail" id="era-panel" role="tabpanel" aria-labelledby={`era-tab-${era.id}`} key={era.id}>
             <div className="era-detail-stage">
               <EraStage era={era} />
             </div>
@@ -379,34 +342,41 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
               >
                 <span className="era-perk-icon" style={{ background: era.accent, color: '#0b0d0c' }}><Sparkles size={17} /></span>
                 <div>
-                  <span>Signature perk</span>
-                  <strong>{era.perk.name}</strong>
-                  <p>{era.perk.desc}</p>
+                  <span>Real Engine package</span>
+                  <strong>One full-season install</strong>
+                  <p>Download this complete season, then Play or open Locker. The selected build’s real capabilities are checked before launch.</p>
                 </div>
               </div>
 
               <div className="era-actions">
                 <button type="button" className="btn btn-lime btn-lg" onClick={() => startPlay(era.id)}>
-                  <Play size={17} fill="currentColor" /> Play {era.name} locally
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost-dark btn-lg"
-                  onClick={() => {
-                    const others = ERAS.filter((e) => e.id !== era.id);
-                    selectEra(others[Math.floor(Math.random() * others.length)].id);
-                  }}
-                >
-                  <Sparkles size={16} /> Shuffle era
+                  <Play size={17} fill="currentColor" /> Download / Play {era.label}
                 </button>
               </div>
 
               <div className="era-facts">
-                <div><span>Map</span><strong>{era.mapName}</strong></div>
-                <div><span>Lobby</span><strong>{era.bots} players</strong></div>
-                <div><span>Loot</span><strong>{era.loot >= 1.5 ? 'Generous' : era.loot >= 1.2 ? 'Balanced+' : 'Classic'}</strong></div>
-                <div><span>Storm</span><strong>×{era.storm.toFixed(2)}</strong></div>
+                <div><span>Chapter</span><strong>{era.chapter}</strong></div>
+                <div><span>Season</span><strong>{era.season}</strong></div>
+                <div><span>Build</span><strong>{era.build}</strong></div>
+                <div><span>Install</span><strong>One full season</strong></div>
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* -------------------------------------------------- CURATION */}
+        <section id="modes" className="section modes-section">
+          <div className="section-head">
+            <div>
+              <span className="kicker">02 / Curated by capability</span>
+              <h2>Best of the season.<br /><em>Only in the real Engine.</em></h2>
+            </div>
+            <div className="section-head-copy">
+              <p>
+                Battle Royale, Arena and tournament availability follows the selected Engine build’s capability report.
+                Best-of-season live events, including Thanos, are offered only when the exact real build and playlist
+                support them. Nothing is simulated as a separate browser game.
+              </p>
             </div>
           </div>
         </section>
@@ -421,14 +391,14 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
             <span /><span /><span /><span />
             <div className="final-cta-mark"><BrandMark size={58} /></div>
           </div>
-          <span className="kicker">06 / Your move</span>
+          <span className="kicker">05 / Your move</span>
           <h2>Ready to go <em>back?</em></h2>
-          <p>Pick an era. Connect local play. Open the full Engine on your own device.</p>
+          <p>Choose one full season. Download or Play the real Engine, then open Locker.</p>
           <div className="final-cta-actions">
             <button type="button" className="btn btn-lime btn-xl" onClick={() => startPlay(eraId)}>
-              <Play size={19} fill="currentColor" /> Play {era.name} locally <ArrowRight size={18} />
+              <Play size={19} fill="currentColor" /> Download / Play {era.label} <ArrowRight size={18} />
             </button>
-            <a className="btn btn-outline btn-xl" href="#eras"><RotateCcw size={17} /> Browse all 15 eras</a>
+            <a className="btn btn-outline btn-xl" href="#eras"><RotateCcw size={17} /> Browse season references</a>
           </div>
           <div className="final-cta-meta">
             <span><ShieldCheck size={14} /> Native-approved pairing</span>
@@ -447,9 +417,9 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
           <div className="footer-cols">
             <div>
               <span>Play</span>
-              <button type="button" onClick={() => startPlay(14)}>Nexus Rising</button>
-              <button type="button" onClick={() => startPlay(0)}>First Light</button>
-              <a href="#eras">All eras</a>
+              <button type="button" onClick={() => startPlay(14)}>Chapter 2 Season 4</button>
+              <button type="button" onClick={() => startPlay(0)}>Pre-season</button>
+              <a href="#eras">All season references</a>
             </div>
             <div>
               <span>Desktop</span>
@@ -469,7 +439,7 @@ export default function App({ onShowIndex, startCloudOnOpen = false }: { onShowI
           <span>© 2026 Rewynd. Independent project. Not affiliated with any game publisher. All trademarks are property of their respective owners.</span>
           <span className="footer-status">
             <CloudBadge />
-            <i className="pulse-dot" /> Local first · no browser arena
+            <i className="pulse-dot" /> One real Engine · local + GPU paths
           </span>
         </div>
       </footer>

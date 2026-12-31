@@ -116,11 +116,12 @@ curl -sI https://adiwaddy.github.io/rewynd-archive/sw.js | head -3
 Open the live URL and check:
 - the study workspace appears by default and contains no game marketing,
 - local notes and checklist actions work and persist without an account,
-- **Session access** or **Shift+R** → type `OPEN` → **Unlock web access** loads the full experience and opens CloudPlay,
+- **Session access** or **Shift+R** → type `OPEN` → **Unlock web access** loads the real Engine connector,
 - **Index** in the site header returns to the study workspace and clears the saved choice,
-- a direct `?play=1` link opens CloudPlay for launcher/deep-link compatibility,
-- every site play action opens CloudPlay; no button starts a local web arena,
-- CloudPlay still allocates a real Engine session when configured; unavailable sessions offer only retry/close,
+- Home → Season → Download/Play → Locker describes one full-season install at a time,
+- direct `?play=1` and site play actions open the same real Engine connector; no Battleworld or web-arena route exists,
+- local Play uses the installed real build; explicit GPU fallback allocates only when a runner is available, otherwise offers retry/close,
+- Battle Royale, Arena and tournament copy follows real build capabilities; Thanos is never presented as playable without exact Engine support,
 - `~` opens Focus Mode and `Esc` closes it; ending a CloudPlay session remains a separate action,
 - all four download buttons resolve to the release assets,
 - cached content works offline only after it has been loaded in that browser.

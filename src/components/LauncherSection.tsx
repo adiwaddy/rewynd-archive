@@ -14,21 +14,21 @@ const DOWNLOADS = {
 };
 
 const FEATURES = [
-  'Native Apple silicon & Intel builds, plus Windows 10/11',
-  'Secure Chrome pairing for local Engine status and Play',
-  'One-click Rewynd Engine install for macOS — no terminal or admin password',
-  'Local career/locker data and shared season chunk downloads',
+  'Home: one coherent season library',
+  'Season: download one complete build at a time',
+  'Play: open the installed real Engine locally',
+  'Locker: keep outfit choices on your device',
 ];
 
 export default function LauncherSection() {
   return (
     <section id="launcher" className="section launcher-section">
       <div className="launcher-copy">
-        <span className="kicker lime">04 / The launcher</span>
-        <h2>The full game.<br /><em>On your desktop.</em></h2>
+        <span className="kicker lime">03 / Download + Play</span>
+        <h2>One season.<br /><em>One real Engine.</em></h2>
         <p className="launcher-lead">
-          Rewynd Launcher pairs with Chrome through rewynd://play and a token-protected loopback bridge. It reports local
-          Engine and season status, opens the real client, and installs it on macOS from the Engine tab—no web-game substitute.
+          From Home, choose Season, download one full build, then Play or open Locker. Rewynd Launcher uses a token-protected
+          Chrome bridge for local status and Play; GPU streaming is a separate fallback only when a real runner is available.
         </p>
         <ul className="launcher-features">
           {FEATURES.map((feature) => (
@@ -72,7 +72,7 @@ export default function LauncherSection() {
         </div>
 
         <div className="launcher-meta">
-          <span><Sparkles size={13} /> Version 1.1.0 · all 15 eras</span>
+          <span><Sparkles size={13} /> Version 1.1.0 · one full season per install</span>
           <a href={DOWNLOADS.sums} target="_blank" rel="noreferrer"><ShieldCheck size={13} /> SHA-256 checksums</a>
           <a href="./downloads/install-mac.sh" download><Terminal size={13} /> Mac engine script</a>
         </div>
@@ -86,7 +86,7 @@ export default function LauncherSection() {
             <span>REWYND LAUNCHER</span>
             <span className="win-version">v1.1.0</span>
           </div>
-          <img src="./launcher-preview.png" alt="Rewynd Launcher home screen with official key art, featured modes and one-click play" loading="lazy" />
+          <img src="./launcher-preview.png" alt="Rewynd Launcher Home with the real season library and Play action" loading="lazy" />
         </div>
         <div className="launcher-window secondary engine">
           <div className="launcher-window-bar">
@@ -94,15 +94,15 @@ export default function LauncherSection() {
             <span>REWYND ENGINE</span>
             <span className="win-version">macOS</span>
           </div>
-          <img src="./launcher-engine.png" alt="Rewynd Launcher Engine tab installing the full local engine on macOS" loading="lazy" />
+          <img src="./launcher-engine.png" alt="Rewynd Launcher downloading one complete season package for the real Engine" loading="lazy" />
         </div>
-        <div className="launcher-window secondary locker">
+        <div id="locker" className="launcher-window secondary locker">
           <div className="launcher-window-bar">
             <span className="win-dots"><i /><i /><i /></span>
             <span>LOCKER</span>
-            <span className="win-version">15 / 15</span>
+            <span className="win-version">LOCAL</span>
           </div>
-          <img src="./launcher-locker.png" alt="Rewynd Launcher locker with all fifteen era outfits unlocked" loading="lazy" />
+          <img src="./launcher-locker.png" alt="Rewynd Launcher Locker with locally stored outfit choices" loading="lazy" />
         </div>
         <div className="launcher-tag tag-offline"><Zap size={14} /><span><strong>Real Engine</strong><em>desktop Play</em></span></div>
         <div className="launcher-tag tag-native"><Zap size={14} /><span><strong>One-click engine</strong><em>Rewynd Engine for Mac</em></span></div>

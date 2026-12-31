@@ -1,6 +1,6 @@
 # Rewynd
 
-**Press play on the past.** Rewynd streams the real Engine into Chrome through CloudPlay, with fifteen era selectors and a native desktop launcher for macOS and Windows.
+**Press play on the past.** Rewynd is one real Engine with a simple Home → Season → Download/Play → Locker flow. Install one full season at a time on macOS or Windows, with conditional GPU streaming as the other real-Engine path.
 
 - Live site: <https://adiwaddy.github.io/rewynd-archive/>
 - Downloads: [GitHub Releases v1.1.0](https://github.com/adiwaddy/rewynd-archive/releases/tag/v1.1.0)
@@ -20,19 +20,21 @@
 **Web access**
 - Polished study workspace by default, with working local notes and a study checklist.
 - Documented click or **Shift+R** action opens the instructions-based local unlock.
-- Unlock continues to real Engine CloudPlay; direct launcher/session links remain supported.
+- Unlock continues to the local-first real Engine connector; explicit GPU fallback and direct launcher/session links remain supported.
 - No claim of authentication, guaranteed school-network access or filter circumvention.
 
-**Real Engine CloudPlay**
-- Fifteen era selectors (ids `0–14`) feed real cloud-session allocation.
-- The full Rewynd Engine runs on an assigned remote GPU and streams into Chrome; there is no browser-arena fallback.
-- Session allocation, polling/realtime updates, live iframe streaming, cancellation and retry remain in `CloudPlay.tsx`.
+**Real Engine paths**
+- Fifteen season references (ids `0–14`) select full real-Engine packages; only one complete season is installed at a time.
+- Local Play pairs Chrome with Rewynd Launcher and opens the installed Engine on the same Mac or PC.
+- When a real GPU runner is available, CloudPlay can allocate the full Engine and stream it into Chrome. This is conditional infrastructure, not a claim that cloud is currently available.
+- Session allocation, capability-aware polling, secure owner capabilities, live iframe streaming, cancellation and retry remain in `CloudPlay.tsx`; there is no Battleworld or lightweight arena fallback.
+- Battle Royale, Arena and tournaments follow real build capabilities. Best-of-season live events, including Thanos, are offered only when the exact real build and playlist support them.
 - **Focus Mode** (`~` / backtick): opens an academic study note without presenting itself as a cloud-session controller. `Esc` closes it.
-- PWA: service worker caches the app shell and loaded content; offline study access depends on cached content and browser policy. Live play always needs the cloud service.
+- PWA: service worker caches the app shell and loaded content; offline study access depends on cached content and browser policy. GPU play always needs cloud connectivity; local play needs its full season package.
 
 **Desktop launcher**
-- Home, Eras, Locker, Downloads, News and Settings tabs.
-- Desktop Play targets the real Engine; the macOS Engine tab manages the local Engine installation.
+- Simple Home → Season → Download/Play → Locker flow, with one full-season install at a time.
+- Desktop Play targets the real Engine; the macOS Engine tab manages the selected full-season installation.
 - Stores launcher state in `rewynd-launcher.json` under the OS app-data folder.
 - Native macOS builds (Apple silicon + Intel) and Windows builds (NSIS installer + portable zip).
 
@@ -107,7 +109,7 @@ launcher/
 ## Owner notes
 
 - The public brand is **Rewynd**. Shipped UI uses only Rewynd names, art and wordmarks.
-- All fifteen eras, maps, outfits, official key art, mode art and the Rewynd Engine package are part of the Rewynd product line.
+- Fifteen season references, maps and Locker art provide selection context; the product flow is one full season per install, not fifteen simultaneous game installations.
 - “Unblocked” and “anonymous” cannot be guaranteed: school filters change and networks differ. See `SCHOOL_ACCESS.md` for practical mitigations.
 
 ## Season packs (no rebuild)

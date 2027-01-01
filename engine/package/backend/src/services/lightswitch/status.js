@@ -1,0 +1,1 @@
+import u from"express";import{requireAuth as c}from"../../accounts/auth.js";function a({tokens:r}){const t=u.Router();return t.get("/lightswitch/api/service/bulk/status",(e,s)=>{const i=[e.query.serviceId??[]].flat().map(String);s.json(i.map(o=>({serviceInstanceId:o,status:"UP"})))}),t}export{a as lightswitchRoutes};

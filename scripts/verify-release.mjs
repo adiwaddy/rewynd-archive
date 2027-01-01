@@ -145,7 +145,7 @@ if (checkRemote) {
   try {
     const raw = execFileSync(
       'gh',
-      ['release', 'view', tag, '--repo', 'adiwaddy/rewynd-archive', '--json', 'assets'],
+      ['release', 'view', tag, '--repo', 'adiwaddy/rewyndfn', '--json', 'assets'],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
     );
     assets = JSON.parse(raw).assets || [];

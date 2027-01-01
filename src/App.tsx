@@ -450,9 +450,9 @@ export default function App({ onShowIndex }: { onShowIndex: () => void }) {
             </div>
             <div>
               <span>Desktop</span>
-              <a href="https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-1.1.0-arm64.dmg" download>macOS · Apple silicon</a>
-              <a href="https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-1.1.0-x64.dmg" download>macOS · Intel</a>
-              <a href="https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Setup-1.1.0.exe" download>Windows installer</a>
+              <a href="https://github.com/adiwaddy/rewyndfn/releases/download/v1.1.0/Rewynd-1.1.0-arm64.dmg" download>macOS · Apple silicon</a>
+              <a href="https://github.com/adiwaddy/rewyndfn/releases/download/v1.1.0/Rewynd-1.1.0-x64.dmg" download>macOS · Intel</a>
+              <a href="https://github.com/adiwaddy/rewyndfn/releases/download/v1.1.0/Rewynd-Setup-1.1.0.exe" download>Windows installer</a>
             </div>
             <div>
               <span>Study</span>

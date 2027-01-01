@@ -1,0 +1,1 @@
+import{setRewardGraphConfig as e}from"../../../profiles/rewardgraphs.js";function i({req:r,session:a,profileId:t}){t==="athena"&&e(a,String(r.body?.rewardGraphId??""),r.body?.state??[])}export{i as setRewardGraphConfig};

@@ -1,25 +1,36 @@
+# Dependencies and generated web output
 node_modules/
 dist/
 .DS_Store
 *.log
 .vite/
+supabase/.temp/
 
-# Engine source/package (published as release assets, not in git)
-/engine/
+# Rewynd Engine: source, tests, manifests and game data belong in Git.
+# Large compiled distributions are preserved as GitHub Release assets.
+/engine/RewyndEngine.exe
+/engine/Rewynd-Engine-*.zip
+/engine/source/bin/
+/engine/source/obj/
+/engine/package/*.exe
+/engine/scripts/integrity-key.pem
 
-# Launcher
-launcher/node_modules/
+# Local backend keys/state (never publish private signing material)
+/engine/backend/access-key.local.json
+/engine/package/backend/access-key.local.json
+
+# Launcher dependencies and packaged distributions (Release assets)
 launcher/release/
 launcher/game/
-launcher/renderer/cosmetics/
 launcher/out/
+/*.dmg
 
 # Local env
 .env
 .env.local
 LAB.md
 
-# Cloud runner secrets/tools (never commit Supabase or stream credentials)
+# Cloud runner secrets/tools
 cloud/runner/.env
 cloud/runner/.venv/
 cloud/runner/.selkies/

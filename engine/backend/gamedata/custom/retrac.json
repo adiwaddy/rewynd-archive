@@ -1,0 +1,610 @@
+{
+ "about": "Project Retrac's custom cosmetics for 8.51 (their pak pakchunkRetrac851, read from its asset registry): only CL-6165369 knows them, any player who has the pak on their PC may switch them on for themselves (everyone), and the shop never sells them.",
+ "build": "6165369",
+ "everyone": true,
+ "paks": [
+  "pakchunkRetrac851-WindowsClient_P"
+ ],
+ "cosmetics": {
+  "AthenaBackpack:bid_415_techllama_retrac": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Loons"
+  },
+  "AthenaBackpack:bid_457_hoodiebandit_retrac": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Roundabout"
+  },
+  "AthenaBackpack:bid_507_donutplate_retrac": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Shurayuki"
+  },
+  "AthenaBackpack:bid_521_wildcat_retrac": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Sleek Strike"
+  },
+  "AthenaBackpack:bid_702_skirmishfemale_retrac": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Super Cab-Masher"
+  },
+  "AthenaBackpack:bid_902_headbandmale_retrac": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Scroll"
+  },
+  "AthenaCharacter:cid_434_athena_commando_f_stealthhonor_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Wonder"
+  },
+  "AthenaCharacter:cid_452_athena_commando_f_cyberfu_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Focus"
+  },
+  "AthenaCharacter:cid_453_athena_commando_f_glowbro_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "NiteBeam"
+  },
+  "AthenaCharacter:cid_583_athena_commando_f_noshhunter_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Jawbreaker"
+  },
+  "AthenaCharacter:cid_616_athena_commando_f_cavalrybandit_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Hush"
+  },
+  "AthenaCharacter:cid_619_athena_commando_f_techllama_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Brilliant Bomber"
+  },
+  "AthenaCharacter:cid_660_athena_commando_f_bandageninjablue_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Indigo Kuno"
+  },
+  "AthenaCharacter:cid_663_athena_commando_f_frogman_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Clash"
+  },
+  "AthenaCharacter:cid_674_athena_commando_f_hoodiebandit_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Iris"
+  },
+  "AthenaCharacter:cid_694_athena_commando_m_catburglar_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Midas"
+  },
+  "AthenaCharacter:cid_703_athena_commando_m_cyclone_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Travis Scott"
+  },
+  "AthenaCharacter:cid_704_athena_commando_f_lollipoptrickster_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Harley Quinn"
+  },
+  "AthenaCharacter:cid_736_athena_commando_f_donutdish_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Domino"
+  },
+  "AthenaCharacter:cid_737_athena_commando_f_donutplate_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Psylocke"
+  },
+  "AthenaCharacter:cid_748_athena_commando_f_hitman_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Siren"
+  },
+  "AthenaCharacter:cid_749_athena_commando_f_graffitiassassin_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Yellowjacket"
+  },
+  "AthenaCharacter:cid_753_athena_commando_f_hostile_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Rue"
+  },
+  "AthenaCharacter:cid_757_athena_commando_f_wildcat_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "WildCat"
+  },
+  "AthenaCharacter:cid_801_athena_commando_f_golfsummer_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Par Patroller"
+  },
+  "AthenaCharacter:cid_812_athena_commando_f_redridingsummer_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Summer Fable"
+  },
+  "AthenaCharacter:cid_842_athena_commando_f_hightowerhoneydew_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Jennifer Walters"
+  },
+  "AthenaCharacter:cid_848_athena_commando_f_darkninjapurple_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Dread Fate"
+  },
+  "AthenaCharacter:cid_899_athena_commando_f_poison_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Grimoire"
+  },
+  "AthenaCharacter:cid_a_024_athena_commando_f_skirmish_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Chun-Li"
+  },
+  "AthenaCharacter:cid_a_034_athena_commando_f_catburglar_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Marigold"
+  },
+  "AthenaCharacter:cid_a_040_athena_commando_f_temple_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Lara Croft"
+  },
+  "AthenaCharacter:cid_a_202_athena_commando_f_division_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Kor"
+  },
+  "AthenaCharacter:cid_a_261_athena_commando_m_headband_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Naruto Uzumaki"
+  },
+  "AthenaCharacter:cid_clubpengin_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Penguin"
+  },
+  "AthenaCharacter:cid_iza_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Cyanite Striker"
+  },
+  "AthenaCharacter:cid_jurassicarchaeologysummer_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Scuba Crystal"
+  },
+  "AthenaCharacter:cid_mineluke_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Mineluke"
+  },
+  "AthenaCharacter:cid_obey_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Obey"
+  },
+  "AthenaCharacter:cid_petergriffin_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Peter Griffin"
+  },
+  "AthenaCharacter:cid_skeleton_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Skeleton"
+  },
+  "AthenaCharacter:character_fearlessflighthero_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Spider-Man (Miles Morales)"
+  },
+  "AthenaCharacter:character_hitmanfncs": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Champion Siren"
+  },
+  "AthenaCharacter:character_phonecharger_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "GREEN ROOTS BILLIE"
+  },
+  "AthenaCharacter:character_rosedust_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Spider-Gwen"
+  },
+  "AthenaCharacter:character_skippingclouds_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Michael Myers"
+  },
+  "AthenaCharacter:character_stallionaviator_retrac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Polo Prodigy"
+  },
+  "AthenaDance:eid_7rings_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "7 Rings"
+  },
+  "AthenaDance:eid_adoration_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Cupid's Arrow"
+  },
+  "AthenaDance:eid_affection_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Make Some Waves"
+  },
+  "AthenaDance:eid_affluent_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Show Ya"
+  },
+  "AthenaDance:eid_aloha_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "It's a Vibe"
+  },
+  "AthenaDance:eid_banknotes_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Fast Flex"
+  },
+  "AthenaDance:eid_bboomv1_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "BBoom BBoom (Part 1)"
+  },
+  "AthenaDance:eid_bboomv2_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "BBoom BBoom (Part 2)"
+  },
+  "AthenaDance:eid_billybounce_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Billy Bounce"
+  },
+  "AthenaDance:eid_blueapparel_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Fast Feet"
+  },
+  "AthenaDance:eid_blueberry_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Blueberry Faygo"
+  },
+  "AthenaDance:eid_bollywood_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Bhangra Boogie"
+  },
+  "AthenaDance:eid_boysaliar_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Boy's a Liar"
+  },
+  "AthenaDance:eid_bulletproof_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Run It Down"
+  },
+  "AthenaDance:eid_cadaver_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Boney Bounce"
+  },
+  "AthenaDance:eid_callmemaybe_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Call Me Maybe"
+  },
+  "AthenaDance:eid_camouflage_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Dancin' Domino"
+  },
+  "AthenaDance:eid_cherish_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Bounce Wit' It"
+  },
+  "AthenaDance:eid_chickenleg_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Snare Solo"
+  },
+  "AthenaDance:eid_chilled_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Drippin' Flavor"
+  },
+  "AthenaDance:eid_competitor_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Night Out"
+  },
+  "AthenaDance:eid_coping_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Copines"
+  },
+  "AthenaDance:eid_darling_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Boo'd Up Groove"
+  },
+  "AthenaDance:eid_deceiver_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Boy's a Liar"
+  },
+  "AthenaDance:eid_delirious_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Reaper's Showtime"
+  },
+  "AthenaDance:eid_destiny_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Go With the Flow"
+  },
+  "AthenaDance:eid_devotion_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Without You"
+  },
+  "AthenaDance:eid_dontsneeze_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Smeeze"
+  },
+  "AthenaDance:eid_downthedrain_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Down the Drain"
+  },
+  "AthenaDance:eid_downward_8gzua_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Stuck"
+  },
+  "AthenaDance:eid_dudu_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Du-Du Du-Du"
+  },
+  "AthenaDance:eid_ellefrance_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Elle est bonne sa mère"
+  },
+  "AthenaDance:eid_exquisite_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Carefree"
+  },
+  "AthenaDance:eid_galaxylevel_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Click Click Flash"
+  },
+  "AthenaDance:eid_goodbye_upbeat_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Jubi Slide"
+  },
+  "AthenaDance:eid_griddles_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Get Griddy"
+  },
+  "AthenaDance:eid_heavyroardance_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Real Slim Shady"
+  },
+  "AthenaDance:eid_heymama_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Hey Mama"
+  },
+  "AthenaDance:eid_hoist_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Jump Rope Jig"
+  },
+  "AthenaDance:eid_hotpink_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Say So"
+  },
+  "AthenaDance:eid_indiebucket_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "BeatzBunny"
+  },
+  "AthenaDance:eid_januarybop_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Jabba Switchway"
+  },
+  "AthenaDance:eid_jockey_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Start it Up"
+  },
+  "AthenaDance:eid_jumpstyledance_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Springy"
+  },
+  "AthenaDance:eid_lasagnadance_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Lazer Blast"
+  },
+  "AthenaDance:eid_letsbegin_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Don't Start Now"
+  },
+  "AthenaDance:eid_lilsplit_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Do the 'Split"
+  },
+  "AthenaDance:eid_magicman_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Verve"
+  },
+  "AthenaDance:eid_marvelous_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Walkin' Pretty"
+  },
+  "AthenaDance:eid_maskoff_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Mask Off"
+  },
+  "AthenaDance:eid_medicinal_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "No Cure"
+  },
+  "AthenaDance:eid_minelukeshuffle_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Mineluke Shuffle"
+  },
+  "AthenaDance:eid_mood_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Mood"
+  },
+  "AthenaDance:eid_moveyourhands_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Move Your Hands"
+  },
+  "AthenaDance:eid_phuthon_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Phut Hon"
+  },
+  "AthenaDance:eid_poppyv1_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Poppy (Part 1)"
+  },
+  "AthenaDance:eid_poppyv2_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Poppy (Part 2)"
+  },
+  "AthenaDance:eid_promenade_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Bust a Move"
+  },
+  "AthenaDance:eid_prosper_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Perfect Score"
+  },
+  "AthenaDance:eid_punctual_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Pump Me Up"
+  },
+  "AthenaDance:eid_reign_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "You're a Winner"
+  },
+  "AthenaDance:eid_rememberme_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Forget me not"
+  },
+  "AthenaDance:eid_repetition_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Social Climber"
+  },
+  "AthenaDance:eid_richscholar_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Rich Scholar"
+  },
+  "AthenaDance:eid_ringer_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Back On 74"
+  },
+  "AthenaDance:eid_sandwichbop_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Go Mufasa"
+  },
+  "AthenaDance:eid_saxobeat_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Mr. Saxobeat"
+  },
+  "AthenaDance:eid_seetinh_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "See Tinh"
+  },
+  "AthenaDance:eid_shadowsinmyroom_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Shadows in my room"
+  },
+  "AthenaDance:eid_shimmy_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Starlit"
+  },
+  "AthenaDance:eid_skippingclouds_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Live From Haddonfield"
+  },
+  "AthenaDance:eid_snowknight_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Flashback Breakdown"
+  },
+  "AthenaDance:eid_spectacular_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "GOATed"
+  },
+  "AthenaDance:eid_speeddial_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Popular Vibe"
+  },
+  "AthenaDance:eid_stringdance_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Party Hips"
+  },
+  "AthenaDance:eid_sunmelt_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Bizcochito"
+  },
+  "AthenaDance:eid_sweetshot_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Sweet Shot"
+  },
+  "AthenaDance:eid_tally_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Steady"
+  },
+  "AthenaDance:eid_tonal_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Dance Monkey"
+  },
+  "AthenaDance:eid_trajectory_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "The Squabble"
+  },
+  "AthenaDance:eid_twistdaytona_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Rollie"
+  },
+  "AthenaDance:eid_undead_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Evil Plan"
+  },
+  "AthenaDance:eid_vicdance102_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Victory Dance 102"
+  },
+  "AthenaDance:eid_vicdance112_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Victory Dance 112"
+  },
+  "AthenaDance:eid_vicdance114_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Victory Dance 114"
+  },
+  "AthenaDance:eid_vicdance116_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Victory Dance 116"
+  },
+  "AthenaDance:eid_vivid_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "In Da Party"
+  },
+  "AthenaDance:eid_voidredemption_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "I'm a Mystery"
+  },
+  "AthenaDance:eid_whisk_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Classy"
+  },
+  "AthenaDance:eid_zebrascramble_retrac": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Surfin' Bird"
+  },
+  "AthenaMusicPack:musicpack_anders_retrac": {
+   "class": "AthenaMusicPackItemDefinition",
+   "name": "Anders"
+  },
+  "AthenaMusicPack:musicpack_bonne_retrac": {
+   "class": "AthenaMusicPackItemDefinition",
+   "name": "Elle est bonne sa mère"
+  },
+  "AthenaMusicPack:musicpack_fmoddiss_retrac": {
+   "class": "AthenaMusicPackItemDefinition",
+   "name": "FMod DissTrack"
+  },
+  "AthenaMusicPack:musicpack_fleece_retrac": {
+   "class": "AthenaMusicPackItemDefinition",
+   "name": "Balanci Fleece"
+  },
+  "AthenaMusicPack:musicpack_indiebucket_retrac": {
+   "class": "AthenaMusicPackItemDefinition",
+   "name": "Race to the Horizon"
+  },
+  "AthenaMusicPack:musicpack_metamorphosis_retrac": {
+   "class": "AthenaMusicPackItemDefinition",
+   "name": "Metamorphosis (Sped Up)"
+  },
+  "AthenaMusicPack:musicpack_rich_retrac": {
+   "class": "AthenaMusicPackItemDefinition",
+   "name": "Rich Scholar"
+  },
+  "AthenaMusicPack:musicpack_sea_retrac": {
+   "class": "AthenaMusicPackItemDefinition",
+   "name": "Sea Of Problems"
+  },
+  "AthenaPickaxe:pickaxe_bonewand_retrac": {
+   "class": "AthenaPickaxeItemDefinition",
+   "name": "Skully Sceptre"
+  },
+  "AthenaPickaxe:pickaxe_id_343_hoodiebanditfemale_retrac": {
+   "class": "AthenaPickaxeItemDefinition",
+   "name": "Pop Axe"
+  },
+  "AthenaPickaxe:pickaxe_id_363_lollipoptricksterfemale_retrac": {
+   "class": "AthenaPickaxeItemDefinition",
+   "name": "Harley Hitter"
+  },
+  "AthenaPickaxe:pickaxe_id_376_fncs_retrac": {
+   "class": "AthenaPickaxeItemDefinition",
+   "name": "The Axe of Champions"
+  },
+  "AthenaPickaxe:pickaxe_id_599_cavernfemale_retrac": {
+   "class": "AthenaPickaxeItemDefinition",
+   "name": "Catwoman's Grappling Claw"
+  }
+ }
+}

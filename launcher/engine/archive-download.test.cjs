@@ -26,7 +26,7 @@ const {
 } = require('./season-package.cjs');
 
 async function temporary(run) {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'rewynd-archive-test-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'rewyndfn-test-'));
   try { return await run(dir); }
   finally { await fs.rm(dir, { recursive: true, force: true }); }
 }

@@ -1,0 +1,1 @@
+import{getQuest as r}from"../gamedata/quests.js";import{birthday2020 as e,isEventActive as s}from"./events.js";const a=["anniversaryquest_2020_kill_cake_sploders","anniversaryquest_2019_complete_cake_repeatable"],n=()=>s(e)?a.filter(t=>r(t)):[];export{e as birthday2020,n as birthday2020EventQuests,a as birthday2020Quests};

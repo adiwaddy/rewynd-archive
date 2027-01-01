@@ -1,0 +1,1 @@
+import{claimCollectedResources as e}from"../../../research/collector.js";function m({req:o,session:l,notifications:c}){e(l,o.body?.collectorsToClaim??o.body?.CollectorsToClaim??[],c)}export{m as claimCollectedResources};

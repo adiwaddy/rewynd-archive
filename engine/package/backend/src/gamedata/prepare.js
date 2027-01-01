@@ -1,0 +1,1 @@
+import{prepareForeignTemplates as r}from"./templates.js";let e=null;function p(){return e??=r().finally(()=>e=null),e}const n=/^\/rewyndhq\/api\/(game|storefront|admin\/account)\//i;function l(a,o,t){if(!e||!n.test(a.path))return t();e.then(()=>t(),()=>t())}export{p as prepareGameData,l as waitForGameData};

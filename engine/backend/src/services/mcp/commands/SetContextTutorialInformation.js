@@ -1,0 +1,1 @@
+const u=29;function a({req:e,profile:r,tracker:i,profileId:s}){if(s!=="athena")return;const t=e.body?.index,n=e.body?.count;if(!Number.isInteger(t)||t<0||t>=29||!Number.isInteger(n)||n<0)return;const o=`context_tutorial_${t}`;r.stats.attributes[o]!==n&&i.setStat(o,n)}export{a as setContextTutorialInformation};

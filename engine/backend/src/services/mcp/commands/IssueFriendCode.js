@@ -1,0 +1,1 @@
+import{issueFriendCode as i}from"../../../profiles/friendcodes.js";function r({req:e,session:o,notifications:s,context:d}){s.push(i(o,d.friendCodes,e.body?.codeTokenType))}export{r as issueFriendCode};

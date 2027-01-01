@@ -1,0 +1,1 @@
+async function a(n,e){const o=[],r=c();for(const t of n)await r(),o.push(e(t));return o}const s=20;function c(){let n=performance.now();return async()=>{performance.now()-n<=s||(await new Promise(e=>setImmediate(e)),n=performance.now())}}export{a as inSlices,c as slices};

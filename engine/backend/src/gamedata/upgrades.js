@@ -1,0 +1,1 @@
+import{perBuild as a}from"./read.js";const l=a(e=>{const{levelCosts:r={},recycleXp:s={},recipes:p={},ratings:t={},disassembleRecipes:c={},craftingRecipes:i={}}=e("upgrades",{});return{levelCosts:r,recycleXp:s,recipes:p,ratings:t,disassembleRecipes:c,craftingRecipes:i}});export{l as upgradeData};

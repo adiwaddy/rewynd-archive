@@ -9,6 +9,12 @@ const matchmakingTicketTtlMs = 5 * 60 * 1000;
 const allowedClockSkewMs = 30 * 1000;
 const ticketIdPattern = /^[a-f0-9]{32}$/;
 const identifierPattern = /^[A-Za-z0-9_-]{1,64}$/;
+const matchmakingChecksumFor = (payload, signature) => crypto.createHash("sha1")
+  .update(Buffer.from(payload.slice(10, 20) + "Don'tMessWithMMS" + signature.slice(2, 10), "utf16le"))
+  .digest()
+  .subarray(2, 10)
+  .toString("hex")
+  .toUpperCase();
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const stringListIsValid = (value) => Array.isArray(value)
@@ -66,12 +72,16 @@ function createTicketCodec({
   }
 
   function read(authorization) {
-    const [scheme, ticketType, payload, signature, ...extra] = String(authorization ?? "").split(" ");
+    const [scheme, ticketType, payload, signature, checksum, ...extra] = String(authorization ?? "").split(" ");
     if (scheme !== "Epic-Signed" || !ticketType || !payload || !signature || extra.length > 0) return null;
 
     const expected = Buffer.from(signatureFor(payload));
     const received = Buffer.from(signature);
     if (expected.length !== received.length || !crypto.timingSafeEqual(expected, received)) return null;
+    const expectedChecksum = Buffer.from(matchmakingChecksumFor(payload, signature));
+    const receivedChecksum = Buffer.from(checksum ?? "");
+    if (checksum !== undefined && (expectedChecksum.length !== receivedChecksum.length
+      || !crypto.timingSafeEqual(expectedChecksum, receivedChecksum))) return null;
 
     try {
       const ticket = JSON.parse(Buffer.from(payload, "base64").toString("utf8"));

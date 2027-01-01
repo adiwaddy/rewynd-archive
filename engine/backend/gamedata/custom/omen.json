@@ -1,0 +1,715 @@
+{
+ "about": "Omen's custom cosmetics (paks pakchunk2000 and pakchunk2001, read from their AssetRegistry.bin): only CL-4019403 (3.6) knows them, only a verified DEV is given them, and the shop never sells them.",
+ "build": "4019403",
+ "paks": [
+  "pakchunk2000-WindowsClient",
+  "pakchunk2001-WindowsClient"
+ ],
+ "cosmetics": {
+  "AthenaBackpack:bid_android_f": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Logic Drive",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_llamurai": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Llamurai Quiver",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_lotusassassin_f": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Petal Piercer",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_lotusassassin_f_shurikenmaster": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Petal Piercer",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_lotusassassin_m": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Assassin's Arsenal",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_lotusassassin_m_fleetfoot": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Assassin's Arsenal",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_neonsarah": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Synthwave Pack",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_neonsarah_chrome": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Synthwave Pack",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_neonsarah_overdrive": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Synthwave Pack",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_omen_blackwukong": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Black Gourd",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_omen_jinglejess": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Stuffed Stocking",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_omen_spearmintsatchel": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Spearmint Satchel",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_omen_tinseltoes": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Combat Wreath",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_omen_whitecrystalwukong": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Crystal Gourd",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_recon_pack": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "SpeedSiren",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_reconblue": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Frontline Pack",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_speedsiren_m": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Recon Shell",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_assassinsarah": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Silent Sheath",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_assassinsarah_sr": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Silent Sheath",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_brawlerluna": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Brawler's Bundle",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_brawlerluna_sr": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Brawler's Bundle",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_deadlybladecrash": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Twin Scabbard",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_deadlybladecrash_sr": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Twin Scabbard",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_dragonscorch": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Dragon Sheath",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_dragonscorch_vr": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Dragon Sheath",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_eagleeye": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Scout Pack",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_eagleeye_vr": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Scout Pack",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_enforcergrizzly": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Enforcer Pack",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_enforcergrizzly_vr": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Enforcer Pack",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_fragmentjess": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Shard Pack",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_renegade": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Renegade Shield",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_renegade_vr": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Renegade Shield",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_sarahclaus": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Gift Sack",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_sarahclaus_green": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Gift Sack",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_sarahclaus_vr": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Gift Sack",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_shockgunnerbuzz": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Capacitor",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_shockgunnergrizzly": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Power Cell",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_skirmisheredge": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Skirmish Sheath",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_skirmisheredge_vr": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Skirmish Sheath",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_stonefootcrash": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Stonefoot Pack",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_stonefootcrash_vr": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Stonefoot Pack",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_strikerac": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Bankroll",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_trailblasterbuzz": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Spray Pack",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_stw_trailblasterbuzz_vr": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Spray Pack",
+   "rarity": "Quality"
+  },
+  "AthenaBackpack:bid_xbox_m": {
+   "class": "AthenaBackpackItemDefinition",
+   "name": "Vanguard Pack",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_android_f": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Wirehead",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_android_f_glitch": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Wirehead",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_birthday2018": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Birthday Brawler",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_blackout": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Blackout",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_cookiesncreme": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Cookies N' Creme",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_galaxyf": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Celestia",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_kernel": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Kernel Reflex",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_llamurai": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Llamurai",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_llamurai_lootllama": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Llamurai",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_lotusassassin_f": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Lotus Striker",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_lotusassassin_f_shurikenmaster": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Lotus Striker",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_lotusassassin_m": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Lotus Assassin",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_lotusassassin_m_fleetfoot": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Lotus Assassin",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_neonninja_f": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Neon",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_neonsarah": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Synthwave Striker",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_neonsarah_chrome": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Synthwave Striker",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_neonsarah_overdrive": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Synthwave Striker",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_oldmoney": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Old Money Blackout",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_omen_blackwukong": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "PanPan's Black Wukong",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_omen_goldblackout": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Gold Blackout",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_omen_jinglejess": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Jingle Jess",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_omen_jinglejess_holly": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Jingle Jess",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_omen_mintybomber": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Minty Bomber",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_omen_mintyops": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Minty Ops",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_omen_tinseltoes": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Tinseltoes",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_omen_tinseltoes_candycane": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Tinseltoes",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_omen_whitecrystalwukong": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "White Crystal Wukong",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_omensarahhotep": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Sarah Hotep",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_omensarahhotep_cursed": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Sarah Hotep",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_omensarahhotep_ember": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Sarah Hotep",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_reconblue": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Frontline Expert",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_reconblue_nightops": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Frontline Expert",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_reconblue_offduty": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Frontline Expert",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_speedsiren_f": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Recon Racer",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_speedsiren_m": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Recon Scout",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_assassinsarah": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Assassin",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_assassinsarah_sr": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Assassin",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_bloodfinder": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Bloodfinder",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_brawlerluna": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Luna",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_brawlerluna_sr": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Luna",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_deadlybladecrash": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Crash",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_deadlybladecrash_sr": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Crash",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_dragonscorch": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Ember Fang",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_dragonscorch_vr": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Ember Fang",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_eagleeye": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Eagle Eye",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_eagleeye_vr": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Eagle Eye",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_enforcergrizzly": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Grizzly",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_enforcergrizzly_r": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Grizzly",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_enforcergrizzly_vr": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Grizzly",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_fragmentjess": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Fragment",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_jadesarah": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Jade Assassin",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_renegade": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Renegade",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_renegade_vr": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Renegade",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_sarahclaus": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Sarah Claus",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_sarahclaus_green": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Sarah Claus",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_sarahclaus_vr": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Sarah Claus",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_shockgunnerbuzz": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Live Wire",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_shockgunnergrizzly": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Overcharge",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_skirmisheredge": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Edge",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_skirmisheredge_r": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Edge",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_skirmisheredge_vr": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Edge",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_stonefootcrash": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Stonefoot",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_stonefootcrash_r": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Stonefoot",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_stonefootcrash_vr": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Stonefoot",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_strikerac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "High Roller",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_trailblasterbuzz": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Trailblaster",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_trailblasterbuzz_vr": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Trailblaster",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_stw_trailblazerac": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Trailblazer",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_tung": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Tung",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_xbox_m": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Verdant Vanguard",
+   "rarity": "Quality"
+  },
+  "AthenaCharacter:cid_xbox_m_overgrown": {
+   "class": "AthenaCharacterItemDefinition",
+   "name": "Verdant Vanguard",
+   "rarity": "Quality"
+  },
+  "AthenaDance:eid_omen_lightup": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Light Up",
+   "rarity": "Quality"
+  },
+  "AthenaDance:eid_omen_placeholder1": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Coming Soon",
+   "rarity": "Quality"
+  },
+  "AthenaDance:eid_omen_placeholder2": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Coming Soon",
+   "rarity": "Quality"
+  },
+  "AthenaDance:eid_omen_snowshaker": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Snowshaker",
+   "rarity": "Quality"
+  },
+  "AthenaDance:eid_omen_taketheelf": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Take The Elf",
+   "rarity": "Quality"
+  },
+  "AthenaDance:eid_playereleven": {
+   "class": "AthenaDanceItemDefinition",
+   "name": "Introducing...",
+   "rarity": "Quality"
+  },
+  "AthenaGlider:glider_omen_holiday": {
+   "class": "AthenaGliderItemDefinition",
+   "name": "Holiday Glider",
+   "rarity": "Quality"
+  },
+  "AthenaLoadingScreen:lsid_omen_frontlineexpert": {
+   "class": "AthenaLoadingScreenItemDefinition",
+   "name": "Frontline Expert",
+   "rarity": "Quality"
+  },
+  "AthenaLoadingScreen:lsid_omen_gingerblaster": {
+   "class": "AthenaLoadingScreenItemDefinition",
+   "name": "Ginger Blaster",
+   "rarity": "Quality"
+  },
+  "AthenaLoadingScreen:lsid_omen_gingerbreadpistol": {
+   "class": "AthenaLoadingScreenItemDefinition",
+   "name": "Gingerbread Pistol",
+   "rarity": "Quality"
+  },
+  "AthenaLoadingScreen:lsid_omen_jinglejess": {
+   "class": "AthenaLoadingScreenItemDefinition",
+   "name": "Jingle All the Way",
+   "rarity": "Quality"
+  },
+  "AthenaLoadingScreen:lsid_omen_llamurai": {
+   "class": "AthenaLoadingScreenItemDefinition",
+   "name": "Llamurai",
+   "rarity": "Quality"
+  },
+  "AthenaLoadingScreen:lsid_omen_sarahclaus": {
+   "class": "AthenaLoadingScreenItemDefinition",
+   "name": "Mrs. Claus",
+   "rarity": "Quality"
+  },
+  "AthenaLoadingScreen:lsid_omen_synthwavestriker": {
+   "class": "AthenaLoadingScreenItemDefinition",
+   "name": "Synthwave Striker",
+   "rarity": "Quality"
+  },
+  "AthenaLoadingScreen:lsid_omen_verdantvanguard": {
+   "class": "AthenaLoadingScreenItemDefinition",
+   "name": "Verdant Vanguard",
+   "rarity": "Quality"
+  },
+  "AthenaLoadingScreen:lsid_omen_wirehead": {
+   "class": "AthenaLoadingScreenItemDefinition",
+   "name": "Wirehead",
+   "rarity": "Quality"
+  },
+  "AthenaPickaxe:pickaxe_id_dragonsword": {
+   "class": "AthenaPickaxeItemDefinition",
+   "name": "Dragon's Tooth",
+   "rarity": "Quality"
+  },
+  "AthenaPickaxe:pickaxe_id_katana_founders": {
+   "class": "AthenaPickaxeItemDefinition",
+   "name": "Blazing Masamune",
+   "rarity": "Quality"
+  },
+  "AthenaPickaxe:pickaxe_id_lockjaw_blackgold": {
+   "class": "AthenaPickaxeItemDefinition",
+   "name": "Raider's Revenge",
+   "rarity": "Quality"
+  },
+  "AthenaPickaxe:pickaxe_id_neonscythe": {
+   "class": "AthenaPickaxeItemDefinition",
+   "name": "Neon Scythe",
+   "rarity": "Quality"
+  },
+  "AthenaPickaxe:pickaxe_id_omen_freshbreaker": {
+   "class": "AthenaPickaxeItemDefinition",
+   "name": "Freshbreaker",
+   "rarity": "Quality"
+  },
+  "AthenaPickaxe:pickaxe_id_omen_rosegoldscythe": {
+   "class": "AthenaPickaxeItemDefinition",
+   "name": "Rosegold Scythe",
+   "rarity": "Quality"
+  },
+  "AthenaPickaxe:pickaxe_id_stw_breachingbar": {
+   "class": "AthenaPickaxeItemDefinition",
+   "name": "Breaching Bar",
+   "rarity": "Quality"
+  },
+  "AthenaPickaxe:pickaxe_id_stw_claxe": {
+   "class": "AthenaPickaxeItemDefinition",
+   "name": "Claxe",
+   "rarity": "Quality"
+  },
+  "AthenaPickaxe:pickaxe_id_stw_treeoflight": {
+   "class": "AthenaPickaxeItemDefinition",
+   "name": "Tree of Light",
+   "rarity": "Quality"
+  }
+ }
+}

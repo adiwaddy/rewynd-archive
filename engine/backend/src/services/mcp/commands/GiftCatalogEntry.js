@@ -1,0 +1,1 @@
+import{giveCatalogGift as i}from"../../../store/gifting.js";import{findOffer as a}from"../../../store/catalog.js";function m({req:f,session:o,sessionFor:t,context:r}){i({req:f,session:o,sessionFor:t,context:r,offer:a(f.body?.offerId)})}export{m as giftCatalogEntry};

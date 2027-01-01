@@ -1,0 +1,1 @@
+function u({req:r,session:o}){const t=String(r.body?.counterName??"");if(!t)return;const e=o.profile("profile0"),n=e.profile.stats.attributes.named_counters??{},c=(n[t]?.currentCount??0)+1;e.setStat("named_counters",{...n,[t]:{currentCount:c,lastIncrementedTime:new Date().toISOString()}})}export{u as incrementNamedCounterStat};

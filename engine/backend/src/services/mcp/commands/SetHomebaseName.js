@@ -1,0 +1,1 @@
+function m({req:a,session:s}){const e=a.body?.homebaseName;if(typeof e!="string")return;const t=s.profile("profile0"),o=t.profile.stats.attributes.homebase;o.townName!==e&&t.setStat("homebase",{...o,townName:e})}export{m as setHomebaseName};

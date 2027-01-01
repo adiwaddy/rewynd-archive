@@ -1,0 +1,1790 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Window x:Class="ReTilted.Launcher.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:views="clr-namespace:ReTilted.Launcher.Views" Title="RewyndFN" Width="1360" Height="820" MinWidth="1180" MinHeight="680" WindowStartupLocation="CenterScreen" Background="{DynamicResource InkBrush}" FontFamily="{DynamicResource BodyFont}" Icon="Assets/rewynd.ico" UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType" TextOptions.TextHintingMode="Fixed" xmlns:launcher="clr-namespace:ReTilted.Launcher">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+  </WindowChrome.WindowChrome>
+  <Grid Name="Root" ClipToBounds="True" Background="{DynamicResource InkBrush}" Loaded="OnShellLoaded">
+    <Grid.RowDefinitions>
+      <RowDefinition Name="TopRow" Height="44" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Name="RailColumn" Width="232" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <Grid Name="KeyArt" Row="1" Column="1" ClipToBounds="True" IsHitTestVisible="False">
+      <Image Name="BannerArt" Source="Assets/hero-s10.jpg" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" Opacity="{DynamicResource ArtOpacity}" RenderTransformOrigin="0.6,0.5">
+        <UIElement.RenderTransform>
+          <ScaleTransform x:Name="BannerZoom" />
+        </UIElement.RenderTransform>
+      </Image>
+      <Border Name="ArtFadeSide">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="{DynamicResource InkFF}" Offset="0" />
+            <GradientStop Color="{DynamicResource InkF2}" Offset="0.45" />
+            <GradientStop Color="{DynamicResource Ink99}" Offset="0.72" />
+            <GradientStop Color="{DynamicResource Ink00}" Offset="0.95" />
+          </LinearGradientBrush>
+        </Border.Background>
+      </Border>
+      <Border Name="ArtFadeFoot">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="{DynamicResource Ink00}" Offset="0.45" />
+            <GradientStop Color="{DynamicResource InkF2}" Offset="1" />
+          </LinearGradientBrush>
+        </Border.Background>
+      </Border>
+      <Border Name="PageScrim" Background="{DynamicResource InkBrush}" Opacity="0.86" Visibility="Collapsed" />
+      <views:SeasonalFx x:Name="SeasonFx" />
+    </Grid>
+    <Border Name="TopBar" Grid.Row="0" Grid.Column="1" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Name="TopLeft" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+          <Button Name="BackButton" Style="{StaticResource TopIcon}" Tag="{StaticResource IconBack}" ToolTip="Back" AutomationProperties.Name="Back" WindowChrome.IsHitTestVisibleInChrome="True" Click="OnNavBack" />
+          <Button Name="ForwardButton" Style="{StaticResource TopIcon}" Tag="{StaticResource IconForward}" ToolTip="Forward" AutomationProperties.Name="Forward" WindowChrome.IsHitTestVisibleInChrome="True" Click="OnNavForward" />
+          <Border Name="DevBadge" Visibility="Collapsed" CornerRadius="6" Padding="10,3" Margin="12,0,0,0" VerticalAlignment="Center" ToolTip="You're signed in with a DEV account">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#FFFFD23F" Offset="0" />
+                <GradientStop Color="#FFFF7A1A" Offset="1" />
+              </LinearGradientBrush>
+            </Border.Background>
+            <TextBlock Text="DEV LAUNCHER" FontSize="11" FontWeight="ExtraBold" Foreground="#FF1C1002" />
+          </Border>
+          <Button Name="TesterChip" Visibility="Collapsed" Margin="8,0,0,0" VerticalAlignment="Center" Cursor="Hand" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Open tester settings here" Click="OnTesterChip">
+            <TextBlock Name="TesterChipText" Text="TESTER TOOLS" FontSize="11" FontWeight="ExtraBold" Foreground="#FF3A1428" />
+            <Control.Template>
+              <ControlTemplate TargetType="{x:Type Button}">
+                <Border Name="Bd" CornerRadius="6" Padding="10,3" Background="{TemplateBinding Control.Background}">
+                  <ContentPresenter />
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="UIElement.IsMouseOver" Value="True">
+                    <Setter TargetName="Bd" Property="UIElement.Opacity" Value="0.85" />
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Control.Template>
+          </Button>
+        </StackPanel>
+        <Border Name="SearchShell" Grid.Column="1" MaxWidth="380" Margin="16,0" HorizontalAlignment="Stretch" Height="30" CornerRadius="8" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="12,0" WindowChrome.IsHitTestVisibleInChrome="True">
+          <DockPanel>
+            <Path DockPanel.Dock="Left" Data="{StaticResource IconSearch}" Fill="{DynamicResource MutedBrush}" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" />
+            <Grid Margin="10,0,0,0">
+              <TextBlock Name="SearchHint" Text="Find a player" Foreground="{DynamicResource MutedBrush}" FontSize="13" VerticalAlignment="Center" IsHitTestVisible="False" />
+              <TextBox Name="SearchBox" Background="#00FFFFFF" BorderThickness="0" Padding="0" FontSize="13" VerticalAlignment="Center" TextChanged="OnSearchChanged" KeyDown="OnSearchKey">
+                <Control.Template>
+                  <ControlTemplate TargetType="{x:Type TextBox}">
+                    <ScrollViewer Name="PART_ContentHost" VerticalAlignment="Center" />
+                  </ControlTemplate>
+                </Control.Template>
+              </TextBox>
+            </Grid>
+          </DockPanel>
+        </Border>
+        <StackPanel Name="TopRight" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+          <Grid WindowChrome.IsHitTestVisibleInChrome="True">
+            <Button Name="FriendsButton" Style="{StaticResource TopIcon}" Tag="{StaticResource IconFriends}" ToolTip="Friends" AutomationProperties.Name="Friends" Click="OnFriendsToggle" />
+            <Border Name="FriendsDot" Visibility="Collapsed" IsHitTestVisible="False" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" MinWidth="16" Height="16" CornerRadius="8" Background="{DynamicResource DangerBrush}" Padding="4,0">
+              <TextBlock Name="FriendsDotText" Text="1" FontSize="10" FontWeight="Bold" Foreground="#FFFFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </Grid>
+          <Border Name="PlayerCard" Margin="8,0,6,0" Padding="8,4" CornerRadius="10" Background="#00FFFFFF" Cursor="Hand" Focusable="True" ToolTip="Switch or edit profiles" WindowChrome.IsHitTestVisibleInChrome="True" MouseLeftButtonUp="OnPlayerCardClick">
+            <StackPanel Orientation="Horizontal">
+              <Image Source="Assets/vbucks.png" Width="20" Height="20" ToolTip="V-Bucks" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" />
+              <TextBlock Name="CardVbucks" Text="0" FontSize="13" FontWeight="Bold" Margin="6,0,14,0" VerticalAlignment="Center" />
+              <Grid Width="30" Height="30" VerticalAlignment="Center">
+                <UIElement.Clip>
+                  <EllipseGeometry Center="15,15" RadiusX="15" RadiusY="15" />
+                </UIElement.Clip>
+                <Viewbox Stretch="UniformToFill">
+                  <ContentControl Name="CardAvatar" Width="54" Height="54" />
+                </Viewbox>
+              </Grid>
+              <StackPanel Margin="9,0,0,0" VerticalAlignment="Center">
+                <TextBlock Name="CardName" Text="Player" FontSize="12.5" FontWeight="Bold" MaxWidth="130" TextTrimming="CharacterEllipsis" />
+                <TextBlock Name="CardPlaytime" ToolTip="Total game time on this PC since tracking started" Text="0h 00m played" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" />
+              </StackPanel>
+              <Path Data="{StaticResource IconChevronDown}" Fill="{DynamicResource MutedBrush}" Width="9" Height="9" Stretch="Uniform" Margin="8,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+            <FrameworkElement.Style>
+              <Style TargetType="{x:Type Border}">
+                <Style.Triggers>
+                  <Trigger Property="UIElement.IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#14FFFFFF" />
+                  </Trigger>
+                </Style.Triggers>
+              </Style>
+            </FrameworkElement.Style>
+          </Border>
+          <StackPanel Name="CaptionControls" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
+            <Button Style="{StaticResource CaptionButton}" ToolTip="Minimize" AutomationProperties.Name="Minimize" Click="OnMinimize">
+              <Rectangle Width="10" Height="1" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+            </Button>
+            <Button Style="{StaticResource CaptionButton}" ToolTip="Maximize" AutomationProperties.Name="Maximize" Click="OnMaximize">
+              <Rectangle Width="10" Height="10" StrokeThickness="1" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+            </Button>
+            <Button Style="{StaticResource CaptionButton}" ToolTip="Close" AutomationProperties.Name="Close" Click="OnClose">
+              <Path Data="M0,0 L10,10 M10,0 L0,10" StrokeThickness="1.2" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <Border Name="ClassicStage" Grid.Row="1" Grid.ColumnSpan="2" Visibility="Collapsed" IsHitTestVisible="False">
+      <Border.Background>
+        <RadialGradientBrush Center="0.26,0.47" GradientOrigin="0.26,0.47" RadiusX="0.86" RadiusY="0.92">
+          <GradientStop Color="#C6DEE8" Offset="0" />
+          <GradientStop Color="#9CBDEA" Offset="0.32" />
+          <GradientStop Color="#527DC3" Offset="0.58" />
+          <GradientStop Color="#1C347A" Offset="1" />
+        </RadialGradientBrush>
+      </Border.Background>
+    </Border>
+    <Border Name="ClassicSurface" Grid.Row="1" Grid.ColumnSpan="2" Visibility="Collapsed" IsHitTestVisible="False" Margin="20,64,20,68" Background="#D6193056" BorderBrush="#6F9FC8F2" BorderThickness="1" />
+    <Grid Name="PageDeck" Row="1" Column="1">
+      <Grid Name="PageHome">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Name="HomeHero" Grid.Column="0" VerticalAlignment="Bottom" Margin="56,0,24,48" MaxWidth="820" HorizontalAlignment="Left">
+          <StackPanel Name="NamePanel" Visibility="Collapsed" Margin="0,0,0,16" Width="300" HorizontalAlignment="Left">
+            <TextBlock Text="Pick a player name" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,6" />
+            <TextBox Name="NameBox" MaxLength="48" KeyDown="OnNameKey" />
+          </StackPanel>
+          <TextBlock Text="REWYNDFN" FontFamily="{DynamicResource DisplayFont}" FontWeight="{DynamicResource TitleWeight}" FontSize="76" Foreground="#FFFFFFFF" Margin="-2,0,0,0" />
+          <TextBlock Name="Greeting" Text="Drop back in." FontSize="17" FontWeight="SemiBold" Foreground="#FFFFFFFF" Margin="0,6,0,0" />
+          <TextBlock Text="Chapter 1 and Chapter 2, supported builds from 1.1 to 14.60. Drop in solo or with your squad and be the last one standing." FontSize="15.5" Foreground="#E6E6E9" TextWrapping="Wrap" MaxWidth="600" HorizontalAlignment="Left" Margin="0,6,0,0" LineHeight="24" />
+          <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+            <Path Data="{StaticResource IconWindows}" Fill="#FFFFFFFF" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,9,0" ToolTip="Windows" />
+            <Image Source="Assets/platform-mac.png" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,9,0" ToolTip="Mac" RenderOptions.BitmapScalingMode="HighQuality" />
+            <Image Source="Assets/platform-linux.png" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,9,0" ToolTip="Linux" RenderOptions.BitmapScalingMode="HighQuality" />
+            <Image Source="Assets/platform-ps4.png" Width="17" Height="17" VerticalAlignment="Center" Margin="0,0,12,0" ToolTip="PS4" RenderOptions.BitmapScalingMode="HighQuality" />
+            <Border Style="{StaticResource TagChip}">
+              <TextBlock Text="Chapters 1 &amp; 2" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFFFF" />
+            </Border>
+            <Border Style="{StaticResource TagChip}">
+              <TextBlock Text="Solo, Duos, Squads" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFFFF" />
+            </Border>
+            <Border Style="{StaticResource TagChip}">
+              <TextBlock Text="Bots" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFFFF" />
+            </Border>
+            <Border Style="{StaticResource TagChip}">
+              <TextBlock Text="Controller Support" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFFFF" />
+            </Border>
+          </StackPanel>
+          <Grid Margin="0,26,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="272" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+              <TextBlock Text="BATTLE ROYALE" FontFamily="{DynamicResource DisplayFont}" FontWeight="{DynamicResource TitleWeight}" FontSize="19" Foreground="#FFFFFFFF" HorizontalAlignment="Center" />
+              <Border Height="44" Margin="0,8,0,0" CornerRadius="9" Background="{DynamicResource GlassBrush}" BorderBrush="{DynamicResource LineHiBrush}" BorderThickness="1" Cursor="Hand" Focusable="True" ToolTip="Choose a build in this season" MouseLeftButtonUp="OnHomeLibraryCard">
+                <Grid Margin="6,0,12,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="1" Text="▾" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="#FFFFFFFF" />
+                  <Border Width="32" Height="32" CornerRadius="6" ClipToBounds="True">
+                    <UIElement.Clip>
+                      <RectangleGeometry Rect="0,0,32,32" RadiusX="6" RadiusY="6" />
+                    </UIElement.Clip>
+                    <Image Name="CardSeasonArt" Source="Assets/keyart-s10.jpg" Stretch="UniformToFill" />
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                      <Ellipse Name="BuildDot" Width="6" Height="6" Fill="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                      <TextBlock Name="BuildText" Text="No build imported" FontSize="12" FontWeight="Bold" MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Name="CardSeasonShort" Text="SEASON X" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+              <ContentControl Name="HomeSkinsSpot" Focusable="False" Margin="0,8,0,0" HorizontalAlignment="Center" Visibility="Collapsed" />
+              <Grid Height="64" Margin="0,8,0,0">
+                <Border Name="PlayGlow" CornerRadius="22" Margin="-18,-18,-18,-8" Opacity="0" IsHitTestVisible="False">
+                  <Border.Background>
+                    <RadialGradientBrush RadiusX="0.55" RadiusY="0.6">
+                      <GradientStop Color="{DynamicResource AccentRaw}" Offset="0.55" />
+                      <GradientStop Color="#0A09090B" Offset="1" />
+                    </RadialGradientBrush>
+                  </Border.Background>
+                </Border>
+                <Button Name="PlayButton" Height="64" Style="{StaticResource PlayButton}" HorizontalAlignment="Stretch" Click="OnPlay">
+                  <TextBlock Name="PlayLabel" Text="PLAY" FontFamily="{DynamicResource DisplayFont}" FontWeight="{DynamicResource TitleWeight}" FontSize="32" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                </Button>
+              </Grid>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="34,30,0,0" MaxWidth="300" HorizontalAlignment="Left">
+              <TextBlock Text="WHAT'S NEW" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" />
+              <ItemsControl Name="NewsList" Margin="0,6,0,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFFFF" Margin="0,0,0,6" Text="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Grid>
+          <StackPanel Orientation="Horizontal" Margin="2,18,0,0">
+            <Ellipse Name="BackendDot" Width="7" Height="7" Fill="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+            <TextBlock Name="BackendText" Text="Starting" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="·" Foreground="{DynamicResource MutedBrush}" Margin="8,0" />
+            <Ellipse Name="ServerDot" Width="7" Height="7" Fill="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+            <TextBlock Name="ServerText" Text="Match server" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="6,0,0,0" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+            <Button Name="CloseGameButton" Style="{StaticResource CloseButton}" Content="Close RewyndFN" Visibility="Collapsed" Margin="0,0,12,0" AutomationProperties.Name="Close RewyndFN" Click="OnCloseGame" />
+            <TextBlock Name="PlayHint" Text="" FontSize="12.5" Foreground="#E4E4E7" VerticalAlignment="Center" Margin="0,0,14,0" />
+            <StackPanel Orientation="Horizontal" Cursor="Hand" Background="#00FFFFFF" Focusable="True" MouseLeftButtonUp="OnHomeLibraryCard">
+              <Path Data="{StaticResource IconGrid}" Fill="#E4E4E7" Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" />
+              <TextBlock Text="Open Library" FontSize="12.5" FontWeight="SemiBold" Foreground="#E4E4E7" Margin="7,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+          <Border Name="ProblemPanel" Visibility="Collapsed" Margin="0,14,0,0" Padding="14,11" MaxWidth="560" HorizontalAlignment="Left" Background="{DynamicResource GlassBrush}" CornerRadius="10" BorderBrush="{DynamicResource DangerBrush}" BorderThickness="1">
+            <StackPanel>
+              <TextBlock Name="ProblemTitle" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" />
+              <ItemsControl Name="ProblemSteps" Margin="0,6,0,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,3" FontSize="12" Text="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                <Button Name="ProblemRetry" Style="{StaticResource GhostButton}" Content="Try again" Padding="12,5" FontSize="11.5" Click="OnProblemRetry" />
+                <Button Style="{StaticResource GhostButton}" Content="Open logs" Padding="12,5" FontSize="11.5" Margin="8,0,0,0" Click="OnOpenLogs" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+        <ScrollViewer Name="HomeSide" Grid.Column="1" VerticalScrollBarVisibility="Hidden" Margin="0,0,40,0">
+          <StackPanel Name="HomeSideStack" Width="340" Margin="0,40,0,40">
+            <Border CornerRadius="18" Padding="24,22,24,20" Background="{DynamicResource GlassBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+              <StackPanel>
+                <TextBlock Style="{StaticResource PageHeader}" FontSize="23" Text="READY UP" />
+                <TextBlock Text="What Play starts right now." FontSize="12.5" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,10" />
+                <StackPanel Name="FirstMatchSteps" />
+              </StackPanel>
+            </Border>
+            <Border Name="HomeShopCard" Visibility="Collapsed" Margin="0,16,0,0" CornerRadius="18" Padding="20,18,20,18" Background="{DynamicResource GlassBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+              <StackPanel>
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="Assets/vbucks.png" Width="16" Height="16" VerticalAlignment="Center" />
+                    <TextBlock Name="HomeShopVbucks" Text="0" FontWeight="Bold" FontSize="13" Margin="6,0,0,0" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <TextBlock Style="{StaticResource PageHeader}" FontSize="23" Text="ITEM SHOP" />
+                </DockPanel>
+                <TextBlock Name="HomeShopSub" Text="Featured today" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,12" />
+                <UniformGrid Name="HomeShopTiles" Columns="2" />
+                <Button Style="{StaticResource GhostButton}" Content="Open the Item Shop" HorizontalAlignment="Stretch" Margin="0,6,0,0" Click="OnHomeOpenShop" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+      <ScrollViewer Name="PageHostFriends" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="40,30,40,40" MaxWidth="1160">
+          <Border Name="HostHero" CornerRadius="18" BorderThickness="2" Padding="28,24" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Grid Width="64" Height="64" Margin="0,0,22,0" VerticalAlignment="Center">
+                <Ellipse Name="HostPulse" Width="64" Height="64" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                  <UIElement.RenderTransform>
+                    <ScaleTransform x:Name="HostPulseScale" />
+                  </UIElement.RenderTransform>
+                </Ellipse>
+                <Ellipse Name="HostOrb" Width="48" Height="48" />
+                <Path Data="{StaticResource IconFriends}" Fill="#FFFFFFFF" Width="24" Height="24" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Grid>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Name="HostHeadline" Text="HOST WITH FRIENDS" FontFamily="{DynamicResource DisplayFont}" FontWeight="{DynamicResource TitleWeight}" FontSize="34" Foreground="#FFFFFFFF" TextWrapping="Wrap" />
+                <TextBlock Name="HostSub" FontSize="14" Foreground="#D8D8DE" TextWrapping="Wrap" Margin="0,4,0,0" />
+              </StackPanel>
+              <Button Name="HostButton" Grid.Column="2" Style="{StaticResource PlayButton}" Height="56" MinWidth="190" Margin="24,0,0,0" VerticalAlignment="Center" Click="OnHostButton">
+                <TextBlock Name="HostButtonText" Text="START HOSTING" FontFamily="{DynamicResource DisplayFont}" FontWeight="{DynamicResource TitleWeight}" FontSize="21" Margin="18,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+              </Button>
+            </Grid>
+          </Border>
+          <StackPanel Name="HostIssues" />
+          <Border Name="InviteRow" Visibility="Collapsed" Margin="0,14,0,0" CornerRadius="16" Padding="22,18" BorderThickness="1" BorderBrush="#FF8B5CF6">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#FF2A1B54" Offset="0" />
+                <GradientStop Color="#FF1A1730" Offset="1" />
+              </LinearGradientBrush>
+            </Border.Background>
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Name="CopyInviteButton" Content="Copy code" Style="{StaticResource GhostButton}" Background="#FF7C4DFF" Foreground="#FFFFFFFF" FontWeight="Bold" Padding="22,11" Margin="0,0,8,0" Click="OnCopyInvite" />
+                <Button Content="New code" Style="{StaticResource GhostButton}" Padding="16,11" ToolTip="Makes a new code. Everyone who joined with the old one has to ask you for the new one." Click="OnNewInvite" />
+              </StackPanel>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="YOUR INVITE CODE" FontSize="11" FontWeight="Bold" Foreground="#FFC4B0FF" />
+                <TextBlock Name="InviteCodeText" FontSize="22" FontWeight="Bold" Foreground="#FFFFFFFF" Margin="0,3,0,0" Text="RT1-••••••••" />
+                <TextBlock Text="Only send it to real friends. Your IP is hidden inside it and never shows on any screen." FontSize="12.5" Foreground="#FFD6CCF5" TextWrapping="Wrap" Margin="0,3,0,0" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <DockPanel Margin="0,24,0,8">
+            <TextBlock Name="HostFriendsCount" DockPanel.Dock="Right" FontSize="13" FontWeight="Bold" VerticalAlignment="Bottom" Margin="0,0,2,2" />
+            <TextBlock Name="HostFriendsTitle" Style="{StaticResource PageHeader}" FontSize="22" Text="YOUR FRIENDS" />
+          </DockPanel>
+          <WrapPanel Name="HostFriendsList" Margin="0,0,-12,0" />
+          <Grid Margin="0,20,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="3*" />
+              <ColumnDefinition Width="16" />
+              <ColumnDefinition Width="2*" />
+            </Grid.ColumnDefinitions>
+            <Border CornerRadius="16" Padding="24,20" Background="{DynamicResource GlassBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" VerticalAlignment="Top">
+              <StackPanel>
+                <TextBlock Name="HostStepsTitle" Style="{StaticResource PageHeader}" FontSize="22" Text="HOW TO HOST" />
+                <TextBlock Name="HostStepsSub" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8" TextWrapping="Wrap" />
+                <StackPanel Name="HostSteps" />
+              </StackPanel>
+            </Border>
+            <StackPanel Grid.Column="2">
+              <Border CornerRadius="16" Padding="22,18" Background="{DynamicResource GlassBrush}" BorderBrush="#FF3D8BFF" BorderThickness="1">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource PageHeader}" FontSize="20" Text="JOIN A FRIEND" />
+                  <TextBlock Name="JoinFriendNote" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,5,0,12" Text="Paste the invite code your friend sent you." />
+                  <Grid Name="JoinCodeRow" Margin="0,0,0,10">
+                    <PasswordBox Name="JoinCodeBox" ToolTip="Paste your friend's invite code (RT1-...)" AutomationProperties.Name="Friend's invite code" PasswordChanged="OnJoinCodeChanged" KeyDown="OnJoinCodeKey" />
+                    <TextBlock Name="JoinCodeHint" Text="Paste code (RT1-...)" FontSize="14" Foreground="{DynamicResource MutedBrush}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="14,0,0,0" />
+                  </Grid>
+                  <Button Name="JoinFriendButton" Content="Join" Style="{StaticResource GhostButton}" Background="#FF2F6FE4" Foreground="#FFFFFFFF" FontWeight="Bold" HorizontalAlignment="Stretch" Padding="14,11" Click="OnJoinFriend" />
+                </StackPanel>
+              </Border>
+              <Border CornerRadius="16" Padding="22,18" Margin="0,14,0,0" Background="{DynamicResource GlassBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource PageHeader}" FontSize="20" Text="RADMIN VPN OR HAMACHI" />
+                  <TextBlock Name="RadminNote" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,5,0,0" />
+                  <StackPanel Name="RadminPeersPanel" Margin="0,8,0,0" />
+                  <WrapPanel Name="VpnGetButtons" Margin="0,10,0,0">
+                    <Button Content="Get Radmin VPN" Style="{StaticResource GhostButton}" Margin="0,0,10,0" Click="OnGetRadmin" />
+                    <Button Content="Get Hamachi" Style="{StaticResource GhostButton}" Click="OnGetHamachi" />
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+              <Border CornerRadius="16" Padding="22,16" Margin="0,14,0,0" Background="{DynamicResource GlassBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                <DockPanel>
+                  <CheckBox Name="FriendsLockerToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" AutomationProperties.Name="Friends get every skin" Click="OnFriendsLockerToggle" />
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource RowTitle}" Text="Friends get every skin" />
+                    <TextBlock FontSize="12.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,3,0,0" Text="While they play on your RewyndFN. Off: only the skins they own on theirs." />
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+              <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="6,12,6,0" Text="V-Bucks are earned in matches. A host can see a friend's V-Bucks here but can't give or change them, their own included." />
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </ScrollViewer>
+      <Grid Name="PageLibrary" Visibility="Collapsed">
+        <ScrollViewer Name="LibraryScroll" VerticalScrollBarVisibility="Auto" Padding="0" Margin="48,30,32,0">
+          <StackPanel Margin="0,0,24,48">
+            <DockPanel>
+              <StackPanel>
+                <TextBlock Style="{StaticResource PageHeader}" Text="LIBRARY" />
+                <TextBlock Text="Your games and RewyndFN builds. Add a build, pick it, press Play." Foreground="{DynamicResource MutedBrush}" FontSize="14" Margin="0,6,0,0" />
+              </StackPanel>
+              <Button DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Bottom" Style="{StaticResource GhostButton}" Content="+  Add build" Click="OnImportBuild" />
+            </DockPanel>
+            <StackPanel Name="LibraryHost" Margin="0,22,0,0" />
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+      <ScrollViewer Name="PageGamble" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,22,32,28">
+          <ContentControl Name="GambleTabs" Focusable="False" />
+          <Grid Name="GambleHost" Margin="0,20,0,0" />
+        </StackPanel>
+      </ScrollViewer>
+      <ScrollViewer Name="PageVbucks" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,22,32,28">
+          <ContentControl Name="VbucksTabs" Focusable="False" />
+          <Grid Name="FreeVbucksHost" Margin="0,20,0,0" />
+        </StackPanel>
+      </ScrollViewer>
+      <Border Name="PageReset" Visibility="Collapsed">
+        <Grid Name="ResetHost" />
+      </Border>
+      <ScrollViewer Name="PagePatchNotes" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+        <StackPanel Name="PatchNotesHost" />
+      </ScrollViewer>
+      <ScrollViewer Name="PageCareer" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,20,32,28">
+          <Border Name="CareerBanner" CornerRadius="{DynamicResource RowCorner}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Height="118">
+            <Border.Background>
+              <ImageBrush ImageSource="Assets/hero-s4.jpg" Stretch="UniformToFill" AlignmentY="Top" Viewbox="0,0.14,1,0.86" />
+            </Border.Background>
+            <Border CornerRadius="{DynamicResource RowCorner}" Padding="22,0">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                  <GradientStop Color="#F70A0D16" Offset="0" />
+                  <GradientStop Color="#D9101521" Offset=".5" />
+                  <GradientStop Color="#66121B2B" Offset="1" />
+                </LinearGradientBrush>
+              </Border.Background>
+              <DockPanel LastChildFill="True">
+                <ContentControl Name="CareerPicture" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,18,0" Focusable="False" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                  <WrapPanel Name="CareerSocials" Visibility="Collapsed" VerticalAlignment="Center" />
+                  <Button Name="CareerBack" Content="Back to my career" Style="{StaticResource GhostButton}" Visibility="Collapsed" Margin="8,0,0,0" VerticalAlignment="Center" Click="OnMyCareer" />
+                </StackPanel>
+                <StackPanel VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Name="CareerName" FontFamily="{DynamicResource DisplayFont}" FontWeight="{DynamicResource TitleWeight}" Foreground="#FFFFFFFF" FontSize="32" TextTrimming="CharacterEllipsis" MaxWidth="420" />
+                    <ContentControl Name="CareerRole" VerticalAlignment="Center" Margin="12,2,0,0" Focusable="False" />
+                  </StackPanel>
+                  <TextBlock Name="CareerDetail" Foreground="#C8D0DE" FontSize="12.5" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </Border>
+          <UniformGrid Name="CareerMetrics" Rows="1" Margin="-5,10,-5,14" />
+          <Grid Name="CareerColumns">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Name="CareerSideColumn" Width="316" />
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource CareerCard}">
+              <StackPanel>
+                <DockPanel Margin="0,0,0,10">
+                  <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Padding="12,0" Height="34" VerticalAlignment="Center" Content="Refresh" Margin="8,0,0,0" Click="OnCareerRefresh" />
+                  <Grid DockPanel.Dock="Right" Width="150">
+                    <TextBox Name="CareerSearch" Height="34" MinHeight="0" Padding="10,0" VerticalContentAlignment="Center" VerticalAlignment="Center" ToolTip="Find a player by name" TextChanged="OnCareerSearch" />
+                    <TextBlock IsHitTestVisible="False" Text="Search players" Foreground="{DynamicResource MutedBrush}" Margin="11,0,0,0" VerticalAlignment="Center" FontSize="12">
+                      <FrameworkElement.Style>
+                        <Style TargetType="{x:Type TextBlock}">
+                          <Setter Property="Visibility" Value="Collapsed" />
+                          <Style.Triggers>
+                            <DataTrigger Value="" Binding="{Binding Text, ElementName=CareerSearch}">
+                              <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </FrameworkElement.Style>
+                    </TextBlock>
+                  </Grid>
+                  <TextBlock Text="LEADERBOARD" FontFamily="{DynamicResource HeaderFont}" FontWeight="ExtraBold" FontSize="16" FontStyle="{DynamicResource TitleSlant}" VerticalAlignment="Center" />
+                </DockPanel>
+                <UniformGrid Name="CareerTabs" Rows="1" Margin="-3,0,-3,8" />
+                <TextBlock Name="CareerStatus" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="2,0,0,8" />
+                <Grid Name="CareerHeads" Margin="0,0,0,4" />
+                <StackPanel Name="CareerRows" />
+                <StackPanel Name="CareerPager" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                  <Button Name="CareerPrev" Content="Previous" Style="{StaticResource GhostButton}" Padding="14,7" Click="OnCareerPage" />
+                  <Button Name="CareerNext" Content="Next" Style="{StaticResource GhostButton}" Padding="14,7" Margin="8,0,0,0" Click="OnCareerPage" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+            <StackPanel Grid.Column="1" Margin="12,0,0,0">
+              <Border Style="{StaticResource CareerCard}" Margin="0,0,0,12">
+                <StackPanel Name="CareerGoals" />
+              </Border>
+              <Border Name="CareerRankCard" Style="{StaticResource CareerCard}" Margin="0,0,0,12">
+                <StackPanel Name="CareerRanks" />
+              </Border>
+              <Border Name="CareerCardFrame" Style="{StaticResource CareerCard}" Margin="0,0,0,12" Visibility="Collapsed">
+                <StackPanel Name="CareerCardEditor" />
+              </Border>
+              <Border Name="CareerResetFrame" Style="{StaticResource CareerCard}" Margin="0,0,0,12" Visibility="Collapsed">
+                <StackPanel>
+                  <TextBlock Name="CareerOdd" Visibility="Collapsed" TextWrapping="Wrap" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}" Margin="0,0,0,12" />
+                  <StackPanel Name="CareerResets" />
+                </StackPanel>
+              </Border>
+              <Button Name="CareerReset" Content="Reset my progress..." Style="{StaticResource GhostButton}" HorizontalAlignment="Stretch" Click="OnResetProgress" />
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </ScrollViewer>
+      <Grid Name="PageShop" Visibility="Collapsed" ClipToBounds="True">
+        <FrameworkElement.Resources>
+          <ResourceDictionary>
+            <FontFamily x:Key="ShopBurbank">pack://application:,,,/Assets/Fonts/#Burbank Big Cd Bk</FontFamily>
+            <FontFamily x:Key="ShopNoto">pack://application:,,,/Assets/Fonts/#Noto Sans</FontFamily>
+            <SolidColorBrush x:Key="ShopHeaderBacking" Color="#80617FAA" />
+            <SolidColorBrush x:Key="ShopHeaderTab" Color="#BF617FAA" />
+          </ResourceDictionary>
+        </FrameworkElement.Resources>
+        <Grid IsHitTestVisible="False">
+          <Image Source="Assets/Shop/shop-bg.jpg" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+          <Rectangle>
+            <Shape.Fill>
+              <RadialGradientBrush GradientOrigin="0.5,0.45" Center="0.5,0.45" RadiusX="0.75" RadiusY="0.8">
+                <GradientStop Color="#0008080E" Offset="0" />
+                <GradientStop Color="#5206060A" Offset="0.72" />
+                <GradientStop Color="#9E000000" Offset="1" />
+              </RadialGradientBrush>
+            </Shape.Fill>
+          </Rectangle>
+          <Rectangle>
+            <Shape.Fill>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#6B06060A" Offset="0" />
+                <GradientStop Color="#1406060A" Offset="0.24" />
+                <GradientStop Color="#1406060A" Offset="0.72" />
+                <GradientStop Color="#7506060A" Offset="1" />
+              </LinearGradientBrush>
+            </Shape.Fill>
+          </Rectangle>
+        </Grid>
+        <Grid Margin="32,22,32,0">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <StackPanel>
+            <ContentControl Name="ShopTabs" Focusable="False" />
+            <DockPanel Name="ShopBar" Margin="0,14,0,0">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Name="ShopRefreshText" FontSize="12.5" Foreground="#D2D5E8" VerticalAlignment="Center" />
+                <ComboBox Name="ShopSeason" Margin="14,0,0,0" VerticalAlignment="Center" MinWidth="150" ToolTip="Which season's shop. Your game build stays the same." SelectionChanged="OnShopSeason" />
+                <Button Style="{StaticResource GhostButton}" Content="Refresh" Margin="8,0,0,0" Padding="12,5" Click="OnShopRefresh" />
+              </StackPanel>
+              <TextBlock Name="ShopSub" FontSize="13" Foreground="#C6CBE2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+          </StackPanel>
+          <ScrollViewer Name="ShopSide" Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,14,0,0" Visibility="Collapsed">
+            <StackPanel Name="ShopSideHost" Margin="0,0,16,28" />
+          </ScrollViewer>
+          <ScrollViewer Name="ShopScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,14,0,0" SizeChanged="OnShopScrollSized">
+            <Grid Margin="0,0,0,28">
+              <TextBlock Name="ShopMessage" Foreground="#D2D5E8" FontSize="14" TextWrapping="Wrap" Margin="0,30,0,0" HorizontalAlignment="Center" Visibility="Collapsed" />
+              <Viewbox Name="ShopBoard" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Top">
+                <StackPanel Name="ShopDesign" Width="1680" TextOptions.TextFormattingMode="Display" SizeChanged="OnShopDesignSized">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="792" />
+                      <ColumnDefinition Width="32" />
+                      <ColumnDefinition Width="816" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Name="ShopFeaturedColumn">
+                      <Grid Height="48">
+                        <Rectangle Fill="{StaticResource ShopHeaderBacking}" />
+                        <Grid HorizontalAlignment="Left">
+                          <Path Data="M0,0 L0.86,0 L1,1 L0,1" Fill="{StaticResource ShopHeaderTab}" Stretch="Fill" />
+                          <TextBlock Text="FEATURED ITEMS" FontFamily="{StaticResource ShopBurbank}" FontSize="28" Foreground="#FFFFFFFF" VerticalAlignment="Center" Margin="16,2,52,0" />
+                        </Grid>
+                        <TextBlock Name="ShopFeaturedTimer" FontFamily="{StaticResource ShopNoto}" FontWeight="Bold" FontSize="21" Foreground="#FFFFFFFF" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0" />
+                      </Grid>
+                      <WrapPanel Name="ShopFeatured" Margin="0,12,-24,0" />
+                    </StackPanel>
+                    <StackPanel Name="ShopDailyColumn" Grid.Column="2">
+                      <Grid Height="48">
+                        <Rectangle Fill="{StaticResource ShopHeaderBacking}" />
+                        <Grid HorizontalAlignment="Left">
+                          <Path Data="M0,0 L0.86,0 L1,1 L0,1" Fill="{StaticResource ShopHeaderTab}" Stretch="Fill" />
+                          <TextBlock Text="DAILY ITEMS" FontFamily="{StaticResource ShopBurbank}" FontSize="28" Foreground="#FFFFFFFF" VerticalAlignment="Center" Margin="16,2,52,0" />
+                        </Grid>
+                        <TextBlock Name="ShopDailyTimer" FontFamily="{StaticResource ShopNoto}" FontWeight="Bold" FontSize="21" Foreground="#FFFFFFFF" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0" />
+                      </Grid>
+                      <WrapPanel Name="ShopDaily" Margin="0,12,-24,-24" />
+                    </StackPanel>
+                  </Grid>
+                  <StackPanel Name="ShopExtrasColumn" Margin="0,24,0,0" Visibility="Collapsed">
+                    <Grid Height="48">
+                      <Rectangle Fill="{StaticResource ShopHeaderBacking}" />
+                      <Grid HorizontalAlignment="Left">
+                        <Path Data="M0,0 L0.86,0 L1,1 L0,1" Fill="{StaticResource ShopHeaderTab}" Stretch="Fill" />
+                        <TextBlock Text="SPECIAL OFFERS" FontFamily="{StaticResource ShopBurbank}" FontSize="28" Foreground="#FFFFFFFF" VerticalAlignment="Center" Margin="16,2,52,0" />
+                      </Grid>
+                    </Grid>
+                    <WrapPanel Name="ShopExtras" Margin="0,12,-24,-24" />
+                  </StackPanel>
+                  <Grid Height="48" Margin="0,24,0,0">
+                    <Rectangle Opacity="0.22" IsHitTestVisible="False">
+                      <Shape.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                          <GradientStop Color="#0062626C" Offset="0" />
+                          <GradientStop Color="#A662626C" Offset="0.16" />
+                          <GradientStop Color="#FF62626C" Offset="0.5" />
+                          <GradientStop Color="#A662626C" Offset="0.84" />
+                          <GradientStop Color="#0062626C" Offset="1" />
+                        </LinearGradientBrush>
+                      </Shape.Fill>
+                      <UIElement.OpacityMask>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                          <GradientStop Color="#00000000" Offset="0" />
+                          <GradientStop Color="#FF000000" Offset="0.3" />
+                          <GradientStop Color="#FF000000" Offset="0.7" />
+                          <GradientStop Color="#00000000" Offset="1" />
+                        </LinearGradientBrush>
+                      </UIElement.OpacityMask>
+                    </Rectangle>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                      <TextBlock Text="Note:" FontFamily="{StaticResource ShopNoto}" FontWeight="Bold" FontSize="19" Foreground="#B3FFFFFF" VerticalAlignment="Center" />
+                      <TextBlock Text="These items are cosmetic only and grant no competitive advantage." FontFamily="{StaticResource ShopNoto}" FontSize="19" Foreground="#B3FFFFFF" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </StackPanel>
+                  </Grid>
+                </StackPanel>
+              </Viewbox>
+            </Grid>
+          </ScrollViewer>
+        </Grid>
+      </Grid>
+      <Grid Name="PageLogs" Visibility="Collapsed" Margin="48,30,48,32">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <DockPanel>
+          <StackPanel>
+            <TextBlock Style="{StaticResource PageHeader}" Text="LOGS" />
+            <TextBlock Text="Launcher, backend, DLLs and RewyndFN in one stream." Foreground="{DynamicResource MutedBrush}" FontSize="14" Margin="0,6,0,0" />
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+            <CheckBox Name="FollowLog" Content="Live" IsChecked="True" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+            <Button Style="{StaticResource GhostButton}" Content="Copy all" Padding="12,4" FontSize="11.5" Margin="0,0,8,0" Click="OnCopyLog" />
+            <Button Style="{StaticResource GhostButton}" Content="Save bundle" Padding="12,4" FontSize="11.5" Margin="0,0,8,0" Click="OnSaveLogs" />
+            <Button Style="{StaticResource GhostButton}" Content="Open folder" Padding="12,4" FontSize="11.5" Click="OnOpenLogs" />
+          </StackPanel>
+          <TextBlock />
+        </DockPanel>
+        <Border Grid.Row="1" Margin="0,18,0,0" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="30" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Border Grid.Row="0" Background="{DynamicResource GlassBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+              <DockPanel Margin="12,0">
+                <TextBlock Name="LogName" DockPanel.Dock="Left" VerticalAlignment="Center" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Text="LAUNCHER · BACKEND · DLLS · REWYNDFN" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock Name="LogMeta" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock />
+              </DockPanel>
+            </Border>
+            <TextBox Name="LogView" Grid.Row="1" IsReadOnly="True" BorderThickness="0" Padding="12,10" FontFamily="Cascadia Mono, Consolas" FontSize="12" TextWrapping="NoWrap" Background="{DynamicResource InkBrush}" Foreground="{DynamicResource PaperBrush}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
+          </Grid>
+        </Border>
+        <TextBlock Grid.Row="2" Style="{StaticResource Muted}" Margin="2,10,0,0" FontSize="11.5" Text="Every log in one stream. Copy all puts it on the clipboard; Save bundle writes a zip next to the logs to send to a dev." />
+      </Grid>
+      <Grid Name="PageMods" Visibility="Collapsed" />
+      <Grid Name="PageSettings" Visibility="Collapsed">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Margin="64,30,64,0" Grid.ColumnSpan="2">
+          <TextBlock Name="ClassicSectionName" Style="{StaticResource PageHeader}" Text="SETTINGS" />
+          <TextBlock Name="ClassicSectionHelp" Text="Make RewyndFN yours." Foreground="{DynamicResource MutedBrush}" FontSize="14" Margin="0,6,0,0" />
+        </StackPanel>
+        <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="64,18,64,0" HorizontalAlignment="Left" CornerRadius="{DynamicResource TabCorner}" Padding="4" Background="{DynamicResource GlassBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton Name="SettingsProfileTab" Style="{StaticResource SettingsIconTab}" Tag="{StaticResource IconGeneral}" Content="General" IsChecked="True" GroupName="SettingsTabs" Checked="OnSettingsTab" />
+            <RadioButton Name="SettingsThemeTab" Style="{StaticResource SettingsIconTab}" Tag="{StaticResource IconAppearance}" Content="Appearance" GroupName="SettingsTabs" Checked="OnSettingsTab" />
+            <RadioButton Name="SettingsGameTab" Style="{StaticResource SettingsIconTab}" Tag="{StaticResource IconGame}" Content="Game" GroupName="SettingsTabs" Checked="OnSettingsTab" />
+            <RadioButton Name="SettingsLauncherTab" Style="{StaticResource SettingsIconTab}" Tag="{StaticResource IconFriends}" Content="Account" GroupName="SettingsTabs" Checked="OnSettingsTab" />
+            <RadioButton Name="SettingsTesterTab" Visibility="Collapsed" Style="{StaticResource SettingsIconTab}" Tag="{StaticResource IconCredits}" Content="Testers" GroupName="SettingsTabs" Checked="OnSettingsTab" />
+          </StackPanel>
+        </Border>
+        <ScrollViewer Name="SettingsScroll" Grid.Row="2" Grid.ColumnSpan="2" Margin="0,0,0,24" VerticalScrollBarVisibility="Auto">
+          <UIElement.OpacityMask>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+              <GradientStop Color="#00000000" Offset="0" />
+              <GradientStop Color="#FF000000" Offset="0.035" />
+            </LinearGradientBrush>
+          </UIElement.OpacityMask>
+          <StackPanel Margin="64,16,400,40">
+            <StackPanel Name="SettingsProfileSection">
+              <TextBlock Style="{StaticResource SectionTitle}" Text="PROFILE" />
+              <Border Name="NewProfileRow" Style="{StaticResource SettingRow}" Visibility="Collapsed">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Content="Create profile" Style="{StaticResource GhostButton}" Click="OnCreateProfile" />
+                  <TextBox Name="NewProfileName" MaxLength="24" Margin="0,0,12,0" AutomationProperties.Name="New profile name" />
+                </DockPanel>
+              </Border>
+              <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Player name" AutomationProperties.HelpText="The name other players and your friends see. Letters, numbers and underscores, up to 24 characters.">
+                <DockPanel>
+                  <TextBox Name="SettingsName" DockPanel.Dock="Right" Width="260" MaxLength="48" VerticalAlignment="Center" LostFocus="OnSettingsChanged" />
+                  <StackPanel Orientation="Horizontal">
+                    <Grid Width="52" Height="52">
+                      <UIElement.Clip>
+                        <EllipseGeometry Center="26,26" RadiusX="26" RadiusY="26" />
+                      </UIElement.Clip>
+                      <Viewbox Stretch="UniformToFill">
+                        <ContentControl Name="SettingsAvatar" Width="84" Height="84" />
+                      </Viewbox>
+                    </Grid>
+                    <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                      <TextBlock Style="{StaticResource RowTitle}" Text="Player name" />
+                      <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Text="Shown in game and to friends." />
+                    </StackPanel>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+              <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Profile icon" AutomationProperties.HelpText="Choose one of 175 skins. It shows in the top bar and on your friends list.">
+                <StackPanel>
+                  <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                      <Button Name="RemovePictureButton" Style="{StaticResource GhostButton}" Content="Clear" Padding="12,6" FontSize="12" Margin="8,0,0,0" Click="OnRemovePicture" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource RowTitle}" Text="Profile icon" />
+                  </DockPanel>
+                  <ItemsControl Name="IconPicker" Margin="0,12,0,0">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <WrapPanel />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                  </ItemsControl>
+                  <TextBlock Name="IconEmptyHint" Style="{StaticResource Muted}" Visibility="Collapsed" TextWrapping="Wrap" Text="Drop PNG or JPG images into your icons folder, then press Refresh. Each becomes a profile icon you can pick." />
+                </StackPanel>
+              </Border>
+              <TextBlock Style="{StaticResource SectionTitle}" Text="LAUNCHER" />
+              <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Purchase sound" AutomationProperties.HelpText="The sound the Item Shop plays when you buy something. Pick a sound file on your PC (mp3, wav or wma): its first 2 seconds play. Reset goes back to RewyndFN's own cha-ching.">
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Test" Style="{StaticResource GhostButton}" Padding="12,6" Margin="0,0,8,0" Click="OnTestPurchaseSound" />
+                    <Button Content="Choose file..." Style="{StaticResource GhostButton}" Padding="12,6" Margin="0,0,8,0" Click="OnChoosePurchaseSound" />
+                    <Button Content="Reset" Style="{StaticResource GhostButton}" Padding="12,6" Click="OnResetPurchaseSound" />
+                  </StackPanel>
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource RowTitle}" Text="Purchase sound" />
+                    <TextBlock Name="PurchaseSoundNote" Style="{StaticResource Muted}" FontSize="12.5" Text="RewyndFN's own cha-ching." />
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+              <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Discord status" AutomationProperties.HelpText="Shows RewyndFN and what you're doing (in the launcher or in a match) on your Discord profile while the launcher is open.">
+                <DockPanel>
+                  <CheckBox Name="DiscordToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnSettingsChanged" />
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource RowTitle}" Text="Discord status" />
+                    <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Text="Show RewyndFN on my Discord profile." />
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+              <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Reduce motion" AutomationProperties.HelpText="Skips the intro animation and keeps the key art still. Handy on slower PCs.">
+                <DockPanel>
+                  <CheckBox Name="MotionToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnSettingsChanged" />
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource RowTitle}" Text="Reduce motion" />
+                    <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Text="No intro, no moving art." />
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+            </StackPanel>
+            <StackPanel Name="SettingsThemeSection" Visibility="Collapsed">
+              <TextBlock Style="{StaticResource SectionTitle}" Text="LAUNCHER LOOK" />
+              <WrapPanel Name="LookPicker" Margin="0,4,0,6" />
+              <TextBlock Style="{StaticResource SectionTitle}" Text="THEME" />
+              <WrapPanel Name="PresetPicker" Margin="0,4,0,10" />
+              <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Theme effects" AutomationProperties.HelpText="The theme's snow, fireworks, embers, hearts, bubbles, stars or lanterns drifting behind the pages.">
+                <DockPanel>
+                  <CheckBox Name="ThemeEffectsToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnThemeEffectsToggle" />
+                  <TextBlock Style="{StaticResource RowTitle}" Text="Theme effects" />
+                </DockPanel>
+              </Border>
+              <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Accent colour" AutomationProperties.HelpText="The colour of buttons, toggles and highlights across the launcher. Pick a swatch or type any hex colour.">
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ItemsControl Name="AccentPicker">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <TextBox Name="AccentHexBox" Width="110" Margin="8,0,0,0" MaxLength="7" FontSize="12.5" ToolTip="Any colour, like #FFC93C" LostFocus="OnAccentHex" KeyDown="OnAccentHexKey" />
+                  </StackPanel>
+                  <TextBlock Style="{StaticResource RowTitle}" Text="Accent" />
+                </DockPanel>
+              </Border>
+              <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Hue" AutomationProperties.HelpText="Slide through the colour wheel to tune the accent.">
+                <DockPanel>
+                  <Slider Name="HueSlider" DockPanel.Dock="Right" Minimum="0" Maximum="360" Width="300" VerticalAlignment="Center" ValueChanged="OnHueChanged" />
+                  <TextBlock Style="{StaticResource RowTitle}" Text="Hue" />
+                </DockPanel>
+              </Border>
+              <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Background" AutomationProperties.HelpText="The base colour behind every page.">
+                <DockPanel>
+                  <ItemsControl Name="BackgroundPicker" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                  </ItemsControl>
+                  <TextBlock Style="{StaticResource RowTitle}" Text="Background" />
+                </DockPanel>
+              </Border>
+              <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Key art brightness" AutomationProperties.HelpText="How bright the Season X art behind the pages is.">
+                <DockPanel>
+                  <Slider Name="ArtSlider" DockPanel.Dock="Right" Minimum="0.3" Maximum="1" Width="300" VerticalAlignment="Center" ValueChanged="OnThemeSlider" />
+                  <TextBlock Style="{StaticResource RowTitle}" Text="Key art brightness" />
+                </DockPanel>
+              </Border>
+              <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Glass panels" AutomationProperties.HelpText="How solid the panels are. Lower lets more of the art show through.">
+                <DockPanel>
+                  <Slider Name="GlassSlider" DockPanel.Dock="Right" Minimum="0.4" Maximum="1" Width="300" VerticalAlignment="Center" ValueChanged="OnThemeSlider" />
+                  <TextBlock Style="{StaticResource RowTitle}" Text="Glass panels" />
+                </DockPanel>
+              </Border>
+              <Button Style="{StaticResource GhostButton}" Content="Reset theme" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnResetTheme" />
+            </StackPanel>
+            <StackPanel Name="SettingsGameSection" Visibility="Collapsed">
+              <StackPanel Name="MatchGroup">
+                <TextBlock Style="{StaticResource SectionTitle}" Text="MATCH SERVER" />
+                <Border Style="{StaticResource SettingRow}" Visibility="Collapsed" AutomationProperties.Name="Playlist" AutomationProperties.HelpText="The mode PLAY starts. Use the arrows to switch.">
+                  <DockPanel>
+                    <ComboBox Name="PlaylistPicker" DockPanel.Dock="Right" Style="{StaticResource StepperCombo}" VerticalAlignment="Center" SelectionChanged="OnSettingsChanged">
+                      <ComboBoxItem Content="Solo" Tag="Playlist_DefaultSolo" />
+                      <ComboBoxItem Content="Duos" Tag="Playlist_DefaultDuo" />
+                      <ComboBoxItem Content="Squads" Tag="Playlist_DefaultSquad" />
+                    </ComboBox>
+                    <TextBlock Style="{StaticResource RowTitle}" Text="Playlist" />
+                  </DockPanel>
+                </Border>
+                <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Game mode" AutomationProperties.HelpText="Late Game: the storm starts small on the bus's path and everyone lands with a random loadout, 500 of each material and full health and shield. Works on every season, in Solo, Duos and Squads.">
+                  <DockPanel>
+                    <Button Name="ConfirmMode" Content="Confirm" Style="{StaticResource GhostButton}" DockPanel.Dock="Right" IsEnabled="False" Margin="8,0,0,0" Click="OnConfirmMode" />
+                    <ComboBox Name="GameModePicker" Width="190" DockPanel.Dock="Right" Style="{StaticResource StepperCombo}" VerticalAlignment="Center" SelectionChanged="OnGameModeChanged">
+                      <ComboBoxItem Content="Battle Royale" />
+                      <ComboBoxItem Content="Late Game" />
+                      <ComboBoxItem Content="1v99" />
+                    </ComboBox>
+                    <StackPanel>
+                      <TextBlock Style="{StaticResource RowTitle}" Text="Game mode" />
+                      <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Text="Late Game starts with a loadout in a small circle. For 1v99, queue alone (Solo, Duos or Squads). The entire bot team follows your jump. Fill is off." />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+                <Border Style="{StaticResource SettingRow}">
+                  <DockPanel>
+                    <ComboBox Name="ChestPicker" DockPanel.Dock="Right" Width="252" Style="{StaticResource StepperCombo}" SelectionChanged="OnPoolChanged">
+                      <ComboBoxItem Content="Default" />
+                      <ComboBoxItem Content="Assault rifle" />
+                      <ComboBoxItem Content="Pump shotgun" />
+                      <ComboBoxItem Content="SMG" />
+                      <ComboBoxItem Content="Tactical shotgun" />
+                      <ComboBoxItem Content="Pistol" />
+                      <ComboBoxItem Content="Sniper" />
+                      <ComboBoxItem Content="Rocket launcher" />
+                      <ComboBoxItem Content="Grenade launcher" />
+                      <ComboBoxItem Content="Burst rifle" />
+                      <ComboBoxItem Content="Epic assault rifle" />
+                      <ComboBoxItem Content="Scoped rifle" />
+                      <ComboBoxItem Content="Minigun" />
+                    </ComboBox>
+                    <StackPanel>
+                      <TextBlock Text="Chest weapon" FontWeight="SemiBold" />
+                      <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Text="Uses seasonal loot if the selected item is unavailable." />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+                <Border Style="{StaticResource SettingRow}">
+                  <StackPanel>
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right" Content="Clear" Style="{StaticResource GhostButton}" Click="OnClearSlots" />
+                      <StackPanel>
+                        <TextBlock Text="Starting loadout" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Text="Choose up to five items for your bus jump. Leave all slots empty for the mode default." />
+                      </StackPanel>
+                    </DockPanel>
+                    <UniformGrid Name="StarterBar" Rows="1" Columns="5" Margin="0,9,0,0" />
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Host the match server" AutomationProperties.HelpText="Runs the match server on this PC so you can play with bots without anyone else online. Leave it on unless you're joining someone else's server.">
+                  <DockPanel>
+                    <CheckBox Name="HostToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnSettingsChanged" />
+                    <TextBlock Style="{StaticResource RowTitle}" Text="Host the match server on this PC" />
+                  </DockPanel>
+                </Border>
+                <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Fast requeue" AutomationProperties.HelpText="Optional: keeps a second match server loaded in the background so your next match is ready sooner. Off by default to save CPU and memory; enabling it uses about 2 to 3 GB more memory.">
+                  <DockPanel>
+                    <CheckBox Name="FastRequeueToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnSettingsChanged" />
+                    <StackPanel>
+                      <TextBlock Style="{StaticResource RowTitle}" Text="Fast requeue" />
+                      <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Text="The next match loads in the background while you play. About 2-3 GB more memory." />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+                <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Windowed mode" AutomationProperties.HelpText="Starts RewyndFN in a window. Use this if the Windows key does not open the Start menu while RewyndFN is fullscreen.">
+                  <DockPanel>
+                    <CheckBox Name="WindowedToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnSettingsChanged" />
+                    <StackPanel>
+                      <TextBlock Style="{StaticResource RowTitle}" Text="Windowed mode" />
+                      <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Text="Fixes the Windows key not opening the Start menu in fullscreen." />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+                <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Default Skins">
+                  <DockPanel>
+                    <CheckBox Name="DefaultSkinsToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnDefaultSkins" />
+                    <StackPanel>
+                      <TextBlock Style="{StaticResource RowTitle}" Text="Default Skins" />
+                      <TextBlock Style="{StaticResource Muted}" Text="Add the default outfits to your locker independently." />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+                <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Full locker" AutomationProperties.HelpText="Grants cosmetics and max level for supported seasons while it is on. Turning it off brings back your own level and pass.">
+                  <StackPanel>
+                    <DockPanel>
+                      <CheckBox Name="UnlockToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnUnlockToggle" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Full locker" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Text="Every cosmetic, max level and a full pass while it is on. Turn it off to play for real rewards: your own level and pass come back." TextWrapping="Wrap" />
+                      </StackPanel>
+                    </DockPanel>
+                    <DockPanel Margin="0,12,0,0">
+                      <CheckBox Name="KeepLevelToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnKeepLevel" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Keep my own level" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Text="Only the cosmetics. Your season level and pass stay yours to play for." TextWrapping="Wrap" />
+                      </StackPanel>
+                    </DockPanel>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource SettingRow}">
+                  <DockPanel>
+                    <CheckBox Name="BothStylesToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnBothStyles" />
+                    <StackPanel>
+                      <TextBlock Style="{StaticResource RowTitle}" Text="Both Ghost and Shadow styles" />
+                      <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Text="Chapter 2 Season 2: finish an agent's final mission for one side and get the other side's style too. Missions you already finished count." TextWrapping="Wrap" />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+                <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Save the World heroes" AutomationProperties.HelpText="Adds every Save the World hero to your Battle Royale locker as an outfit, next to the full locker. Equip one in the locker like any skin and you wear it in matches: everyone in the match sees it.">
+                  <StackPanel>
+                    <DockPanel>
+                      <CheckBox Name="StwHeroesToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnStwHeroesToggle" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Save the World heroes" />
+                        <TextBlock Name="StwHeroNote" Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" Text="Tick it to add every Save the World hero to your locker." />
+                      </StackPanel>
+                    </DockPanel>
+                    <ComboBox Name="StwHeroPicker" Visibility="Collapsed" Margin="0,10,0,0" HorizontalAlignment="Left" Width="320" SelectionChanged="OnStwHeroPicked" />
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+              <StackPanel Name="BotsGroup" Visibility="Collapsed">
+                <TextBlock Name="ModsNote" Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" Text="The game server's options. They apply from your next match." />
+                <StackPanel Name="ModsPanel">
+                  <Border Style="{StaticResource SettingRow}">
+                    <DockPanel>
+                      <TextBlock Name="XpRateText" DockPanel.Dock="Right" Width="50" TextAlignment="Right" VerticalAlignment="Center" Text="1x" />
+                      <Slider Name="XpRate" DockPanel.Dock="Right" Width="180" Minimum="1" Maximum="2" TickFrequency="0.25" IsSnapToTickEnabled="True" ValueChanged="OnModsSlider" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="XP multiplier" />
+                        <TextBlock Style="{StaticResource Muted}" Text="Battle Royale season XP from matches and quests." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}">
+                    <DockPanel>
+                      <TextBlock Name="BloomText" DockPanel.Dock="Right" Width="58" VerticalAlignment="Center" TextAlignment="Right" />
+                      <Slider Name="BloomSlider" DockPanel.Dock="Right" Width="180" Minimum="0" Maximum="200" Value="100" IsSnapToTickEnabled="True" TickFrequency="5" SmallChange="5" LargeChange="25" VerticalAlignment="Center" ValueChanged="OnModsSlider" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Gun bloom" />
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Text="How much guns spread in Battle Royale. Left: every shot goes where you aim. Middle: the season's own. Right: twice the spread. It works right away, also mid-match, and for friends in your match. Bots keep their own aim." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}">
+                    <StackPanel>
+                      <TextBlock Style="{StaticResource RowTitle}" Text="Hot drops" />
+                      <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,8" Text="The places most bots land at, with a comma between them, like Tilted Towers, Retail Row. Empty: three or four new ones every match. A place the bus flies too far from is left out." />
+                      <TextBox Name="HotDropsBox" Height="38" MaxLength="160" Padding="12,0,12,0" VerticalContentAlignment="Center" AutomationProperties.Name="Hot drops" TextChanged="OnHotDrops" />
+                      <DockPanel Margin="0,12,0,0">
+                        <TextBlock Name="HotShareText" DockPanel.Dock="Right" Width="50" VerticalAlignment="Center" TextAlignment="Right" />
+                        <Slider Name="HotShareSlider" DockPanel.Dock="Right" Width="180" Minimum="0" Maximum="100" Value="45" IsSnapToTickEnabled="True" TickFrequency="5" SmallChange="5" LargeChange="25" VerticalAlignment="Center" AutomationProperties.Name="How many bots land hot" ValueChanged="OnModsSlider" />
+                        <TextBlock Style="{StaticResource Muted}" VerticalAlignment="Center" Text="How many bots go there" />
+                      </DockPanel>
+                    </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}">
+                    <DockPanel>
+                      <CheckBox Name="ArenaSkillToggle" DockPanel.Dock="Right" IsChecked="True" VerticalAlignment="Center" Click="OnModsChanged" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Arena by skill" />
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Text="In Arena, bots play as well as your division does: relaxed in the first one, elite in the last. In a party the best division counts. Off: your own bot skill everywhere." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}">
+                    <DockPanel>
+                      <CheckBox Name="QuietSpotsToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnModsChanged" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Bots at quiet places" />
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Text="About a third of the bots that don't land hot go to places without a name on the map: lone houses, farms and camps with a chest or two." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}">
+                    <DockPanel>
+                      <TextBlock Name="BotPassiveText" DockPanel.Dock="Right" Width="50" VerticalAlignment="Center" TextAlignment="Right" />
+                      <Slider Name="BotPassiveSlider" DockPanel.Dock="Right" Width="180" Minimum="0" Maximum="100" Value="0" IsSnapToTickEnabled="True" TickFrequency="5" SmallChange="5" LargeChange="25" VerticalAlignment="Center" AutomationProperties.Name="Bot passiveness" ValueChanged="OnModsSlider" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Bot passiveness" />
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Text="The higher it is, the fewer fights bots take, and the sooner they get out of one. Get close or shoot at them and they still fight back. Not in 1v99." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}">
+                    <DockPanel>
+                      <CheckBox Name="RespawnToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnModsChanged" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Respawn Again" />
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Text="Like in Creative: when you're eliminated you drop back in 3 seconds later with everything you had. Bots don't come back, so you can still win. From 7.00 on. Once the last circle has closed, the storm is final. These matches pay no V-Bucks and don't count for your career." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}">
+                    <DockPanel>
+                      <TextBlock Name="BotShieldText" DockPanel.Dock="Right" Width="50" VerticalAlignment="Center" TextAlignment="Right" />
+                      <Slider Name="BotShieldSlider" DockPanel.Dock="Right" Width="180" Minimum="0" Maximum="100" Value="0" IsSnapToTickEnabled="True" TickFrequency="5" SmallChange="5" LargeChange="25" VerticalAlignment="Center" ValueChanged="OnModsSlider" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Bot starting shield" />
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Text="The shield every bot has when it jumps, your bot teammates too. Slide left to turn it off. Bots still find shields and heal up as usual." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}">
+                    <DockPanel>
+                      <TextBlock Name="BotMatsText" DockPanel.Dock="Right" Width="50" VerticalAlignment="Center" TextAlignment="Right" />
+                      <Slider Name="BotMatsSlider" DockPanel.Dock="Right" Width="180" Minimum="-1" Maximum="500" Value="-1" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" ValueChanged="OnModsSlider" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Bot material drops" />
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Text="Amount of each material per elimination. Slide left for the usual 30 of each. Bots can still farm." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}">
+                    <DockPanel>
+                      <TextBlock Name="KillAmmoText" DockPanel.Dock="Right" Width="50" VerticalAlignment="Center" TextAlignment="Right" />
+                      <Slider Name="KillAmmoSlider" DockPanel.Dock="Right" Width="180" Minimum="0" Maximum="500" Value="0" IsSnapToTickEnabled="True" TickFrequency="5" VerticalAlignment="Center" ValueChanged="OnModsSlider" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Kill reward: ammo" />
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Text="Ammo for the weapon in your hands each time you eliminate a bot. Slide left to turn it off." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}">
+                    <DockPanel>
+                      <TextBlock Name="KillMatsText" DockPanel.Dock="Right" Width="50" VerticalAlignment="Center" TextAlignment="Right" />
+                      <Slider Name="KillMatsSlider" DockPanel.Dock="Right" Width="180" Minimum="0" Maximum="500" Value="0" IsSnapToTickEnabled="True" TickFrequency="5" VerticalAlignment="Center" ValueChanged="OnModsSlider" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Kill reward: materials" />
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Text="Wood, stone and metal (each) every time you eliminate a bot. Slide left to turn it off." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Bots" AutomationProperties.HelpText="Fills your matches with bots that loot, rotate, build and fight. Set how many and how good they are.">
+                    <StackPanel>
+                      <DockPanel>
+                        <CheckBox Name="BotsToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnModsChanged" />
+                        <StackPanel>
+                          <TextBlock Style="{StaticResource RowTitle}" Text="Bots" />
+                          <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Text="Fill your matches with bots." />
+                        </StackPanel>
+                      </DockPanel>
+                      <Grid Name="BotsOptions" Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="110" />
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="110" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                          <RowDefinition />
+                          <RowDefinition />
+                          <RowDefinition Height="Auto" />
+                          <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="How many" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                        <Slider Name="BotCountSlider" Grid.Column="1" Minimum="1" Maximum="99" Value="50" IsSnapToTickEnabled="True" TickFrequency="1" IsMoveToPointEnabled="True" VerticalAlignment="Center" ValueChanged="OnModsSlider" />
+                        <TextBlock Name="BotCountText" Grid.Column="2" Text="50 bots" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        <TextBlock Grid.Row="1" Text="Skill" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,10,0,0" />
+                        <Slider Name="BotSkillSlider" Grid.Row="1" Grid.Column="1" Minimum="1" Maximum="10" Value="5" IsSnapToTickEnabled="True" TickFrequency="1" TickPlacement="BottomRight" SmallChange="1" LargeChange="1" IsMoveToPointEnabled="True" VerticalAlignment="Center" Margin="0,10,0,0" ValueChanged="OnModsSlider" />
+                        <TextBlock Name="BotSkillText" Grid.Row="1" Grid.Column="2" Text="5 · Average" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,10,0,0" FontWeight="SemiBold" />
+                        <TextBlock Name="BotSkillHint" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        <StackPanel Name="BotProfilePanel" Grid.Row="3" Grid.ColumnSpan="3" Margin="0,14,0,0" />
+                      </Grid>
+                    </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Bots that join later" AutomationProperties.HelpText="Extra bots glide in all over the circle with full shield and a random loadout once enough bots are out, so the middle of the match stays busy.">
+                    <StackPanel>
+                      <DockPanel>
+                        <TextBlock Name="LateBotsText" DockPanel.Dock="Right" Width="60" VerticalAlignment="Center" TextAlignment="Right" />
+                        <Slider Name="LateBotsSlider" DockPanel.Dock="Right" Width="180" Minimum="0" Maximum="99" Value="0" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" ValueChanged="OnModsSlider" />
+                        <StackPanel>
+                          <TextBlock Style="{StaticResource RowTitle}" Text="Bots that join later" />
+                          <TextBlock Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" Text="Extra bots glide in all over the circle as others go out, with full shield and a random loadout. In Late Game they land where nobody is and box up." />
+                        </StackPanel>
+                      </DockPanel>
+                      <DockPanel Name="LateBotsAfterRow" Margin="0,10,0,0" Visibility="Collapsed">
+                        <TextBlock Name="LateBotsAfterText" DockPanel.Dock="Right" Width="60" VerticalAlignment="Center" TextAlignment="Right" />
+                        <Slider Name="LateBotsAfterSlider" DockPanel.Dock="Right" Width="180" Minimum="5" Maximum="95" Value="25" IsSnapToTickEnabled="True" TickFrequency="5" VerticalAlignment="Center" ValueChanged="OnModsSlider" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12.5" VerticalAlignment="Center" Text="A group comes each time this many bots are out" />
+                      </DockPanel>
+                    </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Bot teammates" AutomationProperties.HelpText="In duos and squads, empty places on your team get a bot teammate.">
+                    <DockPanel>
+                      <CheckBox Name="FillTeamToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnModsChanged" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Bot teammates" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Text="Empty places on your duo or squad get a bot." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Smarter teammates" AutomationProperties.HelpText="Bot teammates leave the bus one by one, land on their own buildings and keep apart instead of standing on you.">
+                    <DockPanel>
+                      <CheckBox Name="SmartMatesToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnModsChanged" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Smarter teammates" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" Text="They jump one by one, take their own buildings and don't bunch up around you." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Save the World teammates" AutomationProperties.HelpText="Bot heroes fill the empty places of your Save the World mission.">
+                    <DockPanel>
+                      <CheckBox Name="StwMatesToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnModsChanged" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Save the World teammates" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" Text="Up to three bot heroes fight beside you with a gun like your best one, use their abilities and put your kinds of traps on your walls and floors. What they defeat counts for you. From the next mission." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Join during the warmup" AutomationProperties.HelpText="A match keeps taking players until the bus leaves.">
+                    <DockPanel>
+                      <CheckBox Name="LateJoinToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnModsChanged" />
+                      <TextBlock Style="{StaticResource RowTitle}" Text="Join during the warmup" />
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Warmup length" AutomationProperties.HelpText="How long the warmup island lasts before the bus leaves.">
+                    <DockPanel>
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Slider Name="WarmupSlider" Width="240" Minimum="30" Maximum="300" IsSnapToTickEnabled="True" TickFrequency="10" VerticalAlignment="Center" ValueChanged="OnModsSlider" />
+                        <TextBlock Name="WarmupText" Text="120 s" Width="54" TextAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold" />
+                      </StackPanel>
+                      <TextBlock Style="{StaticResource RowTitle}" Text="Warmup length" />
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Earn V-Bucks in matches" AutomationProperties.HelpText="V-Bucks for every elimination and every Victory Royale, to spend in the Item Shop.">
+                    <DockPanel>
+                      <CheckBox Name="MatchVbucksToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnModsChanged" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Earn V-Bucks in matches" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Text="For every elimination and every Victory Royale. Set how much below." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}">
+                    <DockPanel>
+                      <TextBlock Name="KillVbucksText" DockPanel.Dock="Right" Width="56" VerticalAlignment="Center" TextAlignment="Right" />
+                      <Slider Name="KillVbucksSlider" DockPanel.Dock="Right" Width="180" Minimum="0" Maximum="5000" Value="50" IsSnapToTickEnabled="True" TickFrequency="50" SmallChange="50" LargeChange="500" VerticalAlignment="Center" AutomationProperties.Name="V-Bucks per elimination" ValueChanged="OnVbucksSlider" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="V-Bucks per elimination" />
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Text="What each eliminated bot pays you, up to 5,000. The usual is 50. Friends in your match earn the usual amount." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}">
+                    <DockPanel>
+                      <TextBlock Name="WinVbucksText" DockPanel.Dock="Right" Width="56" VerticalAlignment="Center" TextAlignment="Right" />
+                      <Slider Name="WinVbucksSlider" DockPanel.Dock="Right" Width="180" Minimum="0" Maximum="5000" Value="250" IsSnapToTickEnabled="True" TickFrequency="50" SmallChange="50" LargeChange="500" VerticalAlignment="Center" AutomationProperties.Name="V-Bucks per win" ValueChanged="OnVbucksSlider" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="V-Bucks per win" />
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Text="What a Victory Royale pays you, up to 5,000. The usual is 250. Friends in your match earn the usual amount." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}">
+                    <DockPanel>
+                      <CheckBox Name="GliderToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnModsChanged" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Glider redeploy" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" Text="Press Jump while falling in standard Solo, Duos or Squads. Unlimited uses, no inventory slot. Requires a build with native redeploy support. Applies next match." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Double Pump" AutomationProperties.HelpText="Swap between two shotguns and fire right away, in every season.">
+                    <DockPanel>
+                      <CheckBox Name="DoublePumpToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnModsChanged" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Double Pump" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" Text="Swap between two shotguns and fire right away, in every season. Works in matches you host. Applies next match." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Bot friends" AutomationProperties.HelpText="Bots that stand in your in-game friends list and join your matches.">
+                    <StackPanel>
+                      <TextBlock Style="{StaticResource RowTitle}" Text="Bot friends" />
+                      <TextBlock Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" Text="Bots in your in-game friends list, always online. The bots in your matches take their names first, so you meet them there too. Invite them to your party for Duos or Squads, and whisper them what to do: follow me, push, box me up, heal, drop a gun." />
+                      <StackPanel Name="BotFriendsPanel" Margin="0,10,0,0" />
+                    </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Bot names" AutomationProperties.HelpText="Every name your bots can have, and your own to add to them.">
+                    <StackPanel>
+                      <TextBlock Style="{StaticResource RowTitle}" Text="Bot names" />
+                      <TextBlock Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" Text="Add your own names for the bots in your matches. Every match picks new ones at random from your names, the Testers' and RewyndFN's." />
+                      <StackPanel Name="BotNamesPanel" Margin="0,10,0,0" />
+                    </StackPanel>
+                  </Border>
+                  <Border Name="SnowMapRow" Visibility="Collapsed" Style="{StaticResource SettingRow}">
+                    <DockPanel>
+                      <CheckBox Name="SnowMapToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnModsChanged" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Full snow map" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" Text="7.20 (4727874) • 7.30 (4834550) • 11.31 (10800459). Applies to each new match on these builds. Turn off for seasonal weather." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Siphon" AutomationProperties.HelpText="Eliminations restore up to 50 health and 50 shield each. Bots get it too.">
+                    <DockPanel>
+                      <CheckBox Name="SiphonToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnModsChanged" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Siphon" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Text="Restore up to 50 health and 50 shield per elimination in Battle Royale and Late Game." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="High-tick server" AutomationProperties.HelpText="The match server hosted on this PC updates twice as often. Best with full lobbies on a strong PC.">
+                    <DockPanel>
+                      <CheckBox Name="HighTickToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnModsChanged" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="High-tick server" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Text="Your match server runs at 60 ticks instead of 30: smoother full lobbies, more CPU." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Unseen storm recovery" AutomationProperties.HelpText="A bot that has been in the storm for 8 seconds, with no player within 200 m of it or of where it goes, is moved inside the next circle. Helps Team Rumble and other modes.">
+                    <DockPanel>
+                      <CheckBox Name="StormRecoveryToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnModsChanged" />
+                      <StackPanel>
+                        <TextBlock Style="{StaticResource RowTitle}" Text="Unseen storm recovery" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Text="Bots stuck in the storm with no player around are moved back inside the circle." />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                </StackPanel>
+              </StackPanel>
+              <StackPanel Name="ControlsGroup">
+                <TextBlock Style="{StaticResource SectionTitle}" Text="PERFORMANCE" />
+                <StackPanel Name="InputModRows" />
+                <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="FPS cap" AutomationProperties.HelpText="Sets the game's frame rate limit before it starts. Game default keeps the game's own setting.">
+                  <DockPanel>
+                    <ComboBox Name="FpsPicker" DockPanel.Dock="Right" Style="{StaticResource StepperCombo}" VerticalAlignment="Center" SelectionChanged="OnFpsChanged">
+                      <ComboBoxItem Content="Game default" Tag="-1" />
+                      <ComboBoxItem Content="Unlimited" Tag="0" />
+                      <ComboBoxItem Content="60 FPS" Tag="60" />
+                      <ComboBoxItem Content="120 FPS" Tag="120" />
+                      <ComboBoxItem Content="144 FPS" Tag="144" />
+                      <ComboBoxItem Content="165 FPS" Tag="165" />
+                      <ComboBoxItem Content="240 FPS" Tag="240" />
+                      <ComboBoxItem Content="360 FPS" Tag="360" />
+                    </ComboBox>
+                    <TextBlock Style="{StaticResource RowTitle}" Text="FPS cap" />
+                  </DockPanel>
+                </Border>
+              </StackPanel>
+              <StackPanel Name="DisplayGroup">
+                <Border Style="{StaticResource SettingRow}" AutomationProperties.Name="Custom crosshair" AutomationProperties.HelpText="Draws your own crosshair over the game while it runs. The preview shows exactly what you'll see.">
+                  <StackPanel>
+                    <DockPanel>
+                      <CheckBox Name="CrosshairToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnCrosshairChanged" />
+                      <TextBlock Style="{StaticResource RowTitle}" Text="Custom crosshair over the game" />
+                    </DockPanel>
+                    <Grid Margin="0,14,0,0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <Border Width="132" Height="132" Margin="0,0,18,0" CornerRadius="8" Background="{DynamicResource InkBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" ClipToBounds="True">
+                        <Canvas Name="CrosshairPreview" Width="130" Height="130" ClipToBounds="True" />
+                      </Border>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="PRESETS" Foreground="{DynamicResource MutedBrush}" FontSize="11.5" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <WrapPanel>
+                          <Button Style="{StaticResource GhostButton}" Content="Classic" Tag="classic" Padding="12,5" FontSize="12" Margin="0,0,8,8" Click="OnCrosshairPreset" />
+                          <Button Style="{StaticResource GhostButton}" Content="Dot only" Tag="dot" Padding="12,5" FontSize="12" Margin="0,0,8,8" Click="OnCrosshairPreset" />
+                          <Button Style="{StaticResource GhostButton}" Content="Thin cyan" Tag="thin" Padding="12,5" FontSize="12" Margin="0,0,8,8" Click="OnCrosshairPreset" />
+                          <Button Style="{StaticResource GhostButton}" Content="Wide red" Tag="wide" Padding="12,5" FontSize="12" Margin="0,0,8,8" Click="OnCrosshairPreset" />
+                          <Button Style="{StaticResource GhostButton}" Content="Tactical" Tag="tactical" Padding="12,5" FontSize="12" Margin="0,0,8,8" Click="OnCrosshairPreset" />
+                        </WrapPanel>
+                        <WrapPanel Margin="0,6,0,0">
+                          <StackPanel Orientation="Horizontal" Margin="0,0,14,8">
+                            <TextBlock Text="Colour" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0" />
+                            <TextBox Name="CrosshairHexBox" Width="110" MaxLength="7" FontSize="12.5" LostFocus="OnCrosshairHex" KeyDown="OnCrosshairHexKey" />
+                          </StackPanel>
+                          <StackPanel Orientation="Horizontal" Margin="0,0,14,8">
+                            <TextBlock Text="Size" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0" />
+                            <Slider Name="CrosshairSizeSlider" Width="92" Minimum="4" Maximum="40" VerticalAlignment="Center" ValueChanged="OnCrosshairSlider" />
+                          </StackPanel>
+                          <StackPanel Orientation="Horizontal" Margin="0,0,14,8">
+                            <TextBlock Text="Gap" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0" />
+                            <Slider Name="CrosshairGapSlider" Width="80" Minimum="1" Maximum="20" VerticalAlignment="Center" ValueChanged="OnCrosshairSlider" />
+                          </StackPanel>
+                          <CheckBox Name="CrosshairDotToggle" Content="Dot" VerticalAlignment="Center" Margin="0,0,0,8" Click="OnCrosshairChanged" />
+                        </WrapPanel>
+                      </StackPanel>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+                <TextBlock Style="{StaticResource SectionTitle}" Text="DISPLAY &amp; CONTROLLER" />
+                <StackPanel Name="AdvancedRows" />
+                <StackPanel Name="GraphicsModRows" />
+                <Border Style="{StaticResource SettingRow}" Visibility="Collapsed" AutomationProperties.Name="Match server window" AutomationProperties.HelpText="Shows the match server's console window. Only useful when something goes wrong and you want to see why.">
+                  <DockPanel>
+                    <CheckBox Name="ServerWindowToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnSettingsChanged" />
+                    <TextBlock Style="{StaticResource RowTitle}" Text="Show the match server window" />
+                  </DockPanel>
+                </Border>
+                <Border Style="{StaticResource SettingRow}" Visibility="Collapsed" AutomationProperties.Name="Extra game arguments" AutomationProperties.HelpText="Extra command-line arguments passed to RewyndFN when it starts. Leave empty unless you know you need one.">
+                  <DockPanel>
+                    <TextBox Name="ExtraArgsBox" DockPanel.Dock="Right" Width="300" VerticalAlignment="Center" LostFocus="OnSettingsChanged" />
+                    <TextBlock Style="{StaticResource RowTitle}" Text="Extra game arguments" />
+                  </DockPanel>
+                </Border>
+              </StackPanel>
+            </StackPanel>
+            <StackPanel Name="SettingsTesterSection" Visibility="Collapsed">
+              <StackPanel Name="TesterRows" />
+              <StackPanel Name="TesterCheats" Visibility="Collapsed">
+                <TextBlock Style="{StaticResource SectionTitle}" Text="CONSOLE" />
+                <Border Name="CheatsRow" Style="{StaticResource SettingRow}" AutomationProperties.Name="Cheat commands" AutomationProperties.HelpText="Lets you use the game server's cheat commands in the console: cheat speed, cheat fly, cheat infiniteammo and more. Press F8 in a match you host, type cheat rewyndhqcheats and press Enter to list them all. A match you use them in doesn't count toward your Career. They never run with a real player on another team.">
+                  <DockPanel>
+                    <CheckBox Name="CheatsToggle" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnModsChanged" />
+                    <StackPanel>
+                      <TextBlock Style="{StaticResource RowTitle}" Text="Cheat commands" />
+                      <TextBlock Style="{StaticResource Muted}" FontSize="12.5" Text="cheat speed, cheat fly, cheat infiniteammo and more in the console (F8), in matches you host. Those matches don't count toward your Career." />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+              </StackPanel>
+            </StackPanel>
+            <StackPanel Name="SettingsLauncherSection" Visibility="Collapsed">
+              <TextBlock Style="{StaticResource SectionTitle}" Text="ACCOUNT" />
+              <StackPanel Name="AccountPanel" />
+              <StackPanel Name="DevPanel" Visibility="Collapsed" />
+              <TextBlock Name="AboutText" Style="{StaticResource Muted}" Margin="0,34,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+        <Border Name="SettingsHelp" Grid.Row="2" Grid.Column="1" Panel.ZIndex="1" Width="300" Margin="0,16,64,0" VerticalAlignment="Top" CornerRadius="14" Padding="20" Background="{DynamicResource GlassBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+          <StackPanel>
+            <TextBlock Text="ABOUT THIS SETTING" Foreground="{DynamicResource MutedBrush}" FontSize="11" FontWeight="Bold" />
+            <TextBlock Name="SettingsHelpTitle" Text="General" FontSize="18" FontWeight="Bold" Margin="0,10,0,0" TextWrapping="Wrap" />
+            <TextBlock Name="SettingsHelpBody" Style="{StaticResource Muted}" FontSize="13.5" Margin="0,8,0,0" TextWrapping="Wrap" Text="Point at a setting to see what it does." />
+          </StackPanel>
+        </Border>
+      </Grid>
+      <ScrollViewer Name="PageCredits" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="64,30,64,110" MaxWidth="760" HorizontalAlignment="Left">
+          <TextBlock Style="{StaticResource PageHeader}" Text="CREDITS" />
+          <Image Source="Assets/wordmark.png" Width="300" HorizontalAlignment="Left" Margin="0,22,0,0" RenderOptions.BitmapScalingMode="HighQuality" />
+          <TextBlock Style="{StaticResource Muted}" Margin="0,14,0,0" FontSize="14" Text="The old seasons are back. Built from scratch, made to feel like the old days." />
+          <TextBlock Style="{StaticResource SectionTitle}" Text="CREATED BY" />
+          <Border Name="CreatorCard" CornerRadius="18" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}" ClipToBounds="True" RenderTransformOrigin="0.5,0.5">
+            <UIElement.RenderTransform>
+              <TranslateTransform x:Name="CreatorCardShift" Y="0" />
+            </UIElement.RenderTransform>
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#FF1E1A10" Offset="0" />
+                <GradientStop Color="#FF141418" Offset="0.55" />
+                <GradientStop Color="#FF101014" Offset="1" />
+              </LinearGradientBrush>
+            </Border.Background>
+            <Grid>
+              <Rectangle IsHitTestVisible="False" Width="140" HorizontalAlignment="Left" Opacity="0.55">
+                <UIElement.RenderTransform>
+                  <TransformGroup>
+                    <SkewTransform AngleX="-20" />
+                    <TranslateTransform x:Name="CreatorShine" X="-220" />
+                  </TransformGroup>
+                </UIElement.RenderTransform>
+                <Shape.Fill>
+                  <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#00FFC93C" Offset="0" />
+                    <GradientStop Color="#22FFC93C" Offset="0.5" />
+                    <GradientStop Color="#00FFC93C" Offset="1" />
+                  </LinearGradientBrush>
+                </Shape.Fill>
+              </Rectangle>
+              <DockPanel Margin="26">
+                <Grid DockPanel.Dock="Left" Width="132" Height="132" VerticalAlignment="Center">
+                  <Ellipse Width="132" Height="132" Opacity="0.55">
+                    <Shape.Fill>
+                      <RadialGradientBrush>
+                        <GradientStop Color="#66FFC93C" Offset="0" />
+                        <GradientStop Color="#00FFC93C" Offset="1" />
+                      </RadialGradientBrush>
+                    </Shape.Fill>
+                    <UIElement.RenderTransform>
+                      <ScaleTransform x:Name="CreatorGlow" CenterX="66" CenterY="66" />
+                    </UIElement.RenderTransform>
+                  </Ellipse>
+                  <Ellipse Width="124" Height="124" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" StrokeDashArray="2 5" StrokeDashCap="Round" Opacity="0.8" RenderTransformOrigin="0.5,0.5">
+                    <UIElement.RenderTransform>
+                      <RotateTransform x:Name="CreatorRing" />
+                    </UIElement.RenderTransform>
+                  </Ellipse>
+                  <Image Source="Assets/wordmark.png" Width="112" Height="22" RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5">
+                    <UIElement.RenderTransform>
+                      <TransformGroup>
+                        <RotateTransform x:Name="CreatorLogoTilt" />
+                        <TranslateTransform x:Name="CreatorLogoFloat" />
+                      </TransformGroup>
+                    </UIElement.RenderTransform>
+                    <UIElement.Effect>
+                      <DropShadowEffect Color="Black" BlurRadius="18" ShadowDepth="6" Opacity="0.55" />
+                    </UIElement.Effect>
+                  </Image>
+                </Grid>
+                <StackPanel Margin="24,0,0,0" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal">
+                    <Border Background="{DynamicResource AccentBrush}" Padding="12,3" RenderTransformOrigin="0.5,0.5">
+                      <UIElement.RenderTransform>
+                        <SkewTransform AngleX="-12" />
+                      </UIElement.RenderTransform>
+                      <TextBlock Text="REWYND" FontFamily="{DynamicResource DisplayFont}" FontWeight="{DynamicResource TitleWeight}" FontSize="22" Foreground="{DynamicResource AccentInkBrush}" />
+                    </Border>
+                    <Border Margin="12,0,0,0" Padding="8,3" CornerRadius="6" VerticalAlignment="Center" Background="#22FFC93C" BorderBrush="#55FFC93C" BorderThickness="1">
+                      <TextBlock Text="FOUNDER · DEV" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                    </Border>
+                  </StackPanel>
+                  <TextBlock Text="Design and development of RewyndFN" Margin="0,10,0,0" Foreground="{DynamicResource MutedBrush}" FontSize="13" />
+                  <Border Margin="0,16,0,0" Padding="12,10" CornerRadius="10" Background="#FF1E2036" BorderBrush="#FF3B3F6B" BorderThickness="1" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal">
+                      <Path Width="20" Height="15" Stretch="Uniform" Fill="#FF8C9EFF" VerticalAlignment="Center" Data="M20.317,4.37 A19.791,19.791 0 0 0 15.432,2.8550000000000004A0.074,0.074 0 0 0 15.353,2.8920000000000003C15.142999999999999,3.2670000000000003 14.908999999999999,3.756 14.745,4.142 A18.27,18.27 0 0 0 9.258,4.142A12.64,12.64 0 0 0 8.640999999999998,2.8920000000000003A0.077,0.077 0 0 0 8.561999999999998,2.8550000000000004A19.736,19.736 0 0 0 3.677,4.37A0.07,0.07 0 0 0 3.645,4.397C0.533,9.046 -0.32,13.58 0.099,18.057 A0.082,0.082 0 0 0 0.13,18.113999999999997A19.9,19.9 0 0 0 6.123,21.144A0.078,0.078 0 0 0 6.207,21.116C6.669,20.486 7.0809999999999995,19.820999999999998 7.433,19.122 A0.076,0.076 0 0 0 7.3919999999999995,19.016A13.107,13.107 0 0 1 5.52,18.124A0.077,0.077 0 0 1 5.512,17.996A10.2,10.2 0 0 0 5.8839999999999995,17.703999999999997A0.074,0.074 0 0 1 5.960999999999999,17.693999999999996C9.889,19.486999999999995 14.140999999999998,19.486999999999995 18.023,17.693999999999996 A0.074,0.074 0 0 1 18.101,17.703999999999997C18.221,17.801999999999996 18.346999999999998,17.901999999999997 18.474,17.996 A0.077,0.077 0 0 1 18.468,18.122999999999998A12.299,12.299 0 0 1 16.595,19.014999999999997A0.077,0.077 0 0 0 16.554,19.121999999999996C16.913999999999998,19.819999999999997 17.325999999999997,20.483999999999995 17.779,21.114999999999995 A0.076,0.076 0 0 0 17.863,21.142999999999994A19.839,19.839 0 0 0 23.865,18.112999999999992A0.077,0.077 0 0 0 23.897,18.058999999999994C24.397,12.881999999999994 23.058999999999997,8.384999999999994 20.348,4.398999999999994 A0.061,0.061 0 0 0 20.317,4.3689999999999936M8.02,15.33 C6.837,15.33 5.863,14.245000000000001 5.863,12.911 C5.863,11.578 6.818999999999999,10.492 8.02,10.492 C9.23,10.492 10.196,11.588 10.177,12.911999999999999 C10.177,14.245 9.221,15.329999999999998 8.02,15.329999999999998 M15.995,15.33 C14.812,15.33 13.838,14.245000000000001 13.838,12.911 C13.838,11.578 14.793,10.492 15.995,10.492 C17.205,10.492 18.171,11.588 18.152,12.911999999999999 C18.152,14.245 17.206,15.329999999999998 15.995000000000001,15.329999999999998" />
+                      <StackPanel Margin="10,0,14,0" VerticalAlignment="Center">
+                        <TextBlock Text="rewynd" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource PaperBrush}" />
+                        <TextBlock Name="CreatorDiscordId" Text="Founder profile" FontSize="11.5" Foreground="#FFA9B2E8" />
+                      </StackPanel>
+                      <Button Name="CopyDiscordButton" Content="Copy ID" Style="{StaticResource GhostButton}" Padding="10,5" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center" Click="OnCopyDiscord" />
+                      <Button Content="Website" Padding="12,5" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0" Background="#FFE5484D" Foreground="#FFFFFFFF" BorderThickness="0" Cursor="Hand" ToolTip="https://adiwaddy.github.io/rewyndfn/" Click="OnOpenCreatorYouTube">
+                        <Control.Template>
+                          <ControlTemplate TargetType="{x:Type Button}">
+                            <Border Name="Bd" Background="{TemplateBinding Control.Background}" CornerRadius="7" Padding="{TemplateBinding Control.Padding}">
+                              <StackPanel Orientation="Horizontal">
+                                <Image Source="Assets/social-youtube.png" Width="15" Height="15" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <ContentPresenter VerticalAlignment="Center" TextElement.FontWeight="SemiBold" />
+                              </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                              <Trigger Property="UIElement.IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Border.Background" Value="#FFF0666A" />
+                              </Trigger>
+                            </ControlTemplate.Triggers>
+                          </ControlTemplate>
+                        </Control.Template>
+                      </Button>
+                      <Button Content="Add on Discord" Padding="12,5" FontSize="12" VerticalAlignment="Center" Background="#FF5865F2" Foreground="#FFFFFFFF" BorderThickness="0" Cursor="Hand" Click="OnOpenDiscord">
+                        <Control.Template>
+                          <ControlTemplate TargetType="{x:Type Button}">
+                            <Border Name="Bd" Background="{TemplateBinding Control.Background}" CornerRadius="7" Padding="{TemplateBinding Control.Padding}">
+                              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.FontWeight="SemiBold" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                              <Trigger Property="UIElement.IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Border.Background" Value="#FF6D78F5" />
+                              </Trigger>
+                            </ControlTemplate.Triggers>
+                          </ControlTemplate>
+                        </Control.Template>
+                      </Button>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </DockPanel>
+            </Grid>
+          </Border>
+          <TextBlock Style="{StaticResource SectionTitle}" Text="CONTENT CREATORS" />
+          <TextBlock Style="{StaticResource Muted}" FontSize="13" Margin="0,0,0,12" Text="The video editors behind RewyndFN's videos." />
+          <UniformGrid Name="ContentCreatorsPanel" Columns="2" />
+          <TextBlock Style="{StaticResource SectionTitle}" Text="SPECIAL THANKS" />
+          <Border CornerRadius="14" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}" Padding="16" Margin="0,0,0,12">
+            <DockPanel>
+              <Image Name="CoreCreditIcon" Source="Assets/wordmark.png" Width="132" Height="26" Margin="0,0,16,0" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Rewynd logo">
+                <UIElement.Clip>
+                  <RectangleGeometry Rect="0,0,76,76" RadiusX="14" RadiusY="14" />
+                </UIElement.Clip>
+              </Image>
+              <StackPanel>
+                <TextBlock Style="{StaticResource RowTitle}" FontSize="17" Text="Built for the people who play" />
+                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,5,0,10" Text="Thanks to everyone who tests builds, reports problems and helps shape RewyndFN. Your local library, settings and career stay on your device." />
+                <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="12,6" Content="Visit the Rewynd website   ·   adiwaddy.github.io/rewyndfn" Click="OnCoreCommunity" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <TextBlock Style="{StaticResource SectionTitle}" Text="ABOUT REWYND" />
+          <TextBlock Style="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,6">RewyndFN is <Bold>a substantially customized and independently maintained project.</Bold></TextBlock>
+          <TextBlock Style="{StaticResource SectionTitle}" Text="THANK YOU" />
+          <TextBlock Style="{StaticResource Muted}" FontSize="13" Text="Everyone who plays, tests and reports bugs." />
+          <TextBlock Style="{StaticResource SectionTitle}" Text="LEGAL" />
+          <TextBlock Style="{StaticResource Muted}" Foreground="{DynamicResource PaperBrush}" Opacity="0.72" FontSize="13" Text="RewyndFN is a private, non-commercial fan project and is not affiliated with or endorsed by Epic Games. Game assets remain the property of their respective owners." />
+          <TextBlock Name="CreditsVersion" Style="{StaticResource Muted}" Foreground="{DynamicResource PaperBrush}" Opacity="0.72" Margin="0,24,0,0" />
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+    <Border Name="ShellSidebar" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Panel.ZIndex="4" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
+      <DockPanel Name="RailDock" Margin="14,0,14,14">
+        <StackPanel Name="RailTop" DockPanel.Dock="Top">
+          <StackPanel Name="RailBrand" Orientation="Horizontal" Height="64" Margin="6,6,0,10">
+            <Image Name="RailLogo" Source="Assets/wordmark.png" Height="24" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+          </StackPanel>
+          <RadioButton Name="NavHome" Style="{StaticResource SideTab}" Tag="{StaticResource IconHome}" Content="Home" IsChecked="True" GroupName="Nav" Checked="OnNav" />
+          <RadioButton Name="NavLibrary" Style="{StaticResource SideTab}" Tag="{StaticResource IconLibrary}" Content="Library" GroupName="Nav" Checked="OnNav" />
+          <RadioButton Name="NavShop" Style="{StaticResource SideTab}" Tag="{StaticResource IconShop}" Content="Shop" GroupName="Nav" Checked="OnNav" />
+          <RadioButton Name="NavCareer" Style="{StaticResource SideTab}" Tag="{StaticResource IconCareer}" Content="Career" GroupName="Nav" ToolTip="Career and leaderboard" AutomationProperties.Name="Career" Checked="OnNav" />
+          <RadioButton Name="NavMods" Style="{StaticResource SideTab}" Tag="{StaticResource IconMods}" Content="Mods" GroupName="Nav" Checked="OnNav" />
+          <Grid Margin="0,2,0,5">
+            <Border Name="HostNavGlow" CornerRadius="10" Opacity="0.55" IsHitTestVisible="False">
+              <Border.Background>
+                <LinearGradientBrush x:Name="HostNavBrush" StartPoint="-1,0" EndPoint="1,0">
+                  <GradientStop x:Name="HostNavFrom" Color="#FF7C4DFF" Offset="0" />
+                  <GradientStop x:Name="HostNavMid" Color="#FF2FB8FF" Offset="0.5" />
+                  <GradientStop x:Name="HostNavTo" Color="#FF7C4DFF" Offset="1" />
+                </LinearGradientBrush>
+              </Border.Background>
+            </Border>
+            <Border CornerRadius="9" Margin="1.5" Background="{DynamicResource PanelBrush}" Opacity="0.72" IsHitTestVisible="False" />
+            <RadioButton Name="NavHostFriends" Style="{StaticResource SideTab}" Tag="{StaticResource IconFriends}" Content="Host with Friends" Foreground="#FFFFFFFF" Margin="0" GroupName="Nav" Checked="OnNav" />
+            <Border Name="HostNavBadge" Visibility="Collapsed" CornerRadius="8" MinWidth="18" Height="18" Padding="5,0" Background="#FF2FD07A" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" IsHitTestVisible="False">
+              <TextBlock Name="HostNavBadgeText" Text="1" FontSize="11" FontWeight="ExtraBold" Foreground="#FF06210F" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </Grid>
+          <StackPanel Name="NavAside" Visibility="Collapsed">
+            <RadioButton Name="NavGamble" Style="{StaticResource SideTab}" Tag="{StaticResource IconGamble}" Content="Gamble" GroupName="Nav" Checked="OnNav" />
+            <RadioButton Name="NavVbucks" Style="{StaticResource SideTab}" Tag="{StaticResource IconVbucks}" Content="V-Bucks &amp; Levels" GroupName="Nav" Visibility="Collapsed" Checked="OnNav" />
+            <RadioButton Name="NavPatchNotes" Style="{StaticResource SideTab}" Tag="{StaticResource IconPatchNotes}" Content="Patch Notes" GroupName="Nav" Checked="OnNav" />
+            <RadioButton Name="NavLogs" Style="{StaticResource SideTab}" Tag="{StaticResource IconLogs}" Content="Logs" GroupName="Nav" Checked="OnNav" />
+            <RadioButton Name="NavCredits" Style="{StaticResource SideTab}" Tag="{StaticResource IconCredits}" Content="Credits" GroupName="Nav" Checked="OnNav" />
+            <Grid Name="ResetNavShell" Margin="0,10,0,5" MouseEnter="OnResetNavHover">
+              <Border Name="ResetNavGlow" CornerRadius="10" IsHitTestVisible="False">
+                <Border.Background>
+                  <LinearGradientBrush x:Name="ResetNavBrush" StartPoint="-1,0" EndPoint="1,0" SpreadMethod="Repeat">
+                    <GradientStop Color="#FFFF1F2D" Offset="0" />
+                    <GradientStop Color="#FFFF1F2D" Offset="0.36" />
+                    <GradientStop Color="#FFFF6A5C" Offset="0.5" />
+                    <GradientStop Color="#FFFF1F2D" Offset="0.64" />
+                    <GradientStop Color="#FFFF1F2D" Offset="1" />
+                  </LinearGradientBrush>
+                </Border.Background>
+              </Border>
+              <RadioButton Name="NavReset" GroupName="Nav" Height="42" Cursor="Hand" AutomationProperties.Name="Reset Progression" ToolTip="Start your skins, levels, V-Bucks, Save the World or stats over" Checked="OnNav">
+                <Control.Template>
+                  <ControlTemplate TargetType="{x:Type RadioButton}">
+                    <Border Name="Ring" CornerRadius="10" Background="#00FFFFFF" BorderBrush="#00FFFFFF" BorderThickness="2">
+                      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="UIElement.IsMouseOver" Value="True">
+                        <Setter TargetName="Ring" Property="Border.Background" Value="#26FFFFFF" />
+                      </Trigger>
+                      <Trigger Property="ToggleButton.IsChecked" Value="True">
+                        <Setter TargetName="Ring" Property="Border.BorderBrush" Value="#FFFFFFFF" />
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Control.Template>
+                <StackPanel Orientation="Horizontal">
+                  <Path Name="ResetNavIcon" Data="{StaticResource IconReset}" Fill="#FFFFFFFF" Width="16" Height="16" Stretch="Uniform" RenderTransformOrigin="0.5,0.5" Margin="0,0,9,0" />
+                  <TextBlock Text="Reset Progression" Foreground="#FFFFFFFF" FontSize="14.5" FontWeight="Bold" />
+                </StackPanel>
+              </RadioButton>
+            </Grid>
+          </StackPanel>
+          <Button Name="CloseRewyndFNTab" Style="{StaticResource CloseTab}" Visibility="Collapsed" AutomationProperties.Name="Close RewyndFN" ToolTip="Close RewyndFN" Click="OnCloseGame">
+            <TextBlock Text="Close RewyndFN" FontSize="14" FontWeight="Bold" />
+            <UIElement.RenderTransform>
+              <TranslateTransform x:Name="CloseTabSlide" X="0" />
+            </UIElement.RenderTransform>
+          </Button>
+        </StackPanel>
+        <StackPanel Name="RailFoot" DockPanel.Dock="Bottom">
+          <RadioButton Name="NavMore" Style="{StaticResource SideTab}" Tag="{StaticResource IconMoreDots}" Content="More" GroupName="NavMore" ToolTip="Patch notes, logs, credits, reset progression, updates" AutomationProperties.Name="More" Checked="OnNavMore" />
+          <RadioButton Name="NavSettings" Style="{StaticResource SideTab}" Tag="{StaticResource IconSettings}" Content="Settings" GroupName="Nav" ToolTip="Settings" AutomationProperties.Name="Settings" Checked="OnNav" />
+          <Border Height="1" Background="{DynamicResource LineBrush}" Margin="4,10,4,12" />
+          <Border Name="SideProfile" Visibility="Collapsed" Padding="8,6" Margin="0,0,0,10" CornerRadius="10" Cursor="Hand" Background="#00FFFFFF" AutomationProperties.Name="Your profile" MouseLeftButtonUp="OnSideProfile">
+            <StackPanel Orientation="Horizontal">
+              <Border Width="34" Height="34" CornerRadius="17" ClipToBounds="True">
+                <Viewbox>
+                  <ContentControl Name="SideAvatar" Width="54" Height="54" />
+                </Viewbox>
+              </Border>
+              <StackPanel Name="SideWords" Margin="10,0,0,0" VerticalAlignment="Center">
+                <TextBlock Name="SideName" Text="Player" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource PaperBrush}" MaxWidth="150" TextTrimming="CharacterEllipsis" />
+                <TextBlock Name="SideStatus" Text="Online" FontSize="12" Foreground="#FF4BE38A" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <StackPanel Name="RailVersion" Orientation="Horizontal" Margin="12,0,0,0">
+            <StackPanel Name="OnlineCount" Orientation="Horizontal" HorizontalAlignment="Left" Height="24" ToolTip="Local demo. This number does not represent connected players.">
+              <Ellipse Name="DemoLed" Width="6" Height="6" Fill="#54EC98" Margin="1,0,7,0">
+                <UIElement.Effect>
+                  <DropShadowEffect BlurRadius="7" ShadowDepth="0" Color="#39FF91" Opacity="0.8" />
+                </UIElement.Effect>
+              </Ellipse>
+              <TextBlock Text="ONLINE" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+              <TextBlock Name="DemoMembers" VerticalAlignment="Center" Margin="8,0" MinWidth="28" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PaperBrush}" Typography.NumeralAlignment="Tabular" AutomationProperties.HelpText="Local demo member count">
+                <UIElement.RenderTransform>
+                  <TranslateTransform />
+                </UIElement.RenderTransform>
+              </TextBlock>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Name="ShellVersion" Margin="8,0,0,0" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+              <Button Name="CheckUpdatesButton" Style="{StaticResource GhostButton}" Visibility="Collapsed" Margin="8,0,0,0" Padding="7,3" ToolTip="Check for updates" AutomationProperties.Name="Check for updates" Click="OnCheckUpdates">
+                <StackPanel Orientation="Horizontal">
+                  <Path Stroke="{DynamicResource PaperBrush}" StrokeThickness="1.4" Data="M11,5 A5,5 0 1 0 11,8M11,1 L11,5 L7,5" VerticalAlignment="Center" />
+                  <TextBlock Text="Check" FontSize="11" Margin="5,0,0,0" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+        <Grid />
+      </DockPanel>
+    </Border>
+    <Border Name="FriendsPanel" Grid.Row="1" Grid.Column="1" Panel.ZIndex="5" HorizontalAlignment="Right" Width="370" Visibility="Collapsed" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1,0,0,0">
+      <DockPanel>
+        <StackPanel Name="FriendsHeader" DockPanel.Dock="Top" Margin="20,18,20,0" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
+          <StackPanel Name="FriendsHost" Margin="20,0,20,24" />
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+    <Border Name="ClassicBrand" Grid.Row="0" Grid.Column="0" Background="#263550" Visibility="Collapsed">
+      <Image Source="Assets/wordmark.png" Height="22" Stretch="Uniform" HorizontalAlignment="Left" Margin="20,0,0,0" />
+    </Border>
+    <Grid Name="ClassicHome" Row="1" ColumnSpan="2" ZIndex="4" Visibility="Collapsed">
+      <FrameworkElement.Resources>
+        <ResourceDictionary>
+          <Style x:Key="ClassicAction" TargetType="{x:Type Button}">
+            <Setter Property="FrameworkElement.Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="#FFFFFFFF" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Background" Value="#49E5F1FF" />
+            <Setter Property="Padding" Value="16,6" />
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                  <Border Background="{TemplateBinding Control.Background}" Padding="{TemplateBinding Control.Padding}">
+                    <Grid>
+                      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Border Name="Outline" Margin="-4" BorderThickness="4" IsHitTestVisible="False" />
+                    </Grid>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="UIElement.IsMouseOver" Value="True">
+                      <Setter TargetName="Outline" Property="Border.BorderBrush" Value="#FFF521" />
+                    </Trigger>
+                    <Trigger Property="UIElement.IsKeyboardFocused" Value="True">
+                      <Setter TargetName="Outline" Property="Border.BorderBrush" Value="#FFF521" />
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False">
+                      <Setter Property="UIElement.Opacity" Value="0.62" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </ResourceDictionary>
+      </FrameworkElement.Resources>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="64" />
+        <RowDefinition />
+        <RowDefinition Height="68" />
+      </Grid.RowDefinitions>
+      <Border Background="#70305489" IsHitTestVisible="False" />
+      <Viewbox Stretch="Uniform" Margin="16,9,16,8">
+        <StackPanel Name="ClassicTabs" Orientation="Horizontal" />
+      </Viewbox>
+      <Viewbox Name="ClassicBoard" Grid.Row="1" Stretch="Uniform" Margin="56,18">
+        <Grid Name="ClassicTiles" Width="1664" Height="664">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition />
+            <ColumnDefinition />
+            <ColumnDefinition />
+            <ColumnDefinition />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition />
+            <RowDefinition />
+          </Grid.RowDefinitions>
+        </Grid>
+      </Viewbox>
+      <Border Grid.Row="2" Background="#E51C2743">
+        <DockPanel Margin="24,0" VerticalAlignment="Center">
+          <Button DockPanel.Dock="Right" Style="{StaticResource ClassicAction}" Content="LAUNCH OPTIONS" Click="OpenClassicOptions" />
+          <Button MaxWidth="260" DockPanel.Dock="Left" Style="{StaticResource ClassicAction}" Content="{Binding Text, ElementName=BuildText}" Click="OpenClassicBuilds" />
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0">
+            <StackPanel Name="ClassicBackend" Orientation="Horizontal" ToolTip="{Binding ToolTip, ElementName=BackendText}">
+              <Ellipse Height="9" Width="9" Fill="{Binding Foreground, ElementName=ClassicBackendLabel}" />
+              <TextBlock Name="ClassicBackendLabel" MaxWidth="220" TextTrimming="CharacterEllipsis" Margin="9,0,0,0" FontSize="14" FontWeight="Bold" Text="{Binding Text, ElementName=BackendText}" />
+            </StackPanel>
+            <Border Width="1" Margin="20,0" Background="#527CA5D4" />
+            <StackPanel Name="ClassicServer" Orientation="Horizontal" ToolTip="{Binding ToolTip, ElementName=ServerText}">
+              <Ellipse Height="9" Width="9" Fill="{Binding Foreground, ElementName=ClassicServerLabel}" />
+              <TextBlock Name="ClassicServerLabel" Margin="9,0,0,0" FontSize="14" FontWeight="Bold" MaxWidth="300" TextTrimming="CharacterEllipsis" Text="{Binding Text, ElementName=ServerText}" />
+            </StackPanel>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </Grid>
+    <Border Name="Toast" Grid.RowSpan="2" Grid.Column="1" Panel.ZIndex="6" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,36" CornerRadius="12" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="20,12" Opacity="0" IsHitTestVisible="False">
+      <UIElement.RenderTransform>
+        <TranslateTransform x:Name="ToastShift" Y="20" />
+      </UIElement.RenderTransform>
+      <TextBlock Name="ToastText" FontWeight="SemiBold" />
+    </Border>
+    <Grid Name="Intro" RowSpan="2" ColumnSpan="2" ZIndex="9" Background="{DynamicResource InkBrush}">
+      <Canvas Name="IntroSlashes" ClipToBounds="True">
+        <Rectangle Name="Slash1" Width="120" Height="1400" Canvas.Top="-200" Fill="{DynamicResource AccentBrush}">
+          <UIElement.RenderTransform>
+            <TransformGroup>
+              <SkewTransform AngleX="-18" />
+              <TranslateTransform x:Name="Slash1Move" X="-300" />
+            </TransformGroup>
+          </UIElement.RenderTransform>
+        </Rectangle>
+        <Rectangle Name="Slash2" Width="40" Height="1400" Canvas.Top="-200" Fill="{DynamicResource PaperBrush}">
+          <UIElement.RenderTransform>
+            <TransformGroup>
+              <SkewTransform AngleX="-18" />
+              <TranslateTransform x:Name="Slash2Move" X="-300" />
+            </TransformGroup>
+          </UIElement.RenderTransform>
+        </Rectangle>
+      </Canvas>
+      <Image Name="IntroMark" Source="Assets/wordmark.png" Width="380" Opacity="0" RenderTransformOrigin="0.5,0.5" RenderOptions.BitmapScalingMode="HighQuality">
+        <UIElement.RenderTransform>
+          <TransformGroup>
+            <ScaleTransform x:Name="IntroMarkScale" ScaleX="0.92" ScaleY="0.92" />
+            <SkewTransform x:Name="IntroMarkSkew" AngleX="-10" />
+          </TransformGroup>
+        </UIElement.RenderTransform>
+      </Image>
+    </Grid>
+    <ProgressBar Name="UpdateProgress" Grid.ColumnSpan="2" Panel.ZIndex="1000" Height="5" Visibility="Collapsed" VerticalAlignment="Top" Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource PanelBrush}" IsIndeterminate="True" />
+  </Grid>
+</Window>

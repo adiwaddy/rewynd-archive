@@ -1,0 +1,1 @@
+import{activeEventFlags as t}from"../../../events/events.js";const n=24;function r(){const e=new Date(Date.now()+n*36e5).toISOString();return{type:"eventFlags",primary:!0,eventFlags:t(),refreshTime:e}}function s({notifications:e}){e.push(r())}export{r as eventFlagsNotification,n as eventFlagsRefreshHours,s as requestEventFlags};

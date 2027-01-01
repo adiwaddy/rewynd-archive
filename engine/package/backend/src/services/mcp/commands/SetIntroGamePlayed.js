@@ -1,0 +1,1 @@
+import{introGamePlayedStat as e,keepsIntroGamePlayed as a}from"../../../events/apollointro.js";function i({session:r}){if(!a())return;const t=r.profile("profile0");t.profile.stats.attributes[e]!==!0&&t.setStat(e,!0)}export{i as setIntroGamePlayed};

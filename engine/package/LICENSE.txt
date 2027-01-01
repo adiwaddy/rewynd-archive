@@ -1,0 +1,6 @@
+REWYND ENGINE LICENSE
+
+Copyright (c) 2026 Rewynd. All rights reserved.
+
+This software and its bundled backend, data and assets are part of the Rewynd
+product line. Use is permitted as part of Rewynd and Rewynd Engine.

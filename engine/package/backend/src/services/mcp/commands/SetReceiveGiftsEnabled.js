@@ -1,0 +1,1 @@
+function f({req:i,session:o}){const e=i.body?.bReceiveGifts;if(typeof e!="boolean")return;const t=o.profile("profile0");t.profile.stats.attributes.allowed_to_receive_gifts!==e&&t.setStat("allowed_to_receive_gifts",e)}export{f as setReceiveGiftsEnabled};

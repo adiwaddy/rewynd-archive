@@ -1,6 +1,6 @@
 (() => {
   const ERAS = window.REWYND_ERAS || [];
-  const SITE_URL = 'https://adiwaddy.github.io/rewynd-archive/';
+  const SITE_URL = 'https://adiwaddy.github.io/rewyndfn/';
   const api = window.rewynd;
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
@@ -8,7 +8,7 @@
     String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
   const PLAY_SVG = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>';
-  const DOWNLOAD_BASE = 'https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/';
+  const DOWNLOAD_BASE = 'https://github.com/adiwaddy/rewyndfn/releases/download/v1.1.0/';
   const DOWNLOAD_FILES = {
     macArm: 'Rewynd-1.1.0-arm64.dmg',
     macIntel: 'Rewynd-1.1.0-x64.dmg',

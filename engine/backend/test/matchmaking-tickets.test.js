@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import test from "node:test";
 import {
   allowedClockSkewMs,
@@ -32,6 +33,15 @@ function sessionFields() {
 
 function authorization(response) {
   return `Epic-Signed ${response.ticketType} ${response.payload} ${response.signature}`;
+}
+
+function matchmakingChecksum({ payload, signature }) {
+  return crypto.createHash("sha1")
+    .update(Buffer.from(payload.slice(10, 20) + "Don'tMessWithMMS" + signature.slice(2, 10), "utf16le"))
+    .digest()
+    .subarray(2, 10)
+    .toString("hex")
+    .toUpperCase();
 }
 
 function matchmaker() {
@@ -90,8 +100,12 @@ test("bad signatures, kinds and old tickets from another backend process fail cl
   const header = authorization(response);
 
   assert.equal(first.read(header).sessionId, "session-1");
+  assert.equal(first.read(`${header} ${matchmakingChecksum(response)}`).sessionId, "session-1");
   assert.equal(second.read(header), null);
   assert.equal(first.read(`${header} trailing`), null);
+  const badChecksum = matchmakingChecksum(response).replace(/.$/, (last) => last === "0" ? "1" : "0");
+  assert.equal(first.read(`${header} ${badChecksum}`), null);
+  assert.equal(first.read(`${header} ${matchmakingChecksum(response)} unexpected`), null);
   assert.equal(first.read(header.replace(response.ticketType, "mms-player")), null);
   assert.equal(first.read(header.replace(/.$/, "x")), null);
 });

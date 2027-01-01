@@ -336,7 +336,7 @@ function installAppMenu() {
     {
       role: 'help',
       submenu: [
-        { label: 'Rewynd Website', click: () => shell.openExternal('https://adiwaddy.github.io/rewynd-archive/') },
+        { label: 'Rewynd Website', click: () => shell.openExternal('https://adiwaddy.github.io/rewyndfn/') },
       ],
     },
   ];
@@ -602,7 +602,7 @@ async function getEngineStatus() {
     downloadBytes: ENGINE_DOWNLOAD_BYTES,
     installedBytes: ENGINE_INSTALLED_BYTES,
     scriptAvailable: fs.existsSync(engineScriptPath()),
-    downloadUrl: `https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Engine-${ENGINE_VERSION}.zip`,
+    downloadUrl: `https://github.com/adiwaddy/rewyndfn/releases/download/v1.1.0/Rewynd-Engine-${ENGINE_VERSION}.zip`,
     installMethod: process.platform === 'darwin' || process.platform === 'win32' ? 'one-click' : 'unavailable',
     integrity,
     verification: engineLastVerification,
@@ -675,7 +675,7 @@ async function installWindowsEngine() {
     let result;
     try {
       const download = await downloadEngineArchive({
-        url: process.env.REWYND_ENGINE_URL || `https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Engine-${ENGINE_VERSION}.zip`,
+        url: process.env.REWYND_ENGINE_URL || `https://github.com/adiwaddy/rewyndfn/releases/download/v1.1.0/Rewynd-Engine-${ENGINE_VERSION}.zip`,
         expectedSha256: process.env.REWYND_ENGINE_SHA || ENGINE_PACKAGE_SHA,
         expectedBytes: ENGINE_DOWNLOAD_BYTES,
         cachePath: path.join(before.dataDir, 'downloads', `Rewynd-Engine-${ENGINE_VERSION}.zip`),
@@ -740,7 +740,7 @@ async function installEngine() {
       ...process.env,
       REWYND_AUTO_YES: '1',
       REWYND_PROGRESS: '0',
-      REWYND_ENGINE_URL: process.env.REWYND_ENGINE_URL || `https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Engine-${ENGINE_VERSION}.zip`,
+      REWYND_ENGINE_URL: process.env.REWYND_ENGINE_URL || `https://github.com/adiwaddy/rewyndfn/releases/download/v1.1.0/Rewynd-Engine-${ENGINE_VERSION}.zip`,
     },
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -874,7 +874,7 @@ async function revealEngine() {
       ? (fs.existsSync(status.executablePath) ? status.executablePath : status.dataDir)
       : (fs.existsSync(status.appPath) ? status.appPath : status.dataDir);
     if (fs.existsSync(target)) shell.showItemInFolder(target);
-    else shell.openExternal('https://github.com/adiwaddy/rewynd-archive/releases/tag/v1.1.0');
+    else shell.openExternal('https://github.com/adiwaddy/rewyndfn/releases/tag/v1.1.0');
     return { ok: true };
   }
   return { ok: false };
@@ -1122,8 +1122,8 @@ ipcMain.handle('app:info', () => ({
   version: app.getVersion(),
   platform: process.platform,
   arch: process.arch,
-  website: 'https://adiwaddy.github.io/rewynd-archive/',
-  downloadPage: 'https://adiwaddy.github.io/rewynd-archive/#launcher',
+  website: 'https://adiwaddy.github.io/rewyndfn/',
+  downloadPage: 'https://adiwaddy.github.io/rewyndfn/#launcher',
   engineVersion: ENGINE_VERSION,
 }));
 

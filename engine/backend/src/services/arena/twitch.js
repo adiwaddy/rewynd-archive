@@ -1,0 +1,1 @@
+import o from"express";import{requireAuth as i}from"../../accounts/auth.js";function m({tokens:r}){const t=o.Router();return t.get("/fortnite/api/game/v2/twitch/:accountId",i(r),(u,e)=>{e.json({})}),t}export{m as twitchRoutes};

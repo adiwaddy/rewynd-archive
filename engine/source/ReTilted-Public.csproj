@@ -1,0 +1,910 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>ReTilted-Public</AssemblyName>
+    <Version>1.1.0</Version>
+    <OutputType>WinExe</OutputType>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <UseWPF>True</UseWPF>
+    <TargetFramework>net10.0-windows7.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <TieredCompilationQuickJitForLoops>true</TieredCompilationQuickJitForLoops>
+    <TieredPGO>true</TieredPGO>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>14.0</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+    <CheckForOverflowUnderflow>False</CheckForOverflowUnderflow>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationIcon>assets/rewynd.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RootNamespace />
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="access-key.json" />
+    <EmbeddedResource Include="access-key.json" LogicalName="access-key.json" />
+    <ApplicationDefinition Remove="ReTilted/Launcher/App.xaml" />
+    <ApplicationDefinition Include="ReTilted/Launcher/App.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="app.xaml" />
+    <Page Remove="looks/harbor.xaml" />
+    <Page Remove="looks/showcase.xaml" />
+    <Page Remove="ReTilted/Launcher/CrosshairWindow.xaml" />
+    <Page Remove="ReTilted/Launcher/MainWindow.xaml" />
+    <Page Remove="ReTilted/Launcher/Views/SignInWindow.xaml" />
+    <Page Remove="theme.xaml" />
+    <Page Include="looks/harbor.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="looks/harbor.xaml" />
+    <Page Include="looks/showcase.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="looks/showcase.xaml" />
+    <Page Include="ReTilted/Launcher/CrosshairWindow.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="crosshairwindow.xaml" />
+    <Page Include="ReTilted/Launcher/MainWindow.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="mainwindow.xaml" />
+    <Page Include="ReTilted/Launcher/Views/SignInWindow.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="views/signinwindow.xaml" />
+    <Page Include="theme.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="theme.xaml" />
+    <Resource Remove="assets/bot-names.txt" />
+    <Resource Remove="assets/card-builds.png" />
+    <Resource Remove="assets/card-credits.png" />
+    <Resource Remove="assets/card-news.png" />
+    <Resource Remove="assets/classic/11stw_antiairtrap_social.jpg" />
+    <Resource Remove="assets/classic/11stw_jinglejess_social.jpg" />
+    <Resource Remove="assets/classic/11stw_paperairplane_gun_social.jpg" />
+    <Resource Remove="assets/classic/11stw_winterllama_social.jpg" />
+    <Resource Remove="assets/classic/stw07_social_downtiercrafting_weaponsmith.jpg" />
+    <Resource Remove="assets/classic/stw07_social_gingerblaster.jpg" />
+    <Resource Remove="assets/classic/stw07_subgameselect_frostnite_environment.jpg" />
+    <Resource Remove="assets/creator-rac248.png" />
+    <Resource Remove="assets/creator-randome.png" />
+    <Resource Remove="assets/data/build-files.json.gz" />
+    <Resource Remove="assets/data/chapter2-13-14.json.gz" />
+    <Resource Remove="assets/data/chapter2-season4.json.gz" />
+    <Resource Remove="assets/eye.png" />
+    <Resource Remove="assets/fonts/anton-regular.ttf" />
+    <Resource Remove="assets/fonts/archivoexpanded-extrabolditalic.ttf" />
+    <Resource Remove="assets/fonts/burbankbigcondensed-black.otf" />
+    <Resource Remove="assets/fonts/figtree-bold.ttf" />
+    <Resource Remove="assets/fonts/figtree-extrabold.ttf" />
+    <Resource Remove="assets/fonts/figtree-medium.ttf" />
+    <Resource Remove="assets/fonts/figtree-regular.ttf" />
+    <Resource Remove="assets/fonts/figtree-semibold.ttf" />
+    <Resource Remove="assets/fonts/instrumentsans-bold.ttf" />
+    <Resource Remove="assets/fonts/instrumentsans-medium.ttf" />
+    <Resource Remove="assets/fonts/instrumentsans-regular.ttf" />
+    <Resource Remove="assets/fonts/instrumentsans-semibold.ttf" />
+    <Resource Remove="assets/fonts/inter-bold.ttf" />
+    <Resource Remove="assets/fonts/inter-extrabold.ttf" />
+    <Resource Remove="assets/fonts/inter-medium.ttf" />
+    <Resource Remove="assets/fonts/inter-regular.ttf" />
+    <Resource Remove="assets/fonts/inter-semibold.ttf" />
+    <Resource Remove="assets/fonts/notosans-bold.otf" />
+    <Resource Remove="assets/fonts/notosans-regular.otf" />
+    <Resource Remove="assets/fonts/plusjakartasans-bold.ttf" />
+    <Resource Remove="assets/fonts/plusjakartasans-extrabold.ttf" />
+    <Resource Remove="assets/fonts/plusjakartasans-medium.ttf" />
+    <Resource Remove="assets/fonts/plusjakartasans-regular.ttf" />
+    <Resource Remove="assets/fonts/plusjakartasans-semibold.ttf" />
+    <Resource Remove="assets/fonts/rewyndhqharbor-extrabold.ttf" />
+    <Resource Remove="assets/fonts/rewyndhqharbor-regular.ttf" />
+    <Resource Remove="assets/fonts/rewyndhqshowcase-extrabold.ttf" />
+    <Resource Remove="assets/fonts/rewyndhqshowcase-regular.ttf" />
+    <Resource Remove="assets/game-gta6.jpg" />
+    <Resource Remove="assets/game-r6siege.jpg" />
+    <Resource Remove="assets/hero-astronaut.jpg" />
+    <Resource Remove="assets/hero-ot.jpg" />
+    <Resource Remove="assets/hero-s0.jpg" />
+    <Resource Remove="assets/hero-s1.jpg" />
+    <Resource Remove="assets/hero-s10.jpg" />
+    <Resource Remove="assets/hero-s11.jpg" />
+    <Resource Remove="assets/hero-s12.jpg" />
+    <Resource Remove="assets/hero-s13.jpg" />
+    <Resource Remove="assets/hero-s14.jpg" />
+    <Resource Remove="assets/hero-s2.jpg" />
+    <Resource Remove="assets/hero-s3.jpg" />
+    <Resource Remove="assets/hero-s4.jpg" />
+    <Resource Remove="assets/hero-s5.jpg" />
+    <Resource Remove="assets/hero-s6.jpg" />
+    <Resource Remove="assets/hero-s7.jpg" />
+    <Resource Remove="assets/hero-s8.jpg" />
+    <Resource Remove="assets/hero-s9.jpg" />
+    <Resource Remove="assets/icons/names.txt" />
+    <Resource Remove="assets/icons/p01.png" />
+    <Resource Remove="assets/icons/p02.png" />
+    <Resource Remove="assets/icons/p03.png" />
+    <Resource Remove="assets/icons/p04.png" />
+    <Resource Remove="assets/icons/p05.png" />
+    <Resource Remove="assets/icons/p06.png" />
+    <Resource Remove="assets/icons/p07.png" />
+    <Resource Remove="assets/icons/p08.png" />
+    <Resource Remove="assets/icons/p09.png" />
+    <Resource Remove="assets/icons/p10.png" />
+    <Resource Remove="assets/icons/p100.png" />
+    <Resource Remove="assets/icons/p101.png" />
+    <Resource Remove="assets/icons/p102.png" />
+    <Resource Remove="assets/icons/p103.png" />
+    <Resource Remove="assets/icons/p104.png" />
+    <Resource Remove="assets/icons/p105.png" />
+    <Resource Remove="assets/icons/p106.png" />
+    <Resource Remove="assets/icons/p107.png" />
+    <Resource Remove="assets/icons/p108.png" />
+    <Resource Remove="assets/icons/p109.png" />
+    <Resource Remove="assets/icons/p11.png" />
+    <Resource Remove="assets/icons/p110.png" />
+    <Resource Remove="assets/icons/p111.png" />
+    <Resource Remove="assets/icons/p112.png" />
+    <Resource Remove="assets/icons/p113.png" />
+    <Resource Remove="assets/icons/p114.png" />
+    <Resource Remove="assets/icons/p115.png" />
+    <Resource Remove="assets/icons/p116.png" />
+    <Resource Remove="assets/icons/p117.png" />
+    <Resource Remove="assets/icons/p118.png" />
+    <Resource Remove="assets/icons/p119.png" />
+    <Resource Remove="assets/icons/p12.png" />
+    <Resource Remove="assets/icons/p120.png" />
+    <Resource Remove="assets/icons/p121.png" />
+    <Resource Remove="assets/icons/p122.png" />
+    <Resource Remove="assets/icons/p123.png" />
+    <Resource Remove="assets/icons/p124.png" />
+    <Resource Remove="assets/icons/p125.png" />
+    <Resource Remove="assets/icons/p126.png" />
+    <Resource Remove="assets/icons/p127.png" />
+    <Resource Remove="assets/icons/p128.png" />
+    <Resource Remove="assets/icons/p129.png" />
+    <Resource Remove="assets/icons/p13.png" />
+    <Resource Remove="assets/icons/p130.png" />
+    <Resource Remove="assets/icons/p131.png" />
+    <Resource Remove="assets/icons/p132.png" />
+    <Resource Remove="assets/icons/p133.png" />
+    <Resource Remove="assets/icons/p134.png" />
+    <Resource Remove="assets/icons/p135.png" />
+    <Resource Remove="assets/icons/p136.png" />
+    <Resource Remove="assets/icons/p137.png" />
+    <Resource Remove="assets/icons/p138.png" />
+    <Resource Remove="assets/icons/p139.png" />
+    <Resource Remove="assets/icons/p14.png" />
+    <Resource Remove="assets/icons/p140.png" />
+    <Resource Remove="assets/icons/p141.png" />
+    <Resource Remove="assets/icons/p142.png" />
+    <Resource Remove="assets/icons/p143.png" />
+    <Resource Remove="assets/icons/p144.png" />
+    <Resource Remove="assets/icons/p145.png" />
+    <Resource Remove="assets/icons/p146.png" />
+    <Resource Remove="assets/icons/p147.png" />
+    <Resource Remove="assets/icons/p148.png" />
+    <Resource Remove="assets/icons/p149.png" />
+    <Resource Remove="assets/icons/p15.png" />
+    <Resource Remove="assets/icons/p150.png" />
+    <Resource Remove="assets/icons/p151.png" />
+    <Resource Remove="assets/icons/p152.png" />
+    <Resource Remove="assets/icons/p153.png" />
+    <Resource Remove="assets/icons/p154.png" />
+    <Resource Remove="assets/icons/p155.png" />
+    <Resource Remove="assets/icons/p156.png" />
+    <Resource Remove="assets/icons/p157.png" />
+    <Resource Remove="assets/icons/p158.png" />
+    <Resource Remove="assets/icons/p159.png" />
+    <Resource Remove="assets/icons/p16.png" />
+    <Resource Remove="assets/icons/p160.png" />
+    <Resource Remove="assets/icons/p161.png" />
+    <Resource Remove="assets/icons/p162.png" />
+    <Resource Remove="assets/icons/p163.png" />
+    <Resource Remove="assets/icons/p164.png" />
+    <Resource Remove="assets/icons/p165.png" />
+    <Resource Remove="assets/icons/p166.png" />
+    <Resource Remove="assets/icons/p167.png" />
+    <Resource Remove="assets/icons/p168.png" />
+    <Resource Remove="assets/icons/p169.png" />
+    <Resource Remove="assets/icons/p17.png" />
+    <Resource Remove="assets/icons/p170.png" />
+    <Resource Remove="assets/icons/p171.png" />
+    <Resource Remove="assets/icons/p172.png" />
+    <Resource Remove="assets/icons/p173.png" />
+    <Resource Remove="assets/icons/p174.png" />
+    <Resource Remove="assets/icons/p175.png" />
+    <Resource Remove="assets/icons/p18.png" />
+    <Resource Remove="assets/icons/p19.png" />
+    <Resource Remove="assets/icons/p20.png" />
+    <Resource Remove="assets/icons/p21.png" />
+    <Resource Remove="assets/icons/p22.png" />
+    <Resource Remove="assets/icons/p23.png" />
+    <Resource Remove="assets/icons/p24.png" />
+    <Resource Remove="assets/icons/p25.png" />
+    <Resource Remove="assets/icons/p26.png" />
+    <Resource Remove="assets/icons/p27.png" />
+    <Resource Remove="assets/icons/p28.png" />
+    <Resource Remove="assets/icons/p29.png" />
+    <Resource Remove="assets/icons/p30.png" />
+    <Resource Remove="assets/icons/p31.png" />
+    <Resource Remove="assets/icons/p32.png" />
+    <Resource Remove="assets/icons/p33.png" />
+    <Resource Remove="assets/icons/p34.png" />
+    <Resource Remove="assets/icons/p35.png" />
+    <Resource Remove="assets/icons/p36.png" />
+    <Resource Remove="assets/icons/p37.png" />
+    <Resource Remove="assets/icons/p38.png" />
+    <Resource Remove="assets/icons/p39.png" />
+    <Resource Remove="assets/icons/p40.png" />
+    <Resource Remove="assets/icons/p41.png" />
+    <Resource Remove="assets/icons/p42.png" />
+    <Resource Remove="assets/icons/p43.png" />
+    <Resource Remove="assets/icons/p44.png" />
+    <Resource Remove="assets/icons/p45.png" />
+    <Resource Remove="assets/icons/p46.png" />
+    <Resource Remove="assets/icons/p47.png" />
+    <Resource Remove="assets/icons/p48.png" />
+    <Resource Remove="assets/icons/p49.png" />
+    <Resource Remove="assets/icons/p50.png" />
+    <Resource Remove="assets/icons/p51.png" />
+    <Resource Remove="assets/icons/p52.png" />
+    <Resource Remove="assets/icons/p53.png" />
+    <Resource Remove="assets/icons/p54.png" />
+    <Resource Remove="assets/icons/p55.png" />
+    <Resource Remove="assets/icons/p56.png" />
+    <Resource Remove="assets/icons/p57.png" />
+    <Resource Remove="assets/icons/p58.png" />
+    <Resource Remove="assets/icons/p59.png" />
+    <Resource Remove="assets/icons/p60.png" />
+    <Resource Remove="assets/icons/p61.png" />
+    <Resource Remove="assets/icons/p62.png" />
+    <Resource Remove="assets/icons/p63.png" />
+    <Resource Remove="assets/icons/p64.png" />
+    <Resource Remove="assets/icons/p65.png" />
+    <Resource Remove="assets/icons/p66.png" />
+    <Resource Remove="assets/icons/p67.png" />
+    <Resource Remove="assets/icons/p68.png" />
+    <Resource Remove="assets/icons/p69.png" />
+    <Resource Remove="assets/icons/p70.png" />
+    <Resource Remove="assets/icons/p71.png" />
+    <Resource Remove="assets/icons/p72.png" />
+    <Resource Remove="assets/icons/p73.png" />
+    <Resource Remove="assets/icons/p74.png" />
+    <Resource Remove="assets/icons/p75.png" />
+    <Resource Remove="assets/icons/p76.png" />
+    <Resource Remove="assets/icons/p77.png" />
+    <Resource Remove="assets/icons/p78.png" />
+    <Resource Remove="assets/icons/p79.png" />
+    <Resource Remove="assets/icons/p80.png" />
+    <Resource Remove="assets/icons/p81.png" />
+    <Resource Remove="assets/icons/p82.png" />
+    <Resource Remove="assets/icons/p83.png" />
+    <Resource Remove="assets/icons/p84.png" />
+    <Resource Remove="assets/icons/p85.png" />
+    <Resource Remove="assets/icons/p86.png" />
+    <Resource Remove="assets/icons/p87.png" />
+    <Resource Remove="assets/icons/p88.png" />
+    <Resource Remove="assets/icons/p89.png" />
+    <Resource Remove="assets/icons/p90.png" />
+    <Resource Remove="assets/icons/p91.png" />
+    <Resource Remove="assets/icons/p92.png" />
+    <Resource Remove="assets/icons/p93.png" />
+    <Resource Remove="assets/icons/p94.png" />
+    <Resource Remove="assets/icons/p95.png" />
+    <Resource Remove="assets/icons/p96.png" />
+    <Resource Remove="assets/icons/p97.png" />
+    <Resource Remove="assets/icons/p98.png" />
+    <Resource Remove="assets/icons/p99.png" />
+    <Resource Remove="assets/keyart-astronaut.jpg" />
+    <Resource Remove="assets/keyart-s0.jpg" />
+    <Resource Remove="assets/keyart-s1.jpg" />
+    <Resource Remove="assets/keyart-s10.jpg" />
+    <Resource Remove="assets/keyart-s11.jpg" />
+    <Resource Remove="assets/keyart-s12.jpg" />
+    <Resource Remove="assets/keyart-s13.jpg" />
+    <Resource Remove="assets/keyart-s14.jpg" />
+    <Resource Remove="assets/keyart-s2.jpg" />
+    <Resource Remove="assets/keyart-s3.jpg" />
+    <Resource Remove="assets/keyart-s4.jpg" />
+    <Resource Remove="assets/keyart-s5.jpg" />
+    <Resource Remove="assets/keyart-s6.jpg" />
+    <Resource Remove="assets/keyart-s7.jpg" />
+    <Resource Remove="assets/keyart-s8.jpg" />
+    <Resource Remove="assets/keyart-s9.jpg" />
+    <Resource Remove="assets/killfx/1.jpg" />
+    <Resource Remove="assets/killfx/10.jpg" />
+    <Resource Remove="assets/killfx/2.jpg" />
+    <Resource Remove="assets/killfx/3.jpg" />
+    <Resource Remove="assets/killfx/4.jpg" />
+    <Resource Remove="assets/killfx/5.jpg" />
+    <Resource Remove="assets/killfx/6.jpg" />
+    <Resource Remove="assets/killfx/7.jpg" />
+    <Resource Remove="assets/killfx/8.jpg" />
+    <Resource Remove="assets/killfx/9.jpg" />
+    <Resource Remove="assets/level-pass.png" />
+    <Resource Remove="assets/level-season.png" />
+    <Resource Remove="assets/level-stw.png" />
+    <Resource Remove="assets/loadout/1.png" />
+    <Resource Remove="assets/loadout/10.png" />
+    <Resource Remove="assets/loadout/11.png" />
+    <Resource Remove="assets/loadout/12.png" />
+    <Resource Remove="assets/loadout/13.png" />
+    <Resource Remove="assets/loadout/14.png" />
+    <Resource Remove="assets/loadout/15.png" />
+    <Resource Remove="assets/loadout/2.png" />
+    <Resource Remove="assets/loadout/3.png" />
+    <Resource Remove="assets/loadout/4.png" />
+    <Resource Remove="assets/loadout/5.png" />
+    <Resource Remove="assets/loadout/6.png" />
+    <Resource Remove="assets/loadout/7.png" />
+    <Resource Remove="assets/loadout/8.png" />
+    <Resource Remove="assets/loadout/9.png" />
+    <Resource Remove="assets/mark.png" />
+    <Resource Remove="assets/mods/arenaskill.jpg" />
+    <Resource Remove="assets/mods/autorun.jpg" />
+    <Resource Remove="assets/mods/bloom.jpg" />
+    <Resource Remove="assets/mods/botfriends.jpg" />
+    <Resource Remove="assets/mods/botmats.jpg" />
+    <Resource Remove="assets/mods/botnames.jpg" />
+    <Resource Remove="assets/mods/bots.jpg" />
+    <Resource Remove="assets/mods/botshield.jpg" />
+    <Resource Remove="assets/mods/botteam.jpg" />
+    <Resource Remove="assets/mods/bubble.jpg" />
+    <Resource Remove="assets/mods/cheats.jpg" />
+    <Resource Remove="assets/mods/chest.jpg" />
+    <Resource Remove="assets/mods/confirm.jpg" />
+    <Resource Remove="assets/mods/crosshair.jpg" />
+    <Resource Remove="assets/mods/defaults.jpg" />
+    <Resource Remove="assets/mods/doublepump.jpg" />
+    <Resource Remove="assets/mods/eventmenu.jpg" />
+    <Resource Remove="assets/mods/ev_agency.jpg" />
+    <Resource Remove="assets/mods/ev_block.jpg" />
+    <Resource Remove="assets/mods/ev_bus.jpg" />
+    <Resource Remove="assets/mods/ev_christmas.jpg" />
+    <Resource Remove="assets/mods/ev_cube.jpg" />
+    <Resource Remove="assets/mods/ev_dance.jpg" />
+    <Resource Remove="assets/mods/ev_deadpool.jpg" />
+    <Resource Remove="assets/mods/ev_dungeon.jpg" />
+    <Resource Remove="assets/mods/ev_endgame.jpg" />
+    <Resource Remove="assets/mods/ev_floor.jpg" />
+    <Resource Remove="assets/mods/ev_gift.jpg" />
+    <Resource Remove="assets/mods/ev_halloween.jpg" />
+    <Resource Remove="assets/mods/ev_heist.jpg" />
+    <Resource Remove="assets/mods/ev_holiday.jpg" />
+    <Resource Remove="assets/mods/ev_horde.jpg" />
+    <Resource Remove="assets/mods/ev_ice.jpg" />
+    <Resource Remove="assets/mods/ev_island.jpg" />
+    <Resource Remove="assets/mods/ev_king.jpg" />
+    <Resource Remove="assets/mods/ev_loot.jpg" />
+    <Resource Remove="assets/mods/ev_music.jpg" />
+    <Resource Remove="assets/mods/ev_oro.jpg" />
+    <Resource Remove="assets/mods/ev_pandora.jpg" />
+    <Resource Remove="assets/mods/ev_road.jpg" />
+    <Resource Remove="assets/mods/ev_rocket.jpg" />
+    <Resource Remove="assets/mods/ev_shop.jpg" />
+    <Resource Remove="assets/mods/ev_spy.jpg" />
+    <Resource Remove="assets/mods/ev_stw.jpg" />
+    <Resource Remove="assets/mods/ev_summer.jpg" />
+    <Resource Remove="assets/mods/ev_travis.jpg" />
+    <Resource Remove="assets/mods/ev_vault.jpg" />
+    <Resource Remove="assets/mods/ev_wick.jpg" />
+    <Resource Remove="assets/mods/firstperson.jpg" />
+    <Resource Remove="assets/mods/fov.jpg" />
+    <Resource Remove="assets/mods/ghostshadow.jpg" />
+    <Resource Remove="assets/mods/glider.jpg" />
+    <Resource Remove="assets/mods/hightick.jpg" />
+    <Resource Remove="assets/mods/hotdrops.jpg" />
+    <Resource Remove="assets/mods/killammo.jpg" />
+    <Resource Remove="assets/mods/killmats.jpg" />
+    <Resource Remove="assets/mods/latejoin.jpg" />
+    <Resource Remove="assets/mods/laterbots.jpg" />
+    <Resource Remove="assets/mods/loadout.jpg" />
+    <Resource Remove="assets/mods/locker.jpg" />
+    <Resource Remove="assets/mods/mode.jpg" />
+    <Resource Remove="assets/mods/order.jpg" />
+    <Resource Remove="assets/mods/potato.jpg" />
+    <Resource Remove="assets/mods/preedit.jpg" />
+    <Resource Remove="assets/mods/quietspots.jpg" />
+    <Resource Remove="assets/mods/recovery.jpg" />
+    <Resource Remove="assets/mods/reset.jpg" />
+    <Resource Remove="assets/mods/siphon.jpg" />
+    <Resource Remove="assets/mods/smartmates.jpg" />
+    <Resource Remove="assets/mods/snow.jpg" />
+    <Resource Remove="assets/mods/sounds.jpg" />
+    <Resource Remove="assets/mods/sprint.jpg" />
+    <Resource Remove="assets/mods/stwheroes.jpg" />
+    <Resource Remove="assets/mods/stwmates.jpg" />
+    <Resource Remove="assets/mods/stwvoice.jpg" />
+    <Resource Remove="assets/mods/turbo.jpg" />
+    <Resource Remove="assets/mods/vbucks.jpg" />
+    <Resource Remove="assets/mods/voiceorders.jpg" />
+    <Resource Remove="assets/mods/warmup.jpg" />
+    <Resource Remove="assets/mods/wheel.jpg" />
+    <Resource Remove="assets/mods/xp.jpg" />
+    <Resource Remove="assets/patchnotes-hero.jpg" />
+    <Resource Remove="assets/patchnotes-icon.png" />
+    <Resource Remove="assets/pile-1000.png" />
+    <Resource Remove="assets/pile-13500.png" />
+    <Resource Remove="assets/pile-2800.png" />
+    <Resource Remove="assets/pile-7500.png" />
+    <Resource Remove="assets/platform-linux.png" />
+    <Resource Remove="assets/platform-mac.png" />
+    <Resource Remove="assets/platform-ps4.png" />
+    <Resource Remove="assets/rewynd.ico" />
+    <Resource Remove="assets/sact.png" />
+    <Resource Remove="assets/shop/check-green.png" />
+    <Resource Remove="assets/shop/shop-bg.jpg" />
+    <Resource Remove="assets/shop/vbuck.png" />
+    <Resource Remove="assets/social-tiktok.png" />
+    <Resource Remove="assets/social-twitch.png" />
+    <Resource Remove="assets/social-youtube.png" />
+    <Resource Remove="assets/sounds/buy.mp3" />
+    <Resource Remove="assets/sounds/peg.wav" />
+    <Resource Remove="assets/sounds/roulette.mp3" />
+    <Resource Remove="assets/sounds/wheel.mp3" />
+    <Resource Remove="assets/starter-pool.json" />
+    <Resource Remove="assets/vbucks.png" />
+    <Resource Remove="assets/wordmark.png" />
+    <Resource Include="assets/bot-names.txt" LogicalName="assets/bot-names.txt" />
+    <Resource Include="assets/card-builds.png" LogicalName="assets/card-builds.png" />
+    <Resource Include="assets/card-credits.png" LogicalName="assets/card-credits.png" />
+    <Resource Include="assets/card-news.png" LogicalName="assets/card-news.png" />
+    <Resource Include="assets/classic/11stw_antiairtrap_social.jpg" LogicalName="assets/classic/11stw_antiairtrap_social.jpg" />
+    <Resource Include="assets/classic/11stw_jinglejess_social.jpg" LogicalName="assets/classic/11stw_jinglejess_social.jpg" />
+    <Resource Include="assets/classic/11stw_paperairplane_gun_social.jpg" LogicalName="assets/classic/11stw_paperairplane_gun_social.jpg" />
+    <Resource Include="assets/classic/11stw_winterllama_social.jpg" LogicalName="assets/classic/11stw_winterllama_social.jpg" />
+    <Resource Include="assets/classic/stw07_social_downtiercrafting_weaponsmith.jpg" LogicalName="assets/classic/stw07_social_downtiercrafting_weaponsmith.jpg" />
+    <Resource Include="assets/classic/stw07_social_gingerblaster.jpg" LogicalName="assets/classic/stw07_social_gingerblaster.jpg" />
+    <Resource Include="assets/classic/stw07_subgameselect_frostnite_environment.jpg" LogicalName="assets/classic/stw07_subgameselect_frostnite_environment.jpg" />
+    <Resource Include="assets/creator-rac248.png" LogicalName="assets/creator-rac248.png" />
+    <Resource Include="assets/creator-randome.png" LogicalName="assets/creator-randome.png" />
+    <Resource Include="assets/data/build-files.json.gz" LogicalName="assets/data/build-files.json.gz" />
+    <Resource Include="assets/data/chapter2-13-14.json.gz" LogicalName="assets/data/chapter2-13-14.json.gz" />
+    <Resource Include="assets/data/chapter2-season4.json.gz" LogicalName="assets/data/chapter2-season4.json.gz" />
+    <Resource Include="assets/eye.png" LogicalName="assets/eye.png" />
+    <Resource Include="assets/fonts/anton-regular.ttf" LogicalName="assets/fonts/anton-regular.ttf" />
+    <Resource Include="assets/fonts/archivoexpanded-extrabolditalic.ttf" LogicalName="assets/fonts/archivoexpanded-extrabolditalic.ttf" />
+    <Resource Include="assets/fonts/burbankbigcondensed-black.otf" LogicalName="assets/fonts/burbankbigcondensed-black.otf" />
+    <Resource Include="assets/fonts/figtree-bold.ttf" LogicalName="assets/fonts/figtree-bold.ttf" />
+    <Resource Include="assets/fonts/figtree-extrabold.ttf" LogicalName="assets/fonts/figtree-extrabold.ttf" />
+    <Resource Include="assets/fonts/figtree-medium.ttf" LogicalName="assets/fonts/figtree-medium.ttf" />
+    <Resource Include="assets/fonts/figtree-regular.ttf" LogicalName="assets/fonts/figtree-regular.ttf" />
+    <Resource Include="assets/fonts/figtree-semibold.ttf" LogicalName="assets/fonts/figtree-semibold.ttf" />
+    <Resource Include="assets/fonts/instrumentsans-bold.ttf" LogicalName="assets/fonts/instrumentsans-bold.ttf" />
+    <Resource Include="assets/fonts/instrumentsans-medium.ttf" LogicalName="assets/fonts/instrumentsans-medium.ttf" />
+    <Resource Include="assets/fonts/instrumentsans-regular.ttf" LogicalName="assets/fonts/instrumentsans-regular.ttf" />
+    <Resource Include="assets/fonts/instrumentsans-semibold.ttf" LogicalName="assets/fonts/instrumentsans-semibold.ttf" />
+    <Resource Include="assets/fonts/inter-bold.ttf" LogicalName="assets/fonts/inter-bold.ttf" />
+    <Resource Include="assets/fonts/inter-extrabold.ttf" LogicalName="assets/fonts/inter-extrabold.ttf" />
+    <Resource Include="assets/fonts/inter-medium.ttf" LogicalName="assets/fonts/inter-medium.ttf" />
+    <Resource Include="assets/fonts/inter-regular.ttf" LogicalName="assets/fonts/inter-regular.ttf" />
+    <Resource Include="assets/fonts/inter-semibold.ttf" LogicalName="assets/fonts/inter-semibold.ttf" />
+    <Resource Include="assets/fonts/notosans-bold.otf" LogicalName="assets/fonts/notosans-bold.otf" />
+    <Resource Include="assets/fonts/notosans-regular.otf" LogicalName="assets/fonts/notosans-regular.otf" />
+    <Resource Include="assets/fonts/plusjakartasans-bold.ttf" LogicalName="assets/fonts/plusjakartasans-bold.ttf" />
+    <Resource Include="assets/fonts/plusjakartasans-extrabold.ttf" LogicalName="assets/fonts/plusjakartasans-extrabold.ttf" />
+    <Resource Include="assets/fonts/plusjakartasans-medium.ttf" LogicalName="assets/fonts/plusjakartasans-medium.ttf" />
+    <Resource Include="assets/fonts/plusjakartasans-regular.ttf" LogicalName="assets/fonts/plusjakartasans-regular.ttf" />
+    <Resource Include="assets/fonts/plusjakartasans-semibold.ttf" LogicalName="assets/fonts/plusjakartasans-semibold.ttf" />
+    <Resource Include="assets/fonts/rewyndhqharbor-extrabold.ttf" LogicalName="assets/fonts/rewyndhqharbor-extrabold.ttf" />
+    <Resource Include="assets/fonts/rewyndhqharbor-regular.ttf" LogicalName="assets/fonts/rewyndhqharbor-regular.ttf" />
+    <Resource Include="assets/fonts/rewyndhqshowcase-extrabold.ttf" LogicalName="assets/fonts/rewyndhqshowcase-extrabold.ttf" />
+    <Resource Include="assets/fonts/rewyndhqshowcase-regular.ttf" LogicalName="assets/fonts/rewyndhqshowcase-regular.ttf" />
+    <Resource Include="assets/game-gta6.jpg" LogicalName="assets/game-gta6.jpg" />
+    <Resource Include="assets/game-r6siege.jpg" LogicalName="assets/game-r6siege.jpg" />
+    <Resource Include="assets/hero-astronaut.jpg" LogicalName="assets/hero-astronaut.jpg" />
+    <Resource Include="assets/hero-ot.jpg" LogicalName="assets/hero-ot.jpg" />
+    <Resource Include="assets/hero-s0.jpg" LogicalName="assets/hero-s0.jpg" />
+    <Resource Include="assets/hero-s1.jpg" LogicalName="assets/hero-s1.jpg" />
+    <Resource Include="assets/hero-s10.jpg" LogicalName="assets/hero-s10.jpg" />
+    <Resource Include="assets/hero-s11.jpg" LogicalName="assets/hero-s11.jpg" />
+    <Resource Include="assets/hero-s12.jpg" LogicalName="assets/hero-s12.jpg" />
+    <Resource Include="assets/hero-s13.jpg" LogicalName="assets/hero-s13.jpg" />
+    <Resource Include="assets/hero-s14.jpg" LogicalName="assets/hero-s14.jpg" />
+    <Resource Include="assets/hero-s2.jpg" LogicalName="assets/hero-s2.jpg" />
+    <Resource Include="assets/hero-s3.jpg" LogicalName="assets/hero-s3.jpg" />
+    <Resource Include="assets/hero-s4.jpg" LogicalName="assets/hero-s4.jpg" />
+    <Resource Include="assets/hero-s5.jpg" LogicalName="assets/hero-s5.jpg" />
+    <Resource Include="assets/hero-s6.jpg" LogicalName="assets/hero-s6.jpg" />
+    <Resource Include="assets/hero-s7.jpg" LogicalName="assets/hero-s7.jpg" />
+    <Resource Include="assets/hero-s8.jpg" LogicalName="assets/hero-s8.jpg" />
+    <Resource Include="assets/hero-s9.jpg" LogicalName="assets/hero-s9.jpg" />
+    <Resource Include="assets/icons/names.txt" LogicalName="assets/icons/names.txt" />
+    <Resource Include="assets/icons/p01.png" LogicalName="assets/icons/p01.png" />
+    <Resource Include="assets/icons/p02.png" LogicalName="assets/icons/p02.png" />
+    <Resource Include="assets/icons/p03.png" LogicalName="assets/icons/p03.png" />
+    <Resource Include="assets/icons/p04.png" LogicalName="assets/icons/p04.png" />
+    <Resource Include="assets/icons/p05.png" LogicalName="assets/icons/p05.png" />
+    <Resource Include="assets/icons/p06.png" LogicalName="assets/icons/p06.png" />
+    <Resource Include="assets/icons/p07.png" LogicalName="assets/icons/p07.png" />
+    <Resource Include="assets/icons/p08.png" LogicalName="assets/icons/p08.png" />
+    <Resource Include="assets/icons/p09.png" LogicalName="assets/icons/p09.png" />
+    <Resource Include="assets/icons/p10.png" LogicalName="assets/icons/p10.png" />
+    <Resource Include="assets/icons/p100.png" LogicalName="assets/icons/p100.png" />
+    <Resource Include="assets/icons/p101.png" LogicalName="assets/icons/p101.png" />
+    <Resource Include="assets/icons/p102.png" LogicalName="assets/icons/p102.png" />
+    <Resource Include="assets/icons/p103.png" LogicalName="assets/icons/p103.png" />
+    <Resource Include="assets/icons/p104.png" LogicalName="assets/icons/p104.png" />
+    <Resource Include="assets/icons/p105.png" LogicalName="assets/icons/p105.png" />
+    <Resource Include="assets/icons/p106.png" LogicalName="assets/icons/p106.png" />
+    <Resource Include="assets/icons/p107.png" LogicalName="assets/icons/p107.png" />
+    <Resource Include="assets/icons/p108.png" LogicalName="assets/icons/p108.png" />
+    <Resource Include="assets/icons/p109.png" LogicalName="assets/icons/p109.png" />
+    <Resource Include="assets/icons/p11.png" LogicalName="assets/icons/p11.png" />
+    <Resource Include="assets/icons/p110.png" LogicalName="assets/icons/p110.png" />
+    <Resource Include="assets/icons/p111.png" LogicalName="assets/icons/p111.png" />
+    <Resource Include="assets/icons/p112.png" LogicalName="assets/icons/p112.png" />
+    <Resource Include="assets/icons/p113.png" LogicalName="assets/icons/p113.png" />
+    <Resource Include="assets/icons/p114.png" LogicalName="assets/icons/p114.png" />
+    <Resource Include="assets/icons/p115.png" LogicalName="assets/icons/p115.png" />
+    <Resource Include="assets/icons/p116.png" LogicalName="assets/icons/p116.png" />
+    <Resource Include="assets/icons/p117.png" LogicalName="assets/icons/p117.png" />
+    <Resource Include="assets/icons/p118.png" LogicalName="assets/icons/p118.png" />
+    <Resource Include="assets/icons/p119.png" LogicalName="assets/icons/p119.png" />
+    <Resource Include="assets/icons/p12.png" LogicalName="assets/icons/p12.png" />
+    <Resource Include="assets/icons/p120.png" LogicalName="assets/icons/p120.png" />
+    <Resource Include="assets/icons/p121.png" LogicalName="assets/icons/p121.png" />
+    <Resource Include="assets/icons/p122.png" LogicalName="assets/icons/p122.png" />
+    <Resource Include="assets/icons/p123.png" LogicalName="assets/icons/p123.png" />
+    <Resource Include="assets/icons/p124.png" LogicalName="assets/icons/p124.png" />
+    <Resource Include="assets/icons/p125.png" LogicalName="assets/icons/p125.png" />
+    <Resource Include="assets/icons/p126.png" LogicalName="assets/icons/p126.png" />
+    <Resource Include="assets/icons/p127.png" LogicalName="assets/icons/p127.png" />
+    <Resource Include="assets/icons/p128.png" LogicalName="assets/icons/p128.png" />
+    <Resource Include="assets/icons/p129.png" LogicalName="assets/icons/p129.png" />
+    <Resource Include="assets/icons/p13.png" LogicalName="assets/icons/p13.png" />
+    <Resource Include="assets/icons/p130.png" LogicalName="assets/icons/p130.png" />
+    <Resource Include="assets/icons/p131.png" LogicalName="assets/icons/p131.png" />
+    <Resource Include="assets/icons/p132.png" LogicalName="assets/icons/p132.png" />
+    <Resource Include="assets/icons/p133.png" LogicalName="assets/icons/p133.png" />
+    <Resource Include="assets/icons/p134.png" LogicalName="assets/icons/p134.png" />
+    <Resource Include="assets/icons/p135.png" LogicalName="assets/icons/p135.png" />
+    <Resource Include="assets/icons/p136.png" LogicalName="assets/icons/p136.png" />
+    <Resource Include="assets/icons/p137.png" LogicalName="assets/icons/p137.png" />
+    <Resource Include="assets/icons/p138.png" LogicalName="assets/icons/p138.png" />
+    <Resource Include="assets/icons/p139.png" LogicalName="assets/icons/p139.png" />
+    <Resource Include="assets/icons/p14.png" LogicalName="assets/icons/p14.png" />
+    <Resource Include="assets/icons/p140.png" LogicalName="assets/icons/p140.png" />
+    <Resource Include="assets/icons/p141.png" LogicalName="assets/icons/p141.png" />
+    <Resource Include="assets/icons/p142.png" LogicalName="assets/icons/p142.png" />
+    <Resource Include="assets/icons/p143.png" LogicalName="assets/icons/p143.png" />
+    <Resource Include="assets/icons/p144.png" LogicalName="assets/icons/p144.png" />
+    <Resource Include="assets/icons/p145.png" LogicalName="assets/icons/p145.png" />
+    <Resource Include="assets/icons/p146.png" LogicalName="assets/icons/p146.png" />
+    <Resource Include="assets/icons/p147.png" LogicalName="assets/icons/p147.png" />
+    <Resource Include="assets/icons/p148.png" LogicalName="assets/icons/p148.png" />
+    <Resource Include="assets/icons/p149.png" LogicalName="assets/icons/p149.png" />
+    <Resource Include="assets/icons/p15.png" LogicalName="assets/icons/p15.png" />
+    <Resource Include="assets/icons/p150.png" LogicalName="assets/icons/p150.png" />
+    <Resource Include="assets/icons/p151.png" LogicalName="assets/icons/p151.png" />
+    <Resource Include="assets/icons/p152.png" LogicalName="assets/icons/p152.png" />
+    <Resource Include="assets/icons/p153.png" LogicalName="assets/icons/p153.png" />
+    <Resource Include="assets/icons/p154.png" LogicalName="assets/icons/p154.png" />
+    <Resource Include="assets/icons/p155.png" LogicalName="assets/icons/p155.png" />
+    <Resource Include="assets/icons/p156.png" LogicalName="assets/icons/p156.png" />
+    <Resource Include="assets/icons/p157.png" LogicalName="assets/icons/p157.png" />
+    <Resource Include="assets/icons/p158.png" LogicalName="assets/icons/p158.png" />
+    <Resource Include="assets/icons/p159.png" LogicalName="assets/icons/p159.png" />
+    <Resource Include="assets/icons/p16.png" LogicalName="assets/icons/p16.png" />
+    <Resource Include="assets/icons/p160.png" LogicalName="assets/icons/p160.png" />
+    <Resource Include="assets/icons/p161.png" LogicalName="assets/icons/p161.png" />
+    <Resource Include="assets/icons/p162.png" LogicalName="assets/icons/p162.png" />
+    <Resource Include="assets/icons/p163.png" LogicalName="assets/icons/p163.png" />
+    <Resource Include="assets/icons/p164.png" LogicalName="assets/icons/p164.png" />
+    <Resource Include="assets/icons/p165.png" LogicalName="assets/icons/p165.png" />
+    <Resource Include="assets/icons/p166.png" LogicalName="assets/icons/p166.png" />
+    <Resource Include="assets/icons/p167.png" LogicalName="assets/icons/p167.png" />
+    <Resource Include="assets/icons/p168.png" LogicalName="assets/icons/p168.png" />
+    <Resource Include="assets/icons/p169.png" LogicalName="assets/icons/p169.png" />
+    <Resource Include="assets/icons/p17.png" LogicalName="assets/icons/p17.png" />
+    <Resource Include="assets/icons/p170.png" LogicalName="assets/icons/p170.png" />
+    <Resource Include="assets/icons/p171.png" LogicalName="assets/icons/p171.png" />
+    <Resource Include="assets/icons/p172.png" LogicalName="assets/icons/p172.png" />
+    <Resource Include="assets/icons/p173.png" LogicalName="assets/icons/p173.png" />
+    <Resource Include="assets/icons/p174.png" LogicalName="assets/icons/p174.png" />
+    <Resource Include="assets/icons/p175.png" LogicalName="assets/icons/p175.png" />
+    <Resource Include="assets/icons/p18.png" LogicalName="assets/icons/p18.png" />
+    <Resource Include="assets/icons/p19.png" LogicalName="assets/icons/p19.png" />
+    <Resource Include="assets/icons/p20.png" LogicalName="assets/icons/p20.png" />
+    <Resource Include="assets/icons/p21.png" LogicalName="assets/icons/p21.png" />
+    <Resource Include="assets/icons/p22.png" LogicalName="assets/icons/p22.png" />
+    <Resource Include="assets/icons/p23.png" LogicalName="assets/icons/p23.png" />
+    <Resource Include="assets/icons/p24.png" LogicalName="assets/icons/p24.png" />
+    <Resource Include="assets/icons/p25.png" LogicalName="assets/icons/p25.png" />
+    <Resource Include="assets/icons/p26.png" LogicalName="assets/icons/p26.png" />
+    <Resource Include="assets/icons/p27.png" LogicalName="assets/icons/p27.png" />
+    <Resource Include="assets/icons/p28.png" LogicalName="assets/icons/p28.png" />
+    <Resource Include="assets/icons/p29.png" LogicalName="assets/icons/p29.png" />
+    <Resource Include="assets/icons/p30.png" LogicalName="assets/icons/p30.png" />
+    <Resource Include="assets/icons/p31.png" LogicalName="assets/icons/p31.png" />
+    <Resource Include="assets/icons/p32.png" LogicalName="assets/icons/p32.png" />
+    <Resource Include="assets/icons/p33.png" LogicalName="assets/icons/p33.png" />
+    <Resource Include="assets/icons/p34.png" LogicalName="assets/icons/p34.png" />
+    <Resource Include="assets/icons/p35.png" LogicalName="assets/icons/p35.png" />
+    <Resource Include="assets/icons/p36.png" LogicalName="assets/icons/p36.png" />
+    <Resource Include="assets/icons/p37.png" LogicalName="assets/icons/p37.png" />
+    <Resource Include="assets/icons/p38.png" LogicalName="assets/icons/p38.png" />
+    <Resource Include="assets/icons/p39.png" LogicalName="assets/icons/p39.png" />
+    <Resource Include="assets/icons/p40.png" LogicalName="assets/icons/p40.png" />
+    <Resource Include="assets/icons/p41.png" LogicalName="assets/icons/p41.png" />
+    <Resource Include="assets/icons/p42.png" LogicalName="assets/icons/p42.png" />
+    <Resource Include="assets/icons/p43.png" LogicalName="assets/icons/p43.png" />
+    <Resource Include="assets/icons/p44.png" LogicalName="assets/icons/p44.png" />
+    <Resource Include="assets/icons/p45.png" LogicalName="assets/icons/p45.png" />
+    <Resource Include="assets/icons/p46.png" LogicalName="assets/icons/p46.png" />
+    <Resource Include="assets/icons/p47.png" LogicalName="assets/icons/p47.png" />
+    <Resource Include="assets/icons/p48.png" LogicalName="assets/icons/p48.png" />
+    <Resource Include="assets/icons/p49.png" LogicalName="assets/icons/p49.png" />
+    <Resource Include="assets/icons/p50.png" LogicalName="assets/icons/p50.png" />
+    <Resource Include="assets/icons/p51.png" LogicalName="assets/icons/p51.png" />
+    <Resource Include="assets/icons/p52.png" LogicalName="assets/icons/p52.png" />
+    <Resource Include="assets/icons/p53.png" LogicalName="assets/icons/p53.png" />
+    <Resource Include="assets/icons/p54.png" LogicalName="assets/icons/p54.png" />
+    <Resource Include="assets/icons/p55.png" LogicalName="assets/icons/p55.png" />
+    <Resource Include="assets/icons/p56.png" LogicalName="assets/icons/p56.png" />
+    <Resource Include="assets/icons/p57.png" LogicalName="assets/icons/p57.png" />
+    <Resource Include="assets/icons/p58.png" LogicalName="assets/icons/p58.png" />
+    <Resource Include="assets/icons/p59.png" LogicalName="assets/icons/p59.png" />
+    <Resource Include="assets/icons/p60.png" LogicalName="assets/icons/p60.png" />
+    <Resource Include="assets/icons/p61.png" LogicalName="assets/icons/p61.png" />
+    <Resource Include="assets/icons/p62.png" LogicalName="assets/icons/p62.png" />
+    <Resource Include="assets/icons/p63.png" LogicalName="assets/icons/p63.png" />
+    <Resource Include="assets/icons/p64.png" LogicalName="assets/icons/p64.png" />
+    <Resource Include="assets/icons/p65.png" LogicalName="assets/icons/p65.png" />
+    <Resource Include="assets/icons/p66.png" LogicalName="assets/icons/p66.png" />
+    <Resource Include="assets/icons/p67.png" LogicalName="assets/icons/p67.png" />
+    <Resource Include="assets/icons/p68.png" LogicalName="assets/icons/p68.png" />
+    <Resource Include="assets/icons/p69.png" LogicalName="assets/icons/p69.png" />
+    <Resource Include="assets/icons/p70.png" LogicalName="assets/icons/p70.png" />
+    <Resource Include="assets/icons/p71.png" LogicalName="assets/icons/p71.png" />
+    <Resource Include="assets/icons/p72.png" LogicalName="assets/icons/p72.png" />
+    <Resource Include="assets/icons/p73.png" LogicalName="assets/icons/p73.png" />
+    <Resource Include="assets/icons/p74.png" LogicalName="assets/icons/p74.png" />
+    <Resource Include="assets/icons/p75.png" LogicalName="assets/icons/p75.png" />
+    <Resource Include="assets/icons/p76.png" LogicalName="assets/icons/p76.png" />
+    <Resource Include="assets/icons/p77.png" LogicalName="assets/icons/p77.png" />
+    <Resource Include="assets/icons/p78.png" LogicalName="assets/icons/p78.png" />
+    <Resource Include="assets/icons/p79.png" LogicalName="assets/icons/p79.png" />
+    <Resource Include="assets/icons/p80.png" LogicalName="assets/icons/p80.png" />
+    <Resource Include="assets/icons/p81.png" LogicalName="assets/icons/p81.png" />
+    <Resource Include="assets/icons/p82.png" LogicalName="assets/icons/p82.png" />
+    <Resource Include="assets/icons/p83.png" LogicalName="assets/icons/p83.png" />
+    <Resource Include="assets/icons/p84.png" LogicalName="assets/icons/p84.png" />
+    <Resource Include="assets/icons/p85.png" LogicalName="assets/icons/p85.png" />
+    <Resource Include="assets/icons/p86.png" LogicalName="assets/icons/p86.png" />
+    <Resource Include="assets/icons/p87.png" LogicalName="assets/icons/p87.png" />
+    <Resource Include="assets/icons/p88.png" LogicalName="assets/icons/p88.png" />
+    <Resource Include="assets/icons/p89.png" LogicalName="assets/icons/p89.png" />
+    <Resource Include="assets/icons/p90.png" LogicalName="assets/icons/p90.png" />
+    <Resource Include="assets/icons/p91.png" LogicalName="assets/icons/p91.png" />
+    <Resource Include="assets/icons/p92.png" LogicalName="assets/icons/p92.png" />
+    <Resource Include="assets/icons/p93.png" LogicalName="assets/icons/p93.png" />
+    <Resource Include="assets/icons/p94.png" LogicalName="assets/icons/p94.png" />
+    <Resource Include="assets/icons/p95.png" LogicalName="assets/icons/p95.png" />
+    <Resource Include="assets/icons/p96.png" LogicalName="assets/icons/p96.png" />
+    <Resource Include="assets/icons/p97.png" LogicalName="assets/icons/p97.png" />
+    <Resource Include="assets/icons/p98.png" LogicalName="assets/icons/p98.png" />
+    <Resource Include="assets/icons/p99.png" LogicalName="assets/icons/p99.png" />
+    <Resource Include="assets/keyart-astronaut.jpg" LogicalName="assets/keyart-astronaut.jpg" />
+    <Resource Include="assets/keyart-s0.jpg" LogicalName="assets/keyart-s0.jpg" />
+    <Resource Include="assets/keyart-s1.jpg" LogicalName="assets/keyart-s1.jpg" />
+    <Resource Include="assets/keyart-s10.jpg" LogicalName="assets/keyart-s10.jpg" />
+    <Resource Include="assets/keyart-s11.jpg" LogicalName="assets/keyart-s11.jpg" />
+    <Resource Include="assets/keyart-s12.jpg" LogicalName="assets/keyart-s12.jpg" />
+    <Resource Include="assets/keyart-s13.jpg" LogicalName="assets/keyart-s13.jpg" />
+    <Resource Include="assets/keyart-s14.jpg" LogicalName="assets/keyart-s14.jpg" />
+    <Resource Include="assets/keyart-s2.jpg" LogicalName="assets/keyart-s2.jpg" />
+    <Resource Include="assets/keyart-s3.jpg" LogicalName="assets/keyart-s3.jpg" />
+    <Resource Include="assets/keyart-s4.jpg" LogicalName="assets/keyart-s4.jpg" />
+    <Resource Include="assets/keyart-s5.jpg" LogicalName="assets/keyart-s5.jpg" />
+    <Resource Include="assets/keyart-s6.jpg" LogicalName="assets/keyart-s6.jpg" />
+    <Resource Include="assets/keyart-s7.jpg" LogicalName="assets/keyart-s7.jpg" />
+    <Resource Include="assets/keyart-s8.jpg" LogicalName="assets/keyart-s8.jpg" />
+    <Resource Include="assets/keyart-s9.jpg" LogicalName="assets/keyart-s9.jpg" />
+    <Resource Include="assets/killfx/1.jpg" LogicalName="assets/killfx/1.jpg" />
+    <Resource Include="assets/killfx/10.jpg" LogicalName="assets/killfx/10.jpg" />
+    <Resource Include="assets/killfx/2.jpg" LogicalName="assets/killfx/2.jpg" />
+    <Resource Include="assets/killfx/3.jpg" LogicalName="assets/killfx/3.jpg" />
+    <Resource Include="assets/killfx/4.jpg" LogicalName="assets/killfx/4.jpg" />
+    <Resource Include="assets/killfx/5.jpg" LogicalName="assets/killfx/5.jpg" />
+    <Resource Include="assets/killfx/6.jpg" LogicalName="assets/killfx/6.jpg" />
+    <Resource Include="assets/killfx/7.jpg" LogicalName="assets/killfx/7.jpg" />
+    <Resource Include="assets/killfx/8.jpg" LogicalName="assets/killfx/8.jpg" />
+    <Resource Include="assets/killfx/9.jpg" LogicalName="assets/killfx/9.jpg" />
+    <Resource Include="assets/level-pass.png" LogicalName="assets/level-pass.png" />
+    <Resource Include="assets/level-season.png" LogicalName="assets/level-season.png" />
+    <Resource Include="assets/level-stw.png" LogicalName="assets/level-stw.png" />
+    <Resource Include="assets/loadout/1.png" LogicalName="assets/loadout/1.png" />
+    <Resource Include="assets/loadout/10.png" LogicalName="assets/loadout/10.png" />
+    <Resource Include="assets/loadout/11.png" LogicalName="assets/loadout/11.png" />
+    <Resource Include="assets/loadout/12.png" LogicalName="assets/loadout/12.png" />
+    <Resource Include="assets/loadout/13.png" LogicalName="assets/loadout/13.png" />
+    <Resource Include="assets/loadout/14.png" LogicalName="assets/loadout/14.png" />
+    <Resource Include="assets/loadout/15.png" LogicalName="assets/loadout/15.png" />
+    <Resource Include="assets/loadout/2.png" LogicalName="assets/loadout/2.png" />
+    <Resource Include="assets/loadout/3.png" LogicalName="assets/loadout/3.png" />
+    <Resource Include="assets/loadout/4.png" LogicalName="assets/loadout/4.png" />
+    <Resource Include="assets/loadout/5.png" LogicalName="assets/loadout/5.png" />
+    <Resource Include="assets/loadout/6.png" LogicalName="assets/loadout/6.png" />
+    <Resource Include="assets/loadout/7.png" LogicalName="assets/loadout/7.png" />
+    <Resource Include="assets/loadout/8.png" LogicalName="assets/loadout/8.png" />
+    <Resource Include="assets/loadout/9.png" LogicalName="assets/loadout/9.png" />
+    <Resource Include="assets/mark.png" LogicalName="assets/mark.png" />
+    <Resource Include="assets/mods/arenaskill.jpg" LogicalName="assets/mods/arenaskill.jpg" />
+    <Resource Include="assets/mods/autorun.jpg" LogicalName="assets/mods/autorun.jpg" />
+    <Resource Include="assets/mods/bloom.jpg" LogicalName="assets/mods/bloom.jpg" />
+    <Resource Include="assets/mods/botfriends.jpg" LogicalName="assets/mods/botfriends.jpg" />
+    <Resource Include="assets/mods/botmats.jpg" LogicalName="assets/mods/botmats.jpg" />
+    <Resource Include="assets/mods/botnames.jpg" LogicalName="assets/mods/botnames.jpg" />
+    <Resource Include="assets/mods/bots.jpg" LogicalName="assets/mods/bots.jpg" />
+    <Resource Include="assets/mods/botshield.jpg" LogicalName="assets/mods/botshield.jpg" />
+    <Resource Include="assets/mods/botteam.jpg" LogicalName="assets/mods/botteam.jpg" />
+    <Resource Include="assets/mods/bubble.jpg" LogicalName="assets/mods/bubble.jpg" />
+    <Resource Include="assets/mods/cheats.jpg" LogicalName="assets/mods/cheats.jpg" />
+    <Resource Include="assets/mods/chest.jpg" LogicalName="assets/mods/chest.jpg" />
+    <Resource Include="assets/mods/confirm.jpg" LogicalName="assets/mods/confirm.jpg" />
+    <Resource Include="assets/mods/crosshair.jpg" LogicalName="assets/mods/crosshair.jpg" />
+    <Resource Include="assets/mods/defaults.jpg" LogicalName="assets/mods/defaults.jpg" />
+    <Resource Include="assets/mods/doublepump.jpg" LogicalName="assets/mods/doublepump.jpg" />
+    <Resource Include="assets/mods/eventmenu.jpg" LogicalName="assets/mods/eventmenu.jpg" />
+    <Resource Include="assets/mods/ev_agency.jpg" LogicalName="assets/mods/ev_agency.jpg" />
+    <Resource Include="assets/mods/ev_block.jpg" LogicalName="assets/mods/ev_block.jpg" />
+    <Resource Include="assets/mods/ev_bus.jpg" LogicalName="assets/mods/ev_bus.jpg" />
+    <Resource Include="assets/mods/ev_christmas.jpg" LogicalName="assets/mods/ev_christmas.jpg" />
+    <Resource Include="assets/mods/ev_cube.jpg" LogicalName="assets/mods/ev_cube.jpg" />
+    <Resource Include="assets/mods/ev_dance.jpg" LogicalName="assets/mods/ev_dance.jpg" />
+    <Resource Include="assets/mods/ev_deadpool.jpg" LogicalName="assets/mods/ev_deadpool.jpg" />
+    <Resource Include="assets/mods/ev_dungeon.jpg" LogicalName="assets/mods/ev_dungeon.jpg" />
+    <Resource Include="assets/mods/ev_endgame.jpg" LogicalName="assets/mods/ev_endgame.jpg" />
+    <Resource Include="assets/mods/ev_floor.jpg" LogicalName="assets/mods/ev_floor.jpg" />
+    <Resource Include="assets/mods/ev_gift.jpg" LogicalName="assets/mods/ev_gift.jpg" />
+    <Resource Include="assets/mods/ev_halloween.jpg" LogicalName="assets/mods/ev_halloween.jpg" />
+    <Resource Include="assets/mods/ev_heist.jpg" LogicalName="assets/mods/ev_heist.jpg" />
+    <Resource Include="assets/mods/ev_holiday.jpg" LogicalName="assets/mods/ev_holiday.jpg" />
+    <Resource Include="assets/mods/ev_horde.jpg" LogicalName="assets/mods/ev_horde.jpg" />
+    <Resource Include="assets/mods/ev_ice.jpg" LogicalName="assets/mods/ev_ice.jpg" />
+    <Resource Include="assets/mods/ev_island.jpg" LogicalName="assets/mods/ev_island.jpg" />
+    <Resource Include="assets/mods/ev_king.jpg" LogicalName="assets/mods/ev_king.jpg" />
+    <Resource Include="assets/mods/ev_loot.jpg" LogicalName="assets/mods/ev_loot.jpg" />
+    <Resource Include="assets/mods/ev_music.jpg" LogicalName="assets/mods/ev_music.jpg" />
+    <Resource Include="assets/mods/ev_oro.jpg" LogicalName="assets/mods/ev_oro.jpg" />
+    <Resource Include="assets/mods/ev_pandora.jpg" LogicalName="assets/mods/ev_pandora.jpg" />
+    <Resource Include="assets/mods/ev_road.jpg" LogicalName="assets/mods/ev_road.jpg" />
+    <Resource Include="assets/mods/ev_rocket.jpg" LogicalName="assets/mods/ev_rocket.jpg" />
+    <Resource Include="assets/mods/ev_shop.jpg" LogicalName="assets/mods/ev_shop.jpg" />
+    <Resource Include="assets/mods/ev_spy.jpg" LogicalName="assets/mods/ev_spy.jpg" />
+    <Resource Include="assets/mods/ev_stw.jpg" LogicalName="assets/mods/ev_stw.jpg" />
+    <Resource Include="assets/mods/ev_summer.jpg" LogicalName="assets/mods/ev_summer.jpg" />
+    <Resource Include="assets/mods/ev_travis.jpg" LogicalName="assets/mods/ev_travis.jpg" />
+    <Resource Include="assets/mods/ev_vault.jpg" LogicalName="assets/mods/ev_vault.jpg" />
+    <Resource Include="assets/mods/ev_wick.jpg" LogicalName="assets/mods/ev_wick.jpg" />
+    <Resource Include="assets/mods/firstperson.jpg" LogicalName="assets/mods/firstperson.jpg" />
+    <Resource Include="assets/mods/fov.jpg" LogicalName="assets/mods/fov.jpg" />
+    <Resource Include="assets/mods/ghostshadow.jpg" LogicalName="assets/mods/ghostshadow.jpg" />
+    <Resource Include="assets/mods/glider.jpg" LogicalName="assets/mods/glider.jpg" />
+    <Resource Include="assets/mods/hightick.jpg" LogicalName="assets/mods/hightick.jpg" />
+    <Resource Include="assets/mods/hotdrops.jpg" LogicalName="assets/mods/hotdrops.jpg" />
+    <Resource Include="assets/mods/killammo.jpg" LogicalName="assets/mods/killammo.jpg" />
+    <Resource Include="assets/mods/killmats.jpg" LogicalName="assets/mods/killmats.jpg" />
+    <Resource Include="assets/mods/latejoin.jpg" LogicalName="assets/mods/latejoin.jpg" />
+    <Resource Include="assets/mods/laterbots.jpg" LogicalName="assets/mods/laterbots.jpg" />
+    <Resource Include="assets/mods/loadout.jpg" LogicalName="assets/mods/loadout.jpg" />
+    <Resource Include="assets/mods/locker.jpg" LogicalName="assets/mods/locker.jpg" />
+    <Resource Include="assets/mods/mode.jpg" LogicalName="assets/mods/mode.jpg" />
+    <Resource Include="assets/mods/order.jpg" LogicalName="assets/mods/order.jpg" />
+    <Resource Include="assets/mods/potato.jpg" LogicalName="assets/mods/potato.jpg" />
+    <Resource Include="assets/mods/preedit.jpg" LogicalName="assets/mods/preedit.jpg" />
+    <Resource Include="assets/mods/quietspots.jpg" LogicalName="assets/mods/quietspots.jpg" />
+    <Resource Include="assets/mods/recovery.jpg" LogicalName="assets/mods/recovery.jpg" />
+    <Resource Include="assets/mods/reset.jpg" LogicalName="assets/mods/reset.jpg" />
+    <Resource Include="assets/mods/siphon.jpg" LogicalName="assets/mods/siphon.jpg" />
+    <Resource Include="assets/mods/smartmates.jpg" LogicalName="assets/mods/smartmates.jpg" />
+    <Resource Include="assets/mods/snow.jpg" LogicalName="assets/mods/snow.jpg" />
+    <Resource Include="assets/mods/sounds.jpg" LogicalName="assets/mods/sounds.jpg" />
+    <Resource Include="assets/mods/sprint.jpg" LogicalName="assets/mods/sprint.jpg" />
+    <Resource Include="assets/mods/stwheroes.jpg" LogicalName="assets/mods/stwheroes.jpg" />
+    <Resource Include="assets/mods/stwmates.jpg" LogicalName="assets/mods/stwmates.jpg" />
+    <Resource Include="assets/mods/stwvoice.jpg" LogicalName="assets/mods/stwvoice.jpg" />
+    <Resource Include="assets/mods/turbo.jpg" LogicalName="assets/mods/turbo.jpg" />
+    <Resource Include="assets/mods/vbucks.jpg" LogicalName="assets/mods/vbucks.jpg" />
+    <Resource Include="assets/mods/voiceorders.jpg" LogicalName="assets/mods/voiceorders.jpg" />
+    <Resource Include="assets/mods/warmup.jpg" LogicalName="assets/mods/warmup.jpg" />
+    <Resource Include="assets/mods/wheel.jpg" LogicalName="assets/mods/wheel.jpg" />
+    <Resource Include="assets/mods/xp.jpg" LogicalName="assets/mods/xp.jpg" />
+    <Resource Include="assets/patchnotes-hero.jpg" LogicalName="assets/patchnotes-hero.jpg" />
+    <Resource Include="assets/patchnotes-icon.png" LogicalName="assets/patchnotes-icon.png" />
+    <Resource Include="assets/pile-1000.png" LogicalName="assets/pile-1000.png" />
+    <Resource Include="assets/pile-13500.png" LogicalName="assets/pile-13500.png" />
+    <Resource Include="assets/pile-2800.png" LogicalName="assets/pile-2800.png" />
+    <Resource Include="assets/pile-7500.png" LogicalName="assets/pile-7500.png" />
+    <Resource Include="assets/platform-linux.png" LogicalName="assets/platform-linux.png" />
+    <Resource Include="assets/platform-mac.png" LogicalName="assets/platform-mac.png" />
+    <Resource Include="assets/platform-ps4.png" LogicalName="assets/platform-ps4.png" />
+    <Resource Include="assets/rewynd.ico" LogicalName="assets/rewynd.ico" />
+    <Resource Include="assets/sact.png" LogicalName="assets/sact.png" />
+    <Resource Include="assets/shop/check-green.png" LogicalName="assets/shop/check-green.png" />
+    <Resource Include="assets/shop/shop-bg.jpg" LogicalName="assets/shop/shop-bg.jpg" />
+    <Resource Include="assets/shop/vbuck.png" LogicalName="assets/shop/vbuck.png" />
+    <Resource Include="assets/social-tiktok.png" LogicalName="assets/social-tiktok.png" />
+    <Resource Include="assets/social-twitch.png" LogicalName="assets/social-twitch.png" />
+    <Resource Include="assets/social-youtube.png" LogicalName="assets/social-youtube.png" />
+    <Resource Include="assets/sounds/buy.mp3" LogicalName="assets/sounds/buy.mp3" />
+    <Resource Include="assets/sounds/peg.wav" LogicalName="assets/sounds/peg.wav" />
+    <Resource Include="assets/sounds/roulette.mp3" LogicalName="assets/sounds/roulette.mp3" />
+    <Resource Include="assets/sounds/wheel.mp3" LogicalName="assets/sounds/wheel.mp3" />
+    <Resource Include="assets/starter-pool.json" LogicalName="assets/starter-pool.json" />
+    <Resource Include="assets/vbucks.png" LogicalName="assets/vbucks.png" />
+    <Resource Include="assets/wordmark.png" LogicalName="assets/wordmark.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="ReTilted.Hosting">
+      <HintPath>references/ReTilted.Hosting.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpCompress">
+      <HintPath>references/SharpCompress.dll</HintPath>
+    </Reference>
+    <Reference Include="System.IO.Hashing">
+      <HintPath>references/System.IO.Hashing.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Speech">
+      <HintPath>references/System.Speech.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Windows.Extensions">
+      <HintPath>references/System.Windows.Extensions.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Security.Cryptography.ProtectedData">
+      <HintPath>references/System.Security.Cryptography.ProtectedData.dll</HintPath>
+    </Reference>
+    <Reference Include="System.IO.Packaging">
+      <HintPath>references/System.IO.Packaging.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Security.Permissions">
+      <HintPath>references/System.Security.Permissions.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Drawing.Common">
+      <HintPath>references/System.Drawing.Common.dll</HintPath>
+    </Reference>
+    <Reference Include="ReachFramework">
+      <HintPath>references/ReachFramework.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Printing">
+      <HintPath>references/System.Printing.dll</HintPath>
+    </Reference>
+    <Reference Include="PresentationUI">
+      <HintPath>references/PresentationUI.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Configuration.ConfigurationManager">
+      <HintPath>references/System.Configuration.ConfigurationManager.dll</HintPath>
+    </Reference>
+    <Reference Include="Accessibility">
+      <HintPath>references/Accessibility.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Private.Windows.Core">
+      <HintPath>references/System.Private.Windows.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Formats.Nrbf">
+      <HintPath>references/System.Formats.Nrbf.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Security.Cryptography.Xml">
+      <HintPath>references/System.Security.Cryptography.Xml.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Windows.Primitives">
+      <HintPath>references/System.Windows.Primitives.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Diagnostics.EventLog">
+      <HintPath>references/System.Diagnostics.EventLog.dll</HintPath>
+    </Reference>
+    <Reference Include="DirectWriteForwarder">
+      <HintPath>references/DirectWriteForwarder.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Windows.Input.Manipulations">
+      <HintPath>references/System.Windows.Input.Manipulations.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Private.Windows.GdiPlus">
+      <HintPath>references/System.Private.Windows.GdiPlus.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Win32.SystemEvents">
+      <HintPath>references/Microsoft.Win32.SystemEvents.dll</HintPath>
+    </Reference>
+    <Reference Include="System.DirectoryServices">
+      <HintPath>references/System.DirectoryServices.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Security.Cryptography.Pkcs">
+      <HintPath>references/System.Security.Cryptography.Pkcs.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Diagnostics.PerformanceCounter">
+      <HintPath>references/System.Diagnostics.PerformanceCounter.dll</HintPath>
+    </Reference>
+    <Reference Include="System.CodeDom">
+      <HintPath>references/System.CodeDom.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

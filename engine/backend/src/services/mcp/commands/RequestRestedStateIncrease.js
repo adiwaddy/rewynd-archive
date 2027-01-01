@@ -1,0 +1,1 @@
+import{requestRestedStateIncrease as s}from"../../../profiles/athena.js";function n({req:e,session:t,profileId:r}){r==="athena"&&s(t,e.body?.timeToCompensateFor,e.body?.restedXpGenAccumulated)}export{n as requestRestedStateIncrease};

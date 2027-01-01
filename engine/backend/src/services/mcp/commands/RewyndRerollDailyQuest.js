@@ -1,0 +1,1 @@
+import{rerollAthenaDaily as o}from"../../../profiles/athena.js";import{rerollDailyQuest as u}from"../../../profiles/dailies.js";function d({req:r,session:t,notifications:e,profileId:l}){if(l==="athena")return o(t,r.body?.questId,e);u(t,r.body?.questId,e)}export{d as fortRerollDailyQuest};

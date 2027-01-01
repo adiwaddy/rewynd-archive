@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Window x:Class="ReTilted.Launcher.CrosshairWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" WindowStyle="None" AllowsTransparency="True" Background="#00FFFFFF" Topmost="True" ShowInTaskbar="False" ShowActivated="False" Focusable="False" ResizeMode="NoResize" WindowStartupLocation="Manual" IsHitTestVisible="False" Width="160" Height="160" xmlns:launcher="clr-namespace:ReTilted.Launcher;assembly=ReTilted-Public">
+  <Canvas Name="Layer" Background="#00FFFFFF" IsHitTestVisible="False">
+    <Rectangle Name="ArmTop" Width="2" Height="10" Fill="#FF4BE38A" />
+    <Rectangle Name="ArmBottom" Width="2" Height="10" Fill="#FF4BE38A" />
+    <Rectangle Name="ArmLeft" Width="10" Height="2" Fill="#FF4BE38A" />
+    <Rectangle Name="ArmRight" Width="10" Height="2" Fill="#FF4BE38A" />
+    <Ellipse Name="Dot" Width="2" Height="2" Fill="#FF4BE38A" />
+  </Canvas>
+</Window>

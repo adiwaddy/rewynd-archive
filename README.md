@@ -2,8 +2,9 @@
 
 **Press play on the past.** Rewynd is one real Engine with a simple Home → Season → Download/Play → Locker flow. Install one full season at a time on macOS or Windows, with conditional GPU streaming as the other real-Engine path.
 
-- Live site: <https://adiwaddy.github.io/rewynd-archive/>
-- Downloads: [GitHub Releases v1.1.0](https://github.com/adiwaddy/rewynd-archive/releases/tag/v1.1.0)
+- Live site: <https://adiwaddy.github.io/rewyndfn/>
+- Downloads: [GitHub Releases v1.1.0](https://github.com/adiwaddy/rewyndfn/releases/tag/v1.1.0)
+- Partner/AI handoff: [Verified status](REWYND_STATUS.md), [contribution setup](CONTRIBUTING.md), [AI contract](AGENTS.md)
 
 ## What is in the box
 
@@ -12,7 +13,9 @@
 | Study workspace + CloudPlay site | `src/` | Vite + React + TypeScript; real Engine only, no lightweight web arena |
 | Public assets | `public/` | PWA icons, 15 island maps, 15 era outfits, service worker, previews |
 | Desktop launcher | `launcher/` | Electron desktop UI and real Engine launch/install integration |
-| Deployment workflow | `.github/workflows/deploy.yml` | Builds and deploys `dist/` to GitHub Pages |
+| Native Engine + backend | `engine/` | Engine source, native compatibility, runtime mirror, backend, exact-build game data and tests |
+| Team/AI collaboration | `AGENTS.md`, `CONTRIBUTING.md` | Shared setup, acceptance rules, GitHub Issues/PR handoff |
+| Deployment workflow | `.github/workflows/` | Builds/deploys the site and verifies the web, backend and launcher |
 | Release binaries | GitHub Releases | `.dmg`, `.exe`, `.zip` (too large for Pages) |
 
 ## Features
@@ -75,11 +78,11 @@ npm run launcher:dist:win   # launcher/release/Rewynd-Setup-1.1.0.exe + Rewynd-1
 The `LauncherSection` and footer on the site link to release assets:
 
 ```
-https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-1.1.0-arm64.dmg
-https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-1.1.0-x64.dmg
-https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Setup-1.1.0.exe
-https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/Rewynd-Windows-1.1.0.zip
-https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/SHA256SUMS.txt
+https://github.com/adiwaddy/rewyndfn/releases/download/v1.1.0/Rewynd-1.1.0-arm64.dmg
+https://github.com/adiwaddy/rewyndfn/releases/download/v1.1.0/Rewynd-1.1.0-x64.dmg
+https://github.com/adiwaddy/rewyndfn/releases/download/v1.1.0/Rewynd-Setup-1.1.0.exe
+https://github.com/adiwaddy/rewyndfn/releases/download/v1.1.0/Rewynd-Windows-1.1.0.zip
+https://github.com/adiwaddy/rewyndfn/releases/download/v1.1.0/SHA256SUMS.txt
 ```
 
 `public/downloads/SHA256SUMS.txt` is also served from the site.

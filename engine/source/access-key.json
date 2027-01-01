@@ -1,0 +1,7 @@
+{
+  "kty": "EC",
+  "crv": "P-256",
+  "x": "KQvpm4NMk9SO29JTy_BhjS3-vkSN2h_ZQ8HwsRH8CqI",
+  "y": "aVk7Z869mtMlnTJQsqi7-C8RYyIoQmLXBMIWrGXbz1A",
+  "kid": "rewyndhq-access-1"
+}

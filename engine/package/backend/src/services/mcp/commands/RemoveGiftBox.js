@@ -1,0 +1,1 @@
+import{heldGiftBoxes as m}from"../../../profiles/giftboxes.js";function s({req:t,tracker:e}){const f=[t.body?.giftBoxItemId,...Array.isArray(t.body?.giftBoxItemIds)?t.body.giftBoxItemIds:[]].filter(o=>typeof o=="string"&&o);for(const o of new Set(f))m(e.profile).some(([i])=>i===o)&&e.removeItem(o)}export{s as removeGiftBox};

@@ -1,7 +1,7 @@
 # Deploying Rewynd
 
-Target: a neutral public GitHub repository **`adiwaddy/rewynd-archive`**, live at
-<https://adiwaddy.github.io/rewynd-archive/>, with installers attached to a GitHub Release so the
+Target: a neutral public GitHub repository **`adiwaddy/rewyndfn`**, live at
+<https://adiwaddy.github.io/rewyndfn/>, with installers attached to a GitHub Release so the
 site repository stays small (the DMGs are larger than GitHub's 100 MB per-file limit for normal git).
 
 ## 1. Build everything
@@ -54,7 +54,7 @@ cd "/Users/adrienreza/ar company inc/fn web"
 git init -b main
 git add .
 git commit -m "Rewynd 1.1.0 — archive, real Engine CloudPlay and desktop launcher"
-gh repo create adiwaddy/rewynd-archive --public --source=. --remote=origin --push
+gh repo create adiwaddy/rewyndfn --public --source=. --remote=origin --push
 ```
 
 `.gitignore` excludes `node_modules/`, `dist/`, `launcher/node_modules/`, `launcher/release/` and
@@ -66,9 +66,9 @@ The workflow at `.github/workflows/deploy.yml` builds the site and deploys `dist
 is pushed. Enable Pages with workflow builds:
 
 ```bash
-gh api -X POST repos/adiwaddy/rewynd-archive/pages -f build_type=workflow
+gh api -X POST repos/adiwaddy/rewyndfn/pages -f build_type=workflow
 # if the pages site already exists, use:
-# gh api -X PUT repos/adiwaddy/rewynd-archive/pages -f build_type=workflow
+# gh api -X PUT repos/adiwaddy/rewyndfn/pages -f build_type=workflow
 ```
 
 Then push (or re-run the workflow):
@@ -78,7 +78,7 @@ git push
 gh run watch
 ```
 
-Live URL: <https://adiwaddy.github.io/rewynd-archive/>
+Live URL: <https://adiwaddy.github.io/rewyndfn/>
 
 > If Pages refuses to enable from the API, open **Settings → Pages** in the repository and set
 > **Source** to **GitHub Actions**, then re-run the `Deploy Rewynd to GitHub Pages` workflow.
@@ -101,7 +101,7 @@ gh release create v1.1.0 \
   "engine/Rewynd-Engine-1.1.0.zip" \
   "public/downloads/SHA256SUMS.txt" \
   "public/downloads/install-mac.sh" \
-  --repo adiwaddy/rewynd-archive \
+  --repo adiwaddy/rewyndfn \
   --title "Rewynd 1.1.0" \
   --notes "Rewynd 1.1.0 — fifteen eras, Focus Mode, and the Rewynd Launcher for macOS (Apple silicon + Intel) and Windows."
 ```
@@ -109,7 +109,7 @@ gh release create v1.1.0 \
 The site links use the stable asset URL pattern:
 
 ```
-https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0/<filename>
+https://github.com/adiwaddy/rewyndfn/releases/download/v1.1.0/<filename>
 ```
 
 Verify each link with `curl -sIL` and confirm all return `200`.
@@ -118,9 +118,9 @@ Verify each link with `curl -sIL` and confirm all return `200`.
 
 ```bash
 npm run verify:release -- --remote
-curl -sI https://adiwaddy.github.io/rewynd-archive/ | head -5
-curl -s https://adiwaddy.github.io/rewynd-archive/robots.txt
-curl -sI https://adiwaddy.github.io/rewynd-archive/sw.js | head -3
+curl -sI https://adiwaddy.github.io/rewyndfn/ | head -5
+curl -s https://adiwaddy.github.io/rewyndfn/robots.txt
+curl -sI https://adiwaddy.github.io/rewyndfn/sw.js | head -3
 ```
 
 Open the live URL and check:

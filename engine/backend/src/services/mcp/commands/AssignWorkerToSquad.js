@@ -1,0 +1,1 @@
+import{refreshHeldItems as d}from"../../../profiles/progress.js";import{assignToSquad as t}from"../../../profiles/squads.js";function n({req:o,session:r}){t(r,String(o.body?.characterId??""),String(o.body?.squadId??""),o.body?.slotIndex??0),d(r)}export{n as assignWorkerToSquad};

@@ -1,0 +1,1 @@
+function s({req:i,profile:o,tracker:n}){for(const t of i.body?.itemIds??[]){const e=o.items[t];e?.templateId.toLowerCase().startsWith("quest:")&&e.attributes.sent_new_notification!==!0&&n.setItemAttribute(t,"sent_new_notification",!0)}}export{s as markNewQuestNotificationSent};

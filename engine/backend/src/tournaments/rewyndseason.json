@@ -1,0 +1,1400 @@
+{
+ "s13_fncs_qual1_large": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "001A2D",
+   "background_right_color": "30E3FF",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "F7FF00",
+   "schedule_info": "",
+   "primary_color": "FFFFFF",
+   "flavor_description": "Compete in the RewyndHQ Champion Series: Chapter 2 - Season 3 for a share of the $5,000,000 total prize pool.",
+   "short_format_title": "RewyndHQ Champion Series",
+   "title_line_2": "QUALIFIER 1",
+   "title_line_1": "FNCS",
+   "shadow_color": "001A2D",
+   "details_description": "Reach Champion League in Arena to unlock this event. This stage occurs across three rounds. The top 50 players from Round Three in each region will advance to the Season Finals. Players will also accumulate Series Points based on each Qualifier's results, and top performers will also be invited to the Season Finals. Full rules and advancements for each round can be found at rewyndhq.com/competitive",
+   "background_left_color": "0971B8",
+   "long_format_title": "SOLO TOURNAMENT",
+   "poster_fade_color": "30E3FF",
+   "secondary_color": "001A2D",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "13BR_In-Game_Competitive_FNCS_Week1_Poster_Front-750x1080-ff70f53b777eeda307f75ca55b373040cee43bae.jpg",
+   "posterBack": "13BR_In-Game_Competitive_FNCS_Poster_Back_All-750x1080-4323a89ff850dc53709f4e363a8dfc15e6c99a8b.jpg",
+   "playlistTile": "13BR_In-Game_Competitive_FNCS_Week1_Modetile-1024x512-315cf07c831a38bb6c026c1166c2f260ce6b7410.jpg",
+   "loadingScreen": "13BR_In-Game_Competitive_FNCS_Week1_Modetile-1024x512-315cf07c831a38bb6c026c1166c2f260ce6b7410.jpg"
+  }
+ },
+ "s13_fncs_qual2_large": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "001A2D",
+   "background_right_color": "30E3FF",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "F7FF00",
+   "schedule_info": "",
+   "primary_color": "FFFFFF",
+   "flavor_description": "Compete in the RewyndHQ Champion Series: Chapter 2 - Season 3 for a share of the $5,000,000 total prize pool.",
+   "short_format_title": "RewyndHQ Champion Series",
+   "title_line_2": "QUALIFIER 2",
+   "title_line_1": "FNCS",
+   "shadow_color": "001A2D",
+   "details_description": "Reach Champion League in Arena to unlock this event. This stage occurs across three rounds. The top 50 players from Round Three in each region will advance to the Season Finals. Players will also accumulate Series Points based on each Qualifier's results, and top performers will also be invited to the Season Finals. Full rules and advancements for each round can be found at rewyndhq.com/competitive",
+   "background_left_color": "0971B8",
+   "long_format_title": "SOLO TOURNAMENT",
+   "poster_fade_color": "30E3FF",
+   "secondary_color": "001A2D",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "13BR_In-Game_Competitive_FNCS_Week4_Poster_Front-750x1080-38c1df54535cc778f30077aeba46e62e12918999.jpg",
+   "posterBack": "13BR_In-Game_Competitive_FNCS_Poster_Back_All-750x1080-4323a89ff850dc53709f4e363a8dfc15e6c99a8b.jpg",
+   "playlistTile": "13BR_In-Game_Competitive_FNCS_Week4_Modetile-1024x512-e829fd8e79c193965d993eefe038cd2840aa84a9.jpg",
+   "loadingScreen": "13BR_In-Game_Competitive_FNCS_Week4_Modetile-1024x512-e829fd8e79c193965d993eefe038cd2840aa84a9.jpg"
+  }
+ },
+ "s13_fncs_qual3_large": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "001A2D",
+   "background_right_color": "30E3FF",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "F7FF00",
+   "schedule_info": "",
+   "primary_color": "FFFFFF",
+   "flavor_description": "Compete in the RewyndHQ Champion Series: Chapter 2 - Season 3 for a share of the $5,000,000 total prize pool.",
+   "short_format_title": "RewyndHQ Champion Series",
+   "title_line_2": "QUALIFIER 3",
+   "title_line_1": "FNCS",
+   "shadow_color": "001A2D",
+   "details_description": "Reach Champion League in Arena to unlock this event. This stage occurs across three rounds. The top 50 players from Round Three in each region will advance to the Season Finals. Players will also accumulate Series Points based on each Qualifier's results, and top performers will also be invited to the Season Finals. Full rules and advancements for each round can be found at rewyndhq.com/competitive",
+   "background_left_color": "0971B8",
+   "long_format_title": "SOLO TOURNAMENT",
+   "poster_fade_color": "30E3FF",
+   "secondary_color": "001A2D",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "13BR_In-Game_Competitive_FNCS_Week2_Poster_Front-750x1080-f59e423c3ee52e4611164c105a56a4e6e31b009d.jpg",
+   "posterBack": "13BR_In-Game_Competitive_FNCS_Poster_Back_All-750x1080-4323a89ff850dc53709f4e363a8dfc15e6c99a8b.jpg",
+   "playlistTile": "13BR_In-Game_Competitive_FNCS_Week2_Modetile-1024x512-de3e41b8a8e014d78873f8eaa3a6e3c9e4e529af.jpg",
+   "loadingScreen": "13BR_In-Game_Competitive_FNCS_Week2_Modetile-1024x512-de3e41b8a8e014d78873f8eaa3a6e3c9e4e529af.jpg"
+  }
+ },
+ "s13_fncs_qual4_large": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "001A2D",
+   "background_right_color": "30E3FF",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "F7FF00",
+   "schedule_info": "",
+   "primary_color": "FFFFFF",
+   "flavor_description": "Compete in the RewyndHQ Champion Series: Chapter 2 - Season 3 for a share of the $5,000,000 total prize pool.",
+   "short_format_title": "RewyndHQ Champion Series",
+   "title_line_2": "QUALIFIER 4",
+   "title_line_1": "FNCS",
+   "shadow_color": "001A2D",
+   "details_description": "Reach Champion League in Arena to unlock this event. This stage occurs across three rounds. The top 50 players from Round Three in each region will advance to the Season Finals. Players will also accumulate Series Points based on each Qualifier's results, and top performers will also be invited to the Season Finals. Full rules and advancements for each round can be found at rewyndhq.com/competitive",
+   "background_left_color": "0971B8",
+   "long_format_title": "SOLO TOURNAMENT",
+   "poster_fade_color": "30E3FF",
+   "secondary_color": "001A2D",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "13BR_In-Game_Competitive_FNCS_Week3_Poster_Front-750x1080-1e306dd46b8eb8339c6f39b88da9e4b94db110af.jpg",
+   "posterBack": "13BR_In-Game_Competitive_FNCS_Poster_Back_All-750x1080-4323a89ff850dc53709f4e363a8dfc15e6c99a8b.jpg",
+   "playlistTile": "13BR_In-Game_Competitive_FNCS_Week3_Modetile-1024x512-95263074ab9b2f77a7ae20c9d5868fb9319bd487.jpg",
+   "loadingScreen": "13BR_In-Game_Competitive_FNCS_Week3_Modetile-1024x512-95263074ab9b2f77a7ae20c9d5868fb9319bd487.jpg"
+  }
+ },
+ "s13_cc_champion": {
+  "display": {
+   "title_color": "010D2F",
+   "background_text_color": "010D2F",
+   "background_right_color": "FD2ED8",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "Every Wednesday",
+   "primary_color": "FFFFFF",
+   "flavor_description": "Prove yourself each week! ",
+   "short_format_title": "TRIOS CASH CUP",
+   "title_line_2": "CASH CUP",
+   "title_line_1": "CHAMPION",
+   "shadow_color": "1BD3FE",
+   "details_description": "This event is only available for Champion League players. This tournament occurs across one round, so make it count! Full details are available at www.rewyndinc.com/rewyndhq/competitive/news.",
+   "background_left_color": "17D6FF",
+   "long_format_title": "Champion Cash Cup",
+   "poster_fade_color": "F75EDC",
+   "secondary_color": "031E6B",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "12BR_Competitive_In-Game_CashCup_Contender_Poster_Front-750x1080-7d0059f9c21fba09be77e0694739e3abc9dd7418.jpg",
+   "posterBack": "12BR_Competitive_In-Game_CashCup_Contender_Poster_Back-750x1080-4bcfabf9323206a77157e389f359cdce9e83f4e7.jpg",
+   "playlistTile": "12BR_Competitive_In-Game_CashCup_Contender_ModeTile-1024x512-a7c4c437196d653a87969bd0869952e8814e6e25.jpg",
+   "loadingScreen": "12BR_Competitive_In-Game_CashCup_Contender_ModeTile-1024x512-a7c4c437196d653a87969bd0869952e8814e6e25.jpg"
+  }
+ },
+ "s13_platformcup_pc": {
+  "display": {
+   "title_color": "6B0356",
+   "background_text_color": "6B0356",
+   "background_right_color": "EAF943",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFF608",
+   "schedule_info": "Every Thursday",
+   "primary_color": "FFF608",
+   "flavor_description": "Prove yourself each week! ",
+   "short_format_title": "SOLO CASH CUP",
+   "title_line_2": "CASH CUP",
+   "title_line_1": "PLATFORM",
+   "shadow_color": "A00180",
+   "details_description": "Reach Contender League in Arena mode to unlock this event. You'll be matched against other PC players only. This tournament occurs across one round, so make it count! Full details are available at www.rewyndinc.com/rewyndhq/competitive/news.",
+   "background_left_color": "FE20CC",
+   "long_format_title": "Platform Cash Cup",
+   "poster_fade_color": "E82FC3",
+   "secondary_color": "6B0356",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "13BR_Competitive_In-Game_Cashcup_PC_Poster_Front-750x1080-e27ce7e5aa3f43a558b25bc94a5426094e6b5180.jpg",
+   "posterBack": "12BR_Competitive_In-Game_CashCup_Contender_Poster_Back-750x1080-4bcfabf9323206a77157e389f359cdce9e83f4e7.jpg",
+   "playlistTile": "13BR_Competitive_In-Game_Cashcup_PC_Modetile-1024x512-c4da97819b25b5cdf284aed1e4235bf4238595b7.jpg",
+   "loadingScreen": "13BR_Competitive_In-Game_Cashcup_PC_Modetile-1024x512-c4da97819b25b5cdf284aed1e4235bf4238595b7.jpg"
+  }
+ },
+ "s13_daily_hypecup_solo": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "EE2071",
+   "background_right_color": "FFA349",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "F7FF00",
+   "schedule_info": "Every Day!",
+   "primary_color": "FFFFFF",
+   "flavor_description": "New winners every day, in this tournament for Open League ranked players only!",
+   "short_format_title": "Solo Tournament",
+   "title_line_2": "Hype Cup",
+   "title_line_1": "Daily",
+   "shadow_color": "EE2071",
+   "details_description": "Hype prizes are awarded to winning players every day in this tournament series. More details in the rules library on RewyndHQ.com/competitive",
+   "background_left_color": "FF4286",
+   "long_format_title": "Daily Hype Cup",
+   "poster_fade_color": "FFA349",
+   "secondary_color": "EE2071",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "13BR_Competitive_In-Game_Evergreen_Orange_Poster_Front-750x1080-25c4b019ed64f2105e657263bd975f7c1962222a.jpg",
+   "posterBack": "13BR_Competitive_In-Game_Evergreen_Orange_Poster_Back-750x1080-4b534aedce875ee9ed9189fb2d7c6498377c0411.jpg",
+   "playlistTile": "13BR_Competitive_In-Game_Evergreen_Orange_Modetile-1024x512-b25197b55a47353cf53b97daeeaa82fa11065617.jpg",
+   "loadingScreen": "13BR_Competitive_In-Game_Evergreen_Orange_Modetile-1024x512-b25197b55a47353cf53b97daeeaa82fa11065617.jpg"
+  }
+ },
+ "s13_cc_contender": {
+  "display": {
+   "title_color": "010D2F",
+   "background_text_color": "010D2F",
+   "background_right_color": "FD2ED8",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "Every Wednesday",
+   "primary_color": "FFFFFF",
+   "flavor_description": "Prove yourself each week! ",
+   "short_format_title": "TRIOS CASH CUP",
+   "title_line_2": "CASH CUP",
+   "title_line_1": "CONTENDER",
+   "shadow_color": "1BD3FE",
+   "details_description": "This event is only available for Contender League players. This tournament occurs across one round, so make it count! Full details are available at www.rewyndinc.com/rewyndhq/competitive/news.",
+   "background_left_color": "17D6FF",
+   "long_format_title": "Contender Cash Cup",
+   "poster_fade_color": "F75EDC",
+   "secondary_color": "031E6B",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "13BR_Competitive_In-Game_Cashcup_Contender_Poster_Front-750x1080-e99f61ff405d2397ebcb6718191332cd7650de97.jpg",
+   "posterBack": "12BR_Competitive_In-Game_CashCup_Contender_Poster_Back-750x1080-4bcfabf9323206a77157e389f359cdce9e83f4e7.jpg",
+   "playlistTile": "13BR_Competitive_In-Game_Cashcup_Contender_Modetile-1024x512-dcc18193ae34dfd8a6b880e0284f1fed04dfc61e.jpg",
+   "loadingScreen": "13BR_Competitive_In-Game_Cashcup_Contender_Modetile-1024x512-dcc18193ae34dfd8a6b880e0284f1fed04dfc61e.jpg"
+  }
+ },
+ "s13_dailycc_trios": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "EE2071",
+   "background_right_color": "FFA349",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "F7FF00",
+   "schedule_info": "Every Day!",
+   "primary_color": "FFFFFF",
+   "flavor_description": "New winners every day!",
+   "short_format_title": "Trios Tournament",
+   "title_line_2": "Trios Cup",
+   "title_line_1": "Daily",
+   "shadow_color": "EE2071",
+   "details_description": "Cash prize are awarded to winning Trios every day in this tournament series. More details in the rules library on RewyndHQ.com/competitive",
+   "background_left_color": "FF4286",
+   "long_format_title": "Daily Trios Cup",
+   "poster_fade_color": "FFA349",
+   "secondary_color": "EE2071",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "13BR_Competitive_In-Game_Evergreen_Orange_Poster_Front-750x1080-25c4b019ed64f2105e657263bd975f7c1962222a.jpg",
+   "posterBack": "13BR_Competitive_In-Game_Evergreen_Orange_Poster_Back-750x1080-4b534aedce875ee9ed9189fb2d7c6498377c0411.jpg",
+   "playlistTile": "13BR_Competitive_In-Game_Evergreen_Orange_Modetile-1024x512-b25197b55a47353cf53b97daeeaa82fa11065617.jpg",
+   "loadingScreen": "13BR_Competitive_In-Game_Evergreen_Orange_Modetile-1024x512-b25197b55a47353cf53b97daeeaa82fa11065617.jpg"
+  }
+ },
+ "s13_daily_hypecup": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "EE2071",
+   "background_right_color": "FFA349",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "F7FF00",
+   "schedule_info": "Every Day!",
+   "primary_color": "FFFFFF",
+   "flavor_description": "New winners every day, in this tournament for Open League ranked players only!",
+   "short_format_title": "Trios Tournament",
+   "title_line_2": "Hype Cup",
+   "title_line_1": "Daily",
+   "shadow_color": "EE2071",
+   "details_description": "Hype prizes are awarded to winning Trios every day in this tournament series. More details in the rules library on RewyndHQ.com/competitive",
+   "background_left_color": "FF4286",
+   "long_format_title": "Daily Hype Cup",
+   "poster_fade_color": "FFA349",
+   "secondary_color": "EE2071",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "13BR_Competitive_In-Game_Evergreen_Orange_Poster_Front-750x1080-25c4b019ed64f2105e657263bd975f7c1962222a.jpg",
+   "posterBack": "13BR_Competitive_In-Game_Evergreen_Orange_Poster_Back-750x1080-4b534aedce875ee9ed9189fb2d7c6498377c0411.jpg",
+   "playlistTile": "13BR_Competitive_In-Game_Evergreen_Orange_Modetile-1024x512-b25197b55a47353cf53b97daeeaa82fa11065617.jpg",
+   "loadingScreen": "13BR_Competitive_In-Game_Evergreen_Orange_Modetile-1024x512-b25197b55a47353cf53b97daeeaa82fa11065617.jpg"
+  }
+ },
+ "s13_hypenite_solo1": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "3A1598",
+   "background_right_color": "9933FF",
+   "pin_earned_text": "Winner!",
+   "schedule_info": "Sundays",
+   "primary_color": "0EFFA7",
+   "flavor_description": "Hop into this tournament for a chance to boost your Hype!",
+   "short_format_title": "Solo Tournament",
+   "title_line_2": "",
+   "title_line_1": "HYPE NITE",
+   "shadow_color": "38037F",
+   "details_description": "This tournament is open to all agents and requires no Hype to enter! This tournament occurs across one round, so make it count. Hype will be awarded to the top ranked agents at the conclusion of the event. Full rules and eligibility details are available at www.rewyndinc.com/rewyndhq/competitive/news",
+   "background_left_color": "3A1598",
+   "long_format_title": "HYPE NITE",
+   "poster_fade_color": "9933FF",
+   "secondary_color": "37178D",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "13BR_Competitive_In-Game_Hypenite_Plus_Poster_Front-750x1080-87387cdabca6671530c7b0f4671580f44196e218.jpg",
+   "posterBack": "13BR_Competitive_In-Game_Hypenite_Poster_Back-750x1080-49f5fed7e0683caf47548659b76c5b8e42c8046f.jpg",
+   "playlistTile": "13BR_Competitive_In-Game_Hypenite_Plus_Modetile-1024x512-ed2fbf0e9d844e9fbb28196d95c1c7460a8d0c9c.jpg",
+   "loadingScreen": "13BR_Competitive_In-Game_Hypenite_Plus_Modetile-1024x512-ed2fbf0e9d844e9fbb28196d95c1c7460a8d0c9c.jpg"
+  }
+ },
+ "s12_fncs_warmup": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "FFF7AC",
+   "background_right_color": "000000",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "",
+   "schedule_info": "March 13th - 15th",
+   "primary_color": "DCBD4B",
+   "flavor_description": "Grab your duo and warm up for the upcoming RewyndHQ Champion Series.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "FNCS WARMUP",
+   "title_line_1": "DUOS",
+   "shadow_color": "1F1E1C",
+   "details_description": "Reach Contender League in Arena mode to unlock this event. This tournament occurs across three rounds - Round One (Opens), Round Two (Top 1000 duos per region) and Round Three (Top 50 duos per region). This event is a practice tournament and has no cash prizes.",
+   "background_left_color": "171615",
+   "long_format_title": "RewyndHQ Champion Series Warmup",
+   "poster_fade_color": "000000",
+   "secondary_color": "000000",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "12BR_Competitive_In-Game_FNCS_Warm-Up_Poster_Front-750x1080-96fed706c3e677431acb15a6c9b5431fc8276437.jpg",
+   "posterBack": "12BR_Competitive_In-Game_FNCS_Poster_Back_ALL-750x1080-1ed3adf9261d51f716889ccbadd77463015dc009.jpg",
+   "playlistTile": "12BR_Competitive_In-Game_FNCS_Warm-Up_ModeTile-1024x512-7049b6cf5408dc6cf7ecfce7c4eca0bf9e2cb23b.jpg",
+   "loadingScreen": "12BR_Competitive_In-Game_FNCS_Warm-Up_ModeTile-1024x512-7049b6cf5408dc6cf7ecfce7c4eca0bf9e2cb23b.jpg"
+  }
+ },
+ "s12_fncs_week1_large": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "FFF7AC",
+   "background_right_color": "000000",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "",
+   "schedule_info": "March 21st - 22nd",
+   "primary_color": "DCBD4B",
+   "flavor_description": "Compete in the RewyndHQ Champion Series: Chapter 2 - Season 2 for a share of the $5,000,000 total prize pool.",
+   "short_format_title": "RewyndHQ Champion Series",
+   "title_line_2": "WEEK 1",
+   "title_line_1": "FNCS",
+   "shadow_color": "1F1E1C",
+   "details_description": "Reach Champion League in Arena to unlock this event. This stage occurs across three rounds - Round One (Opens), Round Two (Top 1000 Duos per region) and Round Three (Top 50 Duos per region). The top 20 Duos from Round Three in each region will advance to the Season Finals. Teams will also accumulate Series Points based on each week's results, and top performers will be invited to the Season Finals. Full rules at rewyndhq.com/competitive",
+   "background_left_color": "171615",
+   "long_format_title": "DUOS TOURNAMENT",
+   "poster_fade_color": "000000",
+   "secondary_color": "000000",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "12BR_Competitive_In-Game_FNCS_Week1_Poster_Front-750x1080-bf3ee3263e822694923ccfab603dac29c30e666c.jpg",
+   "posterBack": "12BR_Competitive_In-Game_FNCS_Poster_Back_ALL-750x1080-1ed3adf9261d51f716889ccbadd77463015dc009.jpg",
+   "playlistTile": "12BR_Competitive_In-Game_FNCS_Week1_ModeTile-1024x512-f5bb9d0abe01fddd10c6b6f0d98597eb468dcfde.jpg",
+   "loadingScreen": "12BR_Competitive_In-Game_FNCS_Week1_ModeTile-1024x512-f5bb9d0abe01fddd10c6b6f0d98597eb468dcfde.jpg"
+  }
+ },
+ "s12_fncs_week2_large": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "FFF7AC",
+   "background_right_color": "000000",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "",
+   "schedule_info": "March 28th - 29th",
+   "primary_color": "DCBD4B",
+   "flavor_description": "Compete in the RewyndHQ Champion Series: Chapter 2 - Season 2 for a share of the $5,000,000 total prize pool.",
+   "short_format_title": "RewyndHQ Champion Series",
+   "title_line_2": "WEEK 2",
+   "title_line_1": "FNCS",
+   "shadow_color": "1F1E1C",
+   "details_description": "Reach Champion League in Arena to unlock this event. This stage occurs across three rounds - Round One (Opens), Round Two (Top 1000 Duos per region) and Round Three (Top 50 Duos per region). The top 20 Duos from Round Three in each region will advance to the Season Finals. Teams will also accumulate Series Points based on each week's results, and top performers will be invited to the Season Finals. Full rules at rewyndhq.com/competitive",
+   "background_left_color": "171615",
+   "long_format_title": "DUOS TOURNAMENT",
+   "poster_fade_color": "000000",
+   "secondary_color": "000000",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "12BR_Competitive_In-Game_FNCS_Week2_Poster_Front-750x1080-17ad747749cd05b55d73dc6526624f1e31996f6d.jpg",
+   "posterBack": "12BR_Competitive_In-Game_FNCS_Poster_Back_ALL-750x1080-1ed3adf9261d51f716889ccbadd77463015dc009.jpg",
+   "playlistTile": "12BR_Competitive_In-Game_FNCS_Week2_ModeTile-1024x512-a5b8d32819f738be14e0c628052a3c41b602f87e.jpg",
+   "loadingScreen": "12BR_Competitive_In-Game_FNCS_Week2_ModeTile-1024x512-a5b8d32819f738be14e0c628052a3c41b602f87e.jpg"
+  }
+ },
+ "s12_fncs_week3_large": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "FFF7AC",
+   "background_right_color": "000000",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "",
+   "schedule_info": "April 4th - 5th",
+   "primary_color": "DCBD4B",
+   "flavor_description": "Compete in the RewyndHQ Champion Series: Chapter 2 - Season 2 for a share of the $5,000,000 total prize pool.",
+   "short_format_title": "RewyndHQ Champion Series",
+   "title_line_2": "WEEK 3",
+   "title_line_1": "FNCS",
+   "shadow_color": "1F1E1C",
+   "details_description": "Reach Champion League in Arena to unlock this event. This stage occurs across three rounds - Round One (Opens), Round Two (Top 1000 Duos per region) and Round Three (Top 50 Duos per region). The top 20 Duos from Round Three in each region will advance to the Season Finals. Teams will also accumulate Series Points based on each week's results, and top performers will be invited to the Season Finals. Full rules at rewyndhq.com/competitive",
+   "background_left_color": "171615",
+   "long_format_title": "DUOS TOURNAMENT",
+   "poster_fade_color": "000000",
+   "secondary_color": "000000",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "12BR_Competitive_In-Game_FNCS_Week3_Poster_Front-750x1080-c9b96ba74b60b1b0d0746653a4ee495c0b5f47f6.jpg",
+   "posterBack": "12BR_Competitive_In-Game_FNCS_Poster_Back_ALL-750x1080-1ed3adf9261d51f716889ccbadd77463015dc009.jpg",
+   "playlistTile": "12BR_Competitive_In-Game_FNCS_Week3_ModeTile-1024x512-63743f1a420e7e6747cac8ee1593233f1faef330.jpg",
+   "loadingScreen": "12BR_Competitive_In-Game_FNCS_Week3_ModeTile-1024x512-63743f1a420e7e6747cac8ee1593233f1faef330.jpg"
+  }
+ },
+ "s12_fncs_week4_large": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "FFF7AC",
+   "background_right_color": "000000",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "",
+   "schedule_info": "April 10th - 11th",
+   "primary_color": "DCBD4B",
+   "flavor_description": "Compete in the RewyndHQ Champion Series: Chapter 2 - Season 2 for a share of the $5,000,000 total prize pool.",
+   "short_format_title": "RewyndHQ Champion Series",
+   "title_line_2": "WEEK 4",
+   "title_line_1": "FNCS",
+   "shadow_color": "1F1E1C",
+   "details_description": "Reach Champion League in Arena to unlock this event. This stage occurs across three rounds - Round One (Opens), Round Two (Top 1000 Duos per region) and Round Three (Top 50 Duos per region). The top 20 Duos from Round Three in each region will advance to the Season Finals. Teams will also accumulate Series Points based on each week's results, and top performers will be invited to the Season Finals. Full rules at rewyndhq.com/competitive",
+   "background_left_color": "171615",
+   "long_format_title": "DUOS TOURNAMENT",
+   "poster_fade_color": "000000",
+   "secondary_color": "000000",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "12BR_Competitive_In-Game_FNCS_Week4_Poster_Front-750x1080-c5ae877fbb33dfe3365ac45cf3d6837a25330689.jpg",
+   "posterBack": "12BR_Competitive_In-Game_FNCS_Poster_Back_ALL-750x1080-1ed3adf9261d51f716889ccbadd77463015dc009.jpg",
+   "playlistTile": "12BR_Competitive_In-Game_FNCS_Week4_ModeTile-1024x512-0c21712371e0fec2d744ce6147a949d063b12734.jpg",
+   "loadingScreen": "12BR_Competitive_In-Game_FNCS_Week4_ModeTile-1024x512-0c21712371e0fec2d744ce6147a949d063b12734.jpg"
+  }
+ },
+ "s12_cc_contenders_round1": {
+  "display": {
+   "title_color": "010D2F",
+   "background_text_color": "010D2F",
+   "background_right_color": "FD2ED8",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "Every Thursday",
+   "primary_color": "FFFFFF",
+   "flavor_description": "Prove yourself each week! ",
+   "short_format_title": "DUOS CASH CUP",
+   "title_line_2": "ROUND 1",
+   "title_line_1": "CONTENDER CASH CUP",
+   "shadow_color": "1BD3FE",
+   "details_description": "Reach Contender League in Arena mode to unlock this event. This tournament occurs across two rounds, with the top 200 duos moving on to Round 2. Full details are available at www.rewyndinc.com/rewyndhq/competitive/news.",
+   "background_left_color": "17D6FF",
+   "long_format_title": "Contender's Cash Cup",
+   "poster_fade_color": "F75EDC",
+   "secondary_color": "031E6B",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "12BR_Competitive_In-Game_CashCup_Contender_Poster_Front-750x1080-7d0059f9c21fba09be77e0694739e3abc9dd7418.jpg",
+   "posterBack": "12BR_Competitive_In-Game_CashCup_Contender_Poster_Back-750x1080-4bcfabf9323206a77157e389f359cdce9e83f4e7.jpg",
+   "playlistTile": "12BR_Competitive_In-Game_CashCup_Contender_ModeTile-1024x512-a7c4c437196d653a87969bd0869952e8814e6e25.jpg",
+   "loadingScreen": "12BR_Competitive_In-Game_CashCup_Contender_ModeTile-1024x512-a7c4c437196d653a87969bd0869952e8814e6e25.jpg"
+  }
+ },
+ "s12_dailycup_duos": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "340353",
+   "background_right_color": "EC0A52",
+   "pin_earned_text": "Winner!",
+   "schedule_info": "Every Day!",
+   "primary_color": "FFFFFF",
+   "flavor_description": "New winners every day!",
+   "short_format_title": "Daily",
+   "title_line_2": "Duos Cup",
+   "title_line_1": "Daily",
+   "shadow_color": "340353",
+   "details_description": "We’re giving away a cash prize to the winning Duo every single day in this new tournament series. Only the top team wins anything, so play for first place! More details in the rules library on RewyndHQ.com/competitive",
+   "background_left_color": "780162",
+   "long_format_title": "Daily Duos Cup",
+   "poster_fade_color": "E10954",
+   "secondary_color": "340353",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "12BR_Competitive_In-Game_DailyDuoCup_Poster_Front-750x1080-58e67a3e10e8ac35bef383e582165107e89a5677.jpg",
+   "posterBack": "12BR_Competitive_In-Game_DailyDuoCup_Poster_Back-750x1080-1230bba76089505f6396962b7b4f04fce83371a9.jpg",
+   "playlistTile": "12BR_Competitive_In-Game_DailyDuoCup_ModeTile-1024x512-afc1d69b15e605e276c80a4e433e53ed6eede944.jpg",
+   "loadingScreen": "12BR_Competitive_In-Game_DailyDuoCup_ModeTile-1024x512-afc1d69b15e605e276c80a4e433e53ed6eede944.jpg"
+  }
+ },
+ "s11_fncs_warmup": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "FFFFFF",
+   "background_right_color": "070707",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "October 25th - 27th",
+   "primary_color": "FDDB30",
+   "flavor_description": "Grab your Squad and warm up for the upcoming RewyndHQ Champion Series.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "FNCS WARMUP",
+   "title_line_1": "SQUADS",
+   "shadow_color": "232222",
+   "details_description": "Reach Contender League in Arena mode to unlock this event. This tournament occurs across three rounds - Round One (Opens), Round Two (Top 200 per region) and Round Three (Top 25 per region). This event is a practice tournament and has no cash prizes.",
+   "background_left_color": "201E1D",
+   "long_format_title": "RewyndHQ Champion Series Warmup",
+   "poster_fade_color": "0F0E0F",
+   "secondary_color": "1B1B1B",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "11BR_FNCS_In-Game_Posters_ColorScheme_Front_Week1-750x1080-2513cf4828bb13cbdc036bc8082fdadaeffebb0c.jpg",
+   "posterBack": "11BR_FNCS_In-Game_Posters_ColorScheme_Back-750x1080-8eea64bb9f2be72bbb3625923d6c1e224e25862d.jpg",
+   "playlistTile": "11BR_FNCS_In-Game_ModeTiles_ModeTile_Week1-1024x512-3a92152aa1631e9a41845526f252d3d7205a86af.jpg",
+   "loadingScreen": "11BR_FNCS_In-Game_ModeTiles_ModeTile_Week1-1024x512-3a92152aa1631e9a41845526f252d3d7205a86af.jpg"
+  }
+ },
+ "s11_fncs_week1_large": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "FFFFFF",
+   "background_right_color": "070707",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "November 2nd - 3rd",
+   "primary_color": "FDDB30",
+   "flavor_description": "Compete in the RewyndHQ Champion Series: Chapter 2 - Season 1 for a share of the $4,000,000 prize pool.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "FNCS WEEK 1",
+   "title_line_1": "SQUADS",
+   "shadow_color": "232222",
+   "details_description": "Reach Contender League in Arena mode to unlock this event. This tournament occurs across three rounds - Round One (Opens), Round Two (Top 500 per region) and Round Three (Top 25 per region). The top 10 teams from Round Three in each region will advance to the Season Finals at the end of Chapter 2 - Season 1. Teams will also accumulate Series Points based on each week's final placements tracked on the Series Leaderboard. Every week counts, as top performers on the Series Leaderboard will be invited to fill out the remaining slots for the Season Finals. Full rules, eligibility details, qualification spots per region, Series Leaderboard, and prize distribution are available at www.rewyndhq.com/championseries-ch2s1",
+   "background_left_color": "201E1D",
+   "long_format_title": "RewyndHQ Champion Series Weekly",
+   "poster_fade_color": "0F0E0F",
+   "secondary_color": "1B1B1B",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "11BR_FNCS_In-Game_Posters_ColorScheme_Front_Week2-750x1080-f00db5d974c4d6aa581dbd71ae58d502323aeff4.jpg",
+   "posterBack": "11BR_FNCS_In-Game_Posters_ColorScheme_Back-750x1080-8eea64bb9f2be72bbb3625923d6c1e224e25862d.jpg",
+   "playlistTile": "11BR_FNCS_In-Game_ModeTiles_ModeTile_Week2-1024x512-4041c44fecbc61ee42f4c7a19f91f8d9726fa8ee.jpg",
+   "loadingScreen": "11BR_FNCS_In-Game_ModeTiles_ModeTile_Week2-1024x512-4041c44fecbc61ee42f4c7a19f91f8d9726fa8ee.jpg"
+  }
+ },
+ "s11_fncs_week2_large": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "FFFFFF",
+   "background_right_color": "070707",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "November 9th - 10th",
+   "primary_color": "FDDB30",
+   "flavor_description": "Compete in the RewyndHQ Champion Series: Chapter 2 - Season 1 for a share of the $4,000,000 prize pool.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "FNCS WEEK 2",
+   "title_line_1": "SQUADS",
+   "shadow_color": "232222",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across three rounds - Round One (Opens), Round Two (Top 500 per region) and Round Three (Top 25 per region). The top 10 teams from Round Three in each region will advance to the Season Finals at the end of Chapter 2 - Season 1. Teams will also accumulate Series Points based on each week's final placements tracked on the Series Leaderboard. Every week counts, as top performers on the Series Leaderboard will be invited to fill out the remaining slots for the Season Finals. Full rules, eligibility details, qualification spots per region, Series Leaderboard, and prize distribution are available at www.rewyndhq.com/championseries-ch2s1",
+   "background_left_color": "201E1D",
+   "long_format_title": "RewyndHQ Champion Series Weekly",
+   "poster_fade_color": "0F0E0F",
+   "secondary_color": "1B1B1B",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "11BR_FNCS_In-Game_Posters_ColorScheme_Front_Week3-750x1080-002ba11af483489dc8c92fe26f9b6392fb950309.jpg",
+   "posterBack": "11BR_FNCS_In-Game_Posters_ColorScheme_Back-750x1080-8eea64bb9f2be72bbb3625923d6c1e224e25862d.jpg",
+   "playlistTile": "11BR_FNCS_In-Game_ModeTiles_ModeTile_Week3-1024x512-fc183ba2db1f6e8f2c46047d81268beb47137eea.jpg",
+   "loadingScreen": "11BR_FNCS_In-Game_ModeTiles_ModeTile_Week3-1024x512-fc183ba2db1f6e8f2c46047d81268beb47137eea.jpg"
+  }
+ },
+ "s11_fncs_week3_large": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "FFFFFF",
+   "background_right_color": "070707",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "November 16th - 17th",
+   "primary_color": "FDDB30",
+   "flavor_description": "Compete in the RewyndHQ Champion Series: Chapter 2 - Season 1 for a share of the $4,000,000 prize pool.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "FNCS WEEK 3",
+   "title_line_1": "SQUADS",
+   "shadow_color": "232222",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across three rounds - Round One (Opens), Round Two (Top 500 per region) and Round Three (Top 25 per region). The top 10 teams from Round Three in each region will advance to the Season Finals at the end of Chapter 2 - Season 1. Teams will also accumulate Series Points based on each week's final placements tracked on the Series Leaderboard. Every week counts, as top performers on the Series Leaderboard will be invited to fill out the remaining slots for the Season Finals. Full rules, eligibility details, qualification spots per region, Series Leaderboard, and prize distribution are available at www.rewyndhq.com/championseries-ch2s1",
+   "background_left_color": "201E1D",
+   "long_format_title": "RewyndHQ Champion Series Weekly",
+   "poster_fade_color": "0F0E0F",
+   "secondary_color": "1B1B1B",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "11BR_FNCS_In-Game_Posters_ColorScheme_Front_Week4-750x1080-0f16950ad03d8709cc3c365bafbc58b03b29f406.jpg",
+   "posterBack": "11BR_FNCS_In-Game_Posters_ColorScheme_Back-750x1080-8eea64bb9f2be72bbb3625923d6c1e224e25862d.jpg",
+   "playlistTile": "11BR_FNCS_In-Game_ModeTiles_ModeTile_Week4-1-1024x512-265fac62729025409b3956655cb12d7966435f10.jpg",
+   "loadingScreen": "11BR_FNCS_In-Game_ModeTiles_ModeTile_Week4-1-1024x512-265fac62729025409b3956655cb12d7966435f10.jpg"
+  }
+ },
+ "s11_fncs_week4_large": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "FFFFFF",
+   "background_right_color": "070707",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "November 23rd - 24th",
+   "primary_color": "FDDB30",
+   "flavor_description": "Compete in the RewyndHQ Champion Series: Chapter 2 - Season 1 for a share of the $4,000,000 prize pool.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "FNCS WEEK 4",
+   "title_line_1": "SQUADS",
+   "shadow_color": "232222",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across three rounds - Round One (Opens), Round Two (Top 500 per region) and Round Three (Top 25 per region). The top 10 teams from Round Three in each region will advance to the Season Finals at the end of Chapter 2 - Season 1. Teams will also accumulate Series Points based on each week's final placements tracked on the Series Leaderboard. Every week counts, as top performers on the Series Leaderboard will be invited to fill out the remaining slots for the Season Finals. Full rules, eligibility details, qualification spots per region, Series Leaderboard, and prize distribution are available at www.rewyndhq.com/championseries-ch2s1",
+   "background_left_color": "201E1D",
+   "long_format_title": "RewyndHQ Champion Series Weekly",
+   "poster_fade_color": "0F0E0F",
+   "secondary_color": "1B1B1B",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "11BR_FNCS_In-Game_Posters_ColorScheme_Front_Week5-750x1080-611dee9ffdfee47e893350679f6fc31d290929b5.jpg",
+   "posterBack": "11BR_FNCS_In-Game_Posters_ColorScheme_Back-750x1080-8eea64bb9f2be72bbb3625923d6c1e224e25862d.jpg",
+   "playlistTile": "11BR_FNCS_In-Game_ModeTiles_ModeTile_Week5-1024x512-8ed18d6454cf80925e1cb9e1eb0e7101e31b0e23.jpg",
+   "loadingScreen": "11BR_FNCS_In-Game_ModeTiles_ModeTile_Week5-1024x512-8ed18d6454cf80925e1cb9e1eb0e7101e31b0e23.jpg"
+  }
+ },
+ "s11_cc_contenders_solo": {
+  "display": {
+   "title_color": "010D2F",
+   "background_text_color": "010D2F",
+   "background_right_color": "17D6FF",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "Every Thursday",
+   "primary_color": "FFFFFF",
+   "flavor_description": "Prove yourself each week! Cash prizes will be awarded to the top ranked players.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "CASH CUP",
+   "title_line_1": "SOLO",
+   "shadow_color": "1BD3FE",
+   "details_description": "Reach Contender League in Arena mode to unlock this event. This tournament occurs across one round, so make it count! Full rules and eligibility details are available at www.rewyndinc.com/rewyndhq/competitive/news.",
+   "background_left_color": "FD2ED8",
+   "long_format_title": "Contender's Cash Cup",
+   "poster_fade_color": "F75EDC",
+   "secondary_color": "031E6B",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "11BR_InGame_Poster_CashCup_Contender_Front-750x1080-519856bf24fb61e1ccd682746c84e0803713b06b.jpg",
+   "posterBack": "11BR_InGame_Poster_CashCup_Contender_Back-750x1080-4864f963030b78f890cdb6284ec105a6e1c3d55a.jpg",
+   "playlistTile": "11BR_InGame_Poster_CashCup_Contender_ModeTile-1024x512-60413b0ad0d59b17c23fff49c32cc06edd48b1eb.jpg",
+   "loadingScreen": "11BR_InGame_Poster_CashCup_Contender_ModeTile-1024x512-60413b0ad0d59b17c23fff49c32cc06edd48b1eb.jpg"
+  }
+ },
+ "s11_fnf": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "FFFFFF",
+   "background_right_color": "124AEC",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "F7FF00",
+   "schedule_info": "Every Friday",
+   "primary_color": "02DEFF",
+   "flavor_description": "Grab your squad and hop into this tournament open to everyone! ",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "FRIDAY NITE REWYNDHQ",
+   "title_line_1": "SQUADS",
+   "shadow_color": "124AEC",
+   "details_description": "Reach Open League in Arena mode to unlock this event. This tournament occurs across one round, so make it count! A banner icon will be awarded each week to teams who earn at least 20 points. Full rules and eligibility details are available at www.rewyndinc.com/rewyndhq/competitive/news.",
+   "background_left_color": "124AEC",
+   "long_format_title": "Friday Nite RewyndHQ",
+   "poster_fade_color": "00F0FF",
+   "secondary_color": "124AEC",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "11BR_InGame_FNF_Spots_Poster_Front-750x1080-a65ae6f97d56fba46b5a9205bcf52740d0841610.jpg",
+   "posterBack": "11BR_InGame_Poster_FNF_Stripes_Back-750x1080-f5d844c38442ce1d650eeb17d999b63f345c50bb.jpg",
+   "playlistTile": "11BR_InGame_FNF_Spots_ModeTile-1024x512-d06e42e1c3faf207c210220fd1a7eee372dfd5ba.jpg",
+   "loadingScreen": "11BR_InGame_FNF_Spots_ModeTile-1024x512-d06e42e1c3faf207c210220fd1a7eee372dfd5ba.jpg"
+  }
+ },
+ "s11_hypenight_squads": {
+  "display": {
+   "title_color": "0EFFA7",
+   "background_text_color": "3A1598",
+   "background_right_color": "9933FF",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "Every Saturday",
+   "primary_color": "0EFFA7",
+   "flavor_description": "Grab your squad and hop into this tournament for a chance to boost your Hype to unlock FNCS.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "HYPE NITE",
+   "title_line_1": "SQUADS",
+   "shadow_color": "38037F",
+   "details_description": "Reach Open League in Arena mode to unlock this event. This tournament occurs across one round, so make it count! Hype will be awarded to the top ranked players. Full rules and eligibility details are available at www.rewyndinc.com/rewyndhq/competitive/news.",
+   "background_left_color": "3A1598",
+   "long_format_title": "Hype Nite",
+   "poster_fade_color": "9933FF",
+   "secondary_color": "37178D",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "11BR_HypeNight_InGame_Poster_Front-750x1080-116b2f7d42fb2a6ecca2c84987e0049bf99eb315.jpg",
+   "posterBack": "11BR_HypeNight_InGame_Poster_Back-750x1080-45cd03b15021c254ba8fb838816572f985a1a85a.jpg",
+   "playlistTile": "11BR_HypeNight_InGame_ModeTile-1024x512-8302221eab71b2c51cad606c5bff4549081b5b48.jpg",
+   "loadingScreen": "11BR_HypeNight_InGame_ModeTile-1024x512-8302221eab71b2c51cad606c5bff4549081b5b48.jpg"
+  }
+ },
+ "s11_hypenight_solos_level1": {
+  "display": {
+   "title_color": "0EFFA7",
+   "background_text_color": "3A1598",
+   "background_right_color": "9933FF",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "Fridays and Saturdays",
+   "primary_color": "0EFFA7",
+   "flavor_description": "Hop into this tournament for a chance to boost your Hype!",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "HYPE NITE",
+   "title_line_1": "SOLO",
+   "shadow_color": "38037F",
+   "details_description": "This tournament is open to everyone and requires no Hype to enter! This tournament occurs across one round, so make it count. Hype will be awarded to the top ranked players. Full rules and eligibility details are available at www.rewyndinc.com/rewyndhq/competitive/news.",
+   "background_left_color": "3A1598",
+   "long_format_title": "Hype Nite",
+   "poster_fade_color": "9933FF",
+   "secondary_color": "37178D",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "11BR_HypeNight_InGame_Poster_Front-750x1080-116b2f7d42fb2a6ecca2c84987e0049bf99eb315.jpg",
+   "posterBack": "11BR_HypeNight_InGame_Poster_Back-750x1080-45cd03b15021c254ba8fb838816572f985a1a85a.jpg",
+   "playlistTile": "11BR_HypeNight_InGame_ModeTile-1024x512-8302221eab71b2c51cad606c5bff4549081b5b48.jpg",
+   "loadingScreen": "11BR_HypeNight_InGame_ModeTile-1024x512-8302221eab71b2c51cad606c5bff4549081b5b48.jpg"
+  }
+ },
+ "online_open_week1": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "5D00E9",
+   "background_right_color": "F33C17",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "April 13th & 14th",
+   "primary_color": "15E1FF",
+   "flavor_description": "Qualify for the RewyndHQ World Cup and compete for a $1,000,000 prize pool!",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "WEEK 1",
+   "title_line_1": "SOLO",
+   "shadow_color": "4700B2",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across two rounds - Round One (Semi-Finals) and Round Two (Finals). The Top 3000 players in each region during the Semi-Finals will advance to the Finals. Full rules, eligibility details,, qualification spots per region, and prize distribution is available at www.rewyndhq.com/worldcup.",
+   "background_left_color": "7E00FF",
+   "long_format_title": "RewyndHQ World Cup Qualifier",
+   "poster_fade_color": "3982FF",
+   "secondary_color": "6000C3",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "Front_OnlineOpen_Solo-750x1080-f4f20e1d4a11d38197772e9d5baa44ca168ad7f4.jpg",
+   "posterBack": "BackPoster_OnlineOpen_Solo-750x1080-75a0a9cfe41c5b4f27f6ce1306e2ddee3209174d.png",
+   "playlistTile": "ModeTile_OnlineOpens_Solo-1024x512-86ce0b2a503266a652b65c33b7ca0d0b076e22a8.jpg",
+   "loadingScreen": "ModeTile_OnlineOpens_Solo-1024x512-86ce0b2a503266a652b65c33b7ca0d0b076e22a8.jpg"
+  }
+ },
+ "online_open_week2": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "5D00E9",
+   "background_right_color": "F33C17",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "April 20th & 21st",
+   "primary_color": "15E1FF",
+   "flavor_description": "Qualify for the RewyndHQ World Cup and compete for a $1,000,000 prize pool!",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "WEEK 2",
+   "title_line_1": "DUOS",
+   "shadow_color": "4700B2",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across two rounds - Round One (Semi-Finals) and Round Two (Finals). The Top 1500 teams in each region during the Semi-Finals will advance to the Finals. Full rules, eligibility details, qualification spots per region, and prize distribution is available at www.rewyndhq.com/worldcup.",
+   "background_left_color": "7E00FF",
+   "long_format_title": "RewyndHQ World Cup Qualifier",
+   "poster_fade_color": "3982FF",
+   "secondary_color": "6000C3",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "Front_OnlineOpen_Duos-750x1080-69d147e362eb6ea7568d7f8344054e98c875760d.jpg",
+   "posterBack": "BackPoster_OnlineOpen_Duos-750x1080-cae6ba4f8ae06bf6b6e768d482b5805e21e7ce01.png",
+   "playlistTile": "ModeTile_OnlineOpens_Duos-1024x512-ad3e45f020a139b42af564efae0c1729d8d784d5.jpg",
+   "loadingScreen": "ModeTile_OnlineOpens_Duos-1024x512-ad3e45f020a139b42af564efae0c1729d8d784d5.jpg"
+  }
+ },
+ "online_open_week3": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "5D00E9",
+   "background_right_color": "F33C17",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "April 27th & 28th",
+   "primary_color": "15E1FF",
+   "flavor_description": "Qualify for the RewyndHQ World Cup and compete for a $1,000,000 prize pool!",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "WEEK 3",
+   "title_line_1": "SOLO",
+   "shadow_color": "4700B2",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across two rounds - Round One (Semi-Finals) and Round Two (Finals). The Top 3000 players in each region during the Semi-Finals will advance to the Finals. Full rules, eligibility details,, qualification spots per region, and prize distribution is available at www.rewyndhq.com/worldcup.",
+   "background_left_color": "7E00FF",
+   "long_format_title": "RewyndHQ World Cup Qualifier",
+   "poster_fade_color": "3982FF",
+   "secondary_color": "6000C3",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "Front_OnlineOpen_Solo-750x1080-f4f20e1d4a11d38197772e9d5baa44ca168ad7f4.jpg",
+   "posterBack": "BackPoster_OnlineOpen_Solo-750x1080-75a0a9cfe41c5b4f27f6ce1306e2ddee3209174d.png",
+   "playlistTile": "ModeTile_OnlineOpens_Solo-1024x512-86ce0b2a503266a652b65c33b7ca0d0b076e22a8.jpg",
+   "loadingScreen": "ModeTile_OnlineOpens_Solo-1024x512-86ce0b2a503266a652b65c33b7ca0d0b076e22a8.jpg"
+  }
+ },
+ "online_open_week4": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "5D00E9",
+   "background_right_color": "F33C17",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "May 4th & 5th",
+   "primary_color": "15E1FF",
+   "flavor_description": "Qualify for the RewyndHQ World Cup and compete for a $1,000,000 prize pool!",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "WEEK 4",
+   "title_line_1": "DUOS",
+   "shadow_color": "4700B2",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across two rounds - Round One (Semi-Finals) and Round Two (Finals). The Top 1500 teams in each region during the Semi-Finals will advance to the Finals. Full rules, eligibility details, qualification spots per region, and prize distribution is available at www.rewyndhq.com/worldcup.",
+   "background_left_color": "7E00FF",
+   "long_format_title": "RewyndHQ World Cup Qualifier",
+   "poster_fade_color": "3982FF",
+   "secondary_color": "6000C3",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "Front_OnlineOpen_Duos-750x1080-69d147e362eb6ea7568d7f8344054e98c875760d.jpg",
+   "posterBack": "BackPoster_OnlineOpen_Duos-750x1080-cae6ba4f8ae06bf6b6e768d482b5805e21e7ce01.png",
+   "playlistTile": "ModeTile_OnlineOpens_Duos-1024x512-ad3e45f020a139b42af564efae0c1729d8d784d5.jpg",
+   "loadingScreen": "ModeTile_OnlineOpens_Duos-1024x512-ad3e45f020a139b42af564efae0c1729d8d784d5.jpg"
+  }
+ },
+ "online_open_week5": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "5D00E9",
+   "background_right_color": "F33C17",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "May 11th & 12th",
+   "primary_color": "15E1FF",
+   "flavor_description": "Qualify for the RewyndHQ World Cup and compete for a $1,000,000 prize pool!",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "WEEK 5",
+   "title_line_1": "SOLO",
+   "shadow_color": "4700B2",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across two rounds - Round One (Semi-Finals) and Round Two (Finals). The Top 3000 players in each region during the Semi-Finals will advance to the Finals. Full rules, eligibility details,, qualification spots per region, and prize distribution is available at www.rewyndhq.com/worldcup.",
+   "background_left_color": "7E00FF",
+   "long_format_title": "RewyndHQ World Cup Qualifier",
+   "poster_fade_color": "3982FF",
+   "secondary_color": "6000C3",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "Front_OnlineOpen_Solo-750x1080-f4f20e1d4a11d38197772e9d5baa44ca168ad7f4.jpg",
+   "posterBack": "BackPoster_OnlineOpen_Solo-750x1080-75a0a9cfe41c5b4f27f6ce1306e2ddee3209174d.png",
+   "playlistTile": "ModeTile_OnlineOpens_Solo-1024x512-86ce0b2a503266a652b65c33b7ca0d0b076e22a8.jpg",
+   "loadingScreen": "ModeTile_OnlineOpens_Solo-1024x512-86ce0b2a503266a652b65c33b7ca0d0b076e22a8.jpg"
+  }
+ },
+ "online_open_week6": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "5D00E9",
+   "background_right_color": "F33C17",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "May 18th & 19th",
+   "primary_color": "15E1FF",
+   "flavor_description": "Qualify for the RewyndHQ World Cup and compete for a $1,000,000 prize pool!",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "WEEK 6",
+   "title_line_1": "DUOS",
+   "shadow_color": "4700B2",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across two rounds - Round One (Semi-Finals) and Round Two (Finals). The Top 1500 teams in each region during the Semi-Finals will advance to the Finals. Full rules, eligibility details, qualification spots per region, and prize distribution is available at www.rewyndhq.com/worldcup.",
+   "background_left_color": "7E00FF",
+   "long_format_title": "RewyndHQ World Cup Qualifier",
+   "poster_fade_color": "3982FF",
+   "secondary_color": "6000C3",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "Front_OnlineOpen_Duos-750x1080-69d147e362eb6ea7568d7f8344054e98c875760d.jpg",
+   "posterBack": "BackPoster_OnlineOpen_Duos-750x1080-cae6ba4f8ae06bf6b6e768d482b5805e21e7ce01.png",
+   "playlistTile": "ModeTile_OnlineOpens_Duos-1024x512-ad3e45f020a139b42af564efae0c1729d8d784d5.jpg",
+   "loadingScreen": "ModeTile_OnlineOpens_Duos-1024x512-ad3e45f020a139b42af564efae0c1729d8d784d5.jpg"
+  }
+ },
+ "online_open_week7": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "5D00E9",
+   "background_right_color": "F33C17",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "May 25th & 26th",
+   "primary_color": "15E1FF",
+   "flavor_description": "Qualify for the RewyndHQ World Cup and compete for a $1,000,000 prize pool!",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "WEEK 7",
+   "title_line_1": "SOLO",
+   "shadow_color": "4700B2",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across two rounds - Round One (Semi-Finals) and Round Two (Finals). The Top 3000 players in each region during the Semi-Finals will advance to the Finals. Full rules, eligibility details,, qualification spots per region, and prize distribution is available at www.rewyndhq.com/worldcup.",
+   "background_left_color": "7E00FF",
+   "long_format_title": "RewyndHQ World Cup Qualifier",
+   "poster_fade_color": "3982FF",
+   "secondary_color": "6000C3",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "Front_OnlineOpen_Solo-750x1080-f4f20e1d4a11d38197772e9d5baa44ca168ad7f4.jpg",
+   "posterBack": "BackPoster_OnlineOpen_Solo-750x1080-75a0a9cfe41c5b4f27f6ce1306e2ddee3209174d.png",
+   "playlistTile": "ModeTile_OnlineOpens_Solo-1024x512-86ce0b2a503266a652b65c33b7ca0d0b076e22a8.jpg",
+   "loadingScreen": "ModeTile_OnlineOpens_Solo-1024x512-86ce0b2a503266a652b65c33b7ca0d0b076e22a8.jpg"
+  }
+ },
+ "online_open_week8": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "5D00E9",
+   "background_right_color": "F33C17",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "June 1st & 2nd",
+   "primary_color": "15E1FF",
+   "flavor_description": "Qualify for the RewyndHQ World Cup and compete for a $1,000,000 prize pool!",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "WEEK 8",
+   "title_line_1": "DUOS",
+   "shadow_color": "4700B2",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across two rounds - Round One (Semi-Finals) and Round Two (Finals). The Top 1500 teams in each region during the Semi-Finals will advance to the Finals. Full rules, eligibility details, qualification spots per region, and prize distribution is available at www.rewyndhq.com/worldcup.",
+   "background_left_color": "7E00FF",
+   "long_format_title": "RewyndHQ World Cup Qualifier",
+   "poster_fade_color": "3982FF",
+   "secondary_color": "6000C3",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "Front_OnlineOpen_Duos-750x1080-69d147e362eb6ea7568d7f8344054e98c875760d.jpg",
+   "posterBack": "BackPoster_OnlineOpen_Duos-750x1080-cae6ba4f8ae06bf6b6e768d482b5805e21e7ce01.png",
+   "playlistTile": "ModeTile_OnlineOpens_Duos-1024x512-ad3e45f020a139b42af564efae0c1729d8d784d5.jpg",
+   "loadingScreen": "ModeTile_OnlineOpens_Duos-1024x512-ad3e45f020a139b42af564efae0c1729d8d784d5.jpg"
+  }
+ },
+ "online_open_week9": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "5D00E9",
+   "background_right_color": "F33C17",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "June 8th & 9th",
+   "primary_color": "15E1FF",
+   "flavor_description": "Qualify for the RewyndHQ World Cup and compete for a $1,000,000 prize pool!",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "WEEK 9",
+   "title_line_1": "SOLO",
+   "shadow_color": "4700B2",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across two rounds - Round One (Semi-Finals) and Round Two (Finals). The Top 3000 players in each region during the Semi-Finals will advance to the Finals. Full rules, eligibility details,, qualification spots per region, and prize distribution is available at www.rewyndhq.com/worldcup.",
+   "background_left_color": "7E00FF",
+   "long_format_title": "RewyndHQ World Cup Qualifier",
+   "poster_fade_color": "3982FF",
+   "secondary_color": "6000C3",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "Front_OnlineOpen_Solo-750x1080-f4f20e1d4a11d38197772e9d5baa44ca168ad7f4.jpg",
+   "posterBack": "BackPoster_OnlineOpen_Solo-750x1080-75a0a9cfe41c5b4f27f6ce1306e2ddee3209174d.png",
+   "playlistTile": "ModeTile_OnlineOpens_Solo-1024x512-86ce0b2a503266a652b65c33b7ca0d0b076e22a8.jpg",
+   "loadingScreen": "ModeTile_OnlineOpens_Solo-1024x512-86ce0b2a503266a652b65c33b7ca0d0b076e22a8.jpg"
+  }
+ },
+ "online_open_week10": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "5D00E9",
+   "background_right_color": "F33C17",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "June 20th & 21st",
+   "primary_color": "15E1FF",
+   "flavor_description": "Qualify for the RewyndHQ World Cup and compete for a $1,000,000 prize pool!",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "WEEK 10",
+   "title_line_1": "DUOS",
+   "shadow_color": "4700B2",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across two rounds - Round One (Semi-Finals) and Round Two (Finals). The Top 1500 teams in each region during the Semi-Finals will advance to the Finals. Full rules, eligibility details, qualification spots per region, and prize distribution is available at www.rewyndhq.com/worldcup.",
+   "background_left_color": "7E00FF",
+   "long_format_title": "RewyndHQ World Cup Qualifier",
+   "poster_fade_color": "3982FF",
+   "secondary_color": "6000C3",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "Front_OnlineOpen_Duos-750x1080-69d147e362eb6ea7568d7f8344054e98c875760d.jpg",
+   "posterBack": "BackPoster_OnlineOpen_Duos-750x1080-cae6ba4f8ae06bf6b6e768d482b5805e21e7ce01.png",
+   "playlistTile": "ModeTile_OnlineOpens_Duos-1024x512-ad3e45f020a139b42af564efae0c1729d8d784d5.jpg",
+   "loadingScreen": "ModeTile_OnlineOpens_Duos-1024x512-ad3e45f020a139b42af564efae0c1729d8d784d5.jpg"
+  }
+ },
+ "s10_fncs_week1_large": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "FFFFFF",
+   "background_right_color": "151414",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "August 17th & 18th ",
+   "primary_color": "e708ed",
+   "flavor_description": "Compete in the RewyndHQ Champion Series: Season X for a share of the $10,000,000 prize pool.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "WEEK 1",
+   "title_line_1": "TRIOS",
+   "shadow_color": "1B1B1B",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across three rounds - Round One (Opens), Round Two (Top 1,000 per region) and Round Three (Top 150 per region). The top 8 teams from Round Three in each region will advance to the Season Finals at the end of Season X. Teams will also accumulate Series Points based on each week's final placements tracked on the Series Leaderboard. Every week counts, as top performers on the Series Leaderboard will be invited to fill out the remaining slots for the Season Finals. Full rules, eligibility details, qualification spots per region, Series Leaderboard, and prize distribution are available at www.rewyndhq.com/championseries-x",
+   "background_left_color": "000000",
+   "long_format_title": "RewyndHQ Champion Series Weekly",
+   "poster_fade_color": "0F0E0F",
+   "secondary_color": "1B1B1B",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "10BR_Competitive_InGame_ChampionSeries_Posters_Front_1_Logo-750x1080-60c75c4ee4328f7a16c4af0c9a28002d20ccf951.jpg",
+   "posterBack": "10BR_Competitive_InGame_ChampionSeries_Posters_Back-750x1080-096917f191c32d1e0e1e49ba11e2e122bee2adbe.jpg",
+   "playlistTile": "10BR_Competitive_InGame_ChampionSeries_ModeTile_1_Logo-1024x512-5f48582135bff99d05a5bdc26711b7ad6d1c4c34.jpg",
+   "loadingScreen": "10BR_Competitive_InGame_ChampionSeries_ModeTile_1_Logo-1024x512-5f48582135bff99d05a5bdc26711b7ad6d1c4c34.jpg"
+  }
+ },
+ "s10_fncs_week2_large": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "FFFFFF",
+   "background_right_color": "151414",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "August 24th & 25th",
+   "primary_color": "e708ed",
+   "flavor_description": "Compete in the RewyndHQ Champion Series: Season X for a share of the $10,000,000 prize pool.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "WEEK 2",
+   "title_line_1": "TRIOS",
+   "shadow_color": "1B1B1B",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across three rounds - Round One (Opens), Round Two (Top 1,000 per region) and Round Three (Top 150 per region). The top 8 teams from Round Three in each region will advance to the Season Finals at the end of Season X. Teams will also accumulate Series Points based on each week's final placements tracked on the Series Leaderboard. Every week counts, as top performers on the Series Leaderboard will be invited to fill out the remaining slots for the Season Finals. Full rules, eligibility details, qualification spots per region, Series Leaderboard, and prize distribution are available at www.rewyndhq.com/championseries-x",
+   "background_left_color": "000000",
+   "long_format_title": "RewyndHQ Champion Series Weekly",
+   "poster_fade_color": "0F0E0F",
+   "secondary_color": "1B1B1B",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "10BR_Competitive_InGame_ChampionSeries_Posters_Front_2_Logo-750x1080-fde2db8e51489319217dfa6bd4b9237e9fe1dc40.jpg",
+   "posterBack": "10BR_Competitive_InGame_ChampionSeries_Posters_Back-750x1080-096917f191c32d1e0e1e49ba11e2e122bee2adbe.jpg",
+   "playlistTile": "10BR_Competitive_InGame_ChampionSeries_ModeTile_2_Logo-1024x512-a53d1dfe519be495146deae6a000e61465a9a0ec.jpg",
+   "loadingScreen": "10BR_Competitive_InGame_ChampionSeries_ModeTile_2_Logo-1024x512-a53d1dfe519be495146deae6a000e61465a9a0ec.jpg"
+  }
+ },
+ "s10_fncs_week3_large": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "FFFFFF",
+   "background_right_color": "151414",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "August 31st & September 1st",
+   "primary_color": "e708ed",
+   "flavor_description": "Compete in the RewyndHQ Champion Series: Season X for a share of the $10,000,000 prize pool.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "WEEK 3",
+   "title_line_1": "TRIOS",
+   "shadow_color": "1B1B1B",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across three rounds - Round One (Opens), Round Two (Top 1,000 per region) and Round Three (Top 150 per region). The top 8 teams from Round Three in each region will advance to the Season Finals at the end of Season X. Teams will also accumulate Series Points based on each week's final placements tracked on the Series Leaderboard. Every week counts, as top performers on the Series Leaderboard will be invited to fill out the remaining slots for the Season Finals. Full rules, eligibility details, qualification spots per region, Series Leaderboard, and prize distribution are available at www.rewyndhq.com/championseries-x",
+   "background_left_color": "000000",
+   "long_format_title": "RewyndHQ Champion Series Weekly",
+   "poster_fade_color": "0F0E0F",
+   "secondary_color": "1B1B1B",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "10BR_Competitive_InGame_ChampionSeries_Posters_Front_3_Logo-750x1080-0a136e3c9a6e0a47c32abff714bfa40f6e9e9783.jpg",
+   "posterBack": "10BR_Competitive_InGame_ChampionSeries_Posters_Back-750x1080-096917f191c32d1e0e1e49ba11e2e122bee2adbe.jpg",
+   "playlistTile": "10BR_Competitive_InGame_ChampionSeries_ModeTile_3_Logo-1024x512-8567f17cedc5aef4bcf11b1b857be73c99efacd5.jpg",
+   "loadingScreen": "10BR_Competitive_InGame_ChampionSeries_ModeTile_3_Logo-1024x512-8567f17cedc5aef4bcf11b1b857be73c99efacd5.jpg"
+  }
+ },
+ "s10_fncs_week4_large": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "FFFFFF",
+   "background_right_color": "151414",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "September 7th & 8th",
+   "primary_color": "e708ed",
+   "flavor_description": "Compete in the RewyndHQ Champion Series: Season X for a share of the $10,000,000 prize pool.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "WEEK 4",
+   "title_line_1": "TRIOS",
+   "shadow_color": "1B1B1B",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across three rounds - Round One (Opens), Round Two (Top 1,000 per region) and Round Three (Top 150 per region). The top 8 teams from Round Three in each region will advance to the Season Finals at the end of Season X. Teams will also accumulate Series Points based on each week's final placements tracked on the Series Leaderboard. Every week counts, as top performers on the Series Leaderboard will be invited to fill out the remaining slots for the Season Finals. Full rules, eligibility details, qualification spots per region, Series Leaderboard, and prize distribution are available at www.rewyndhq.com/championseries-x",
+   "background_left_color": "000000",
+   "long_format_title": "RewyndHQ Champion Series Weekly",
+   "poster_fade_color": "0F0E0F",
+   "secondary_color": "1B1B1B",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "10BR_Competitive_InGame_ChampionSeries_Posters_Front_4_Logo-750x1080-935dad18b7320c101499068d60121a49256dd8c1.jpg",
+   "posterBack": "10BR_Competitive_InGame_ChampionSeries_Posters_Back-750x1080-096917f191c32d1e0e1e49ba11e2e122bee2adbe.jpg",
+   "playlistTile": "10BR_Competitive_InGame_ChampionSeries_ModeTile_4_Logo-1024x512-745437bdc5c5080e3112b1ded3db24c29213c3cf.jpg",
+   "loadingScreen": "10BR_Competitive_InGame_ChampionSeries_ModeTile_4_Logo-1024x512-745437bdc5c5080e3112b1ded3db24c29213c3cf.jpg"
+  }
+ },
+ "s10_fncs_week5_large": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "FFFFFF",
+   "background_right_color": "151414",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "September 14th & 15th",
+   "primary_color": "e708ed",
+   "flavor_description": "Compete in the RewyndHQ Champion Series: Season X for a share of the $10,000,000 prize pool.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "WEEK 5",
+   "title_line_1": "TRIOS",
+   "shadow_color": "1B1B1B",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across three rounds - Round One (Opens), Round Two (Top 1,000 per region) and Round Three (Top 150 per region). The top 8 teams from Round Three in each region will advance to the Season Finals at the end of Season X. Teams will also accumulate Series Points based on each week's final placements tracked on the Series Leaderboard. Every week counts, as top performers on the Series Leaderboard will be invited to fill out the remaining slots for the Season Finals. Full rules, eligibility details, qualification spots per region, Series Leaderboard, and prize distribution are available at www.rewyndhq.com/championseries-x",
+   "background_left_color": "000000",
+   "long_format_title": "RewyndHQ Champion Series Weekly",
+   "poster_fade_color": "0F0E0F",
+   "secondary_color": "1B1B1B",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "10BR_Competitive_InGame_ChampionSeries_Posters_Front_5_Logo-750x1080-6fa0122b6c4f2cce7823dd982f29f5ab1b4e25fd.jpg",
+   "posterBack": "10BR_Competitive_InGame_ChampionSeries_Posters_Back-750x1080-096917f191c32d1e0e1e49ba11e2e122bee2adbe.jpg",
+   "playlistTile": "10BR_Competitive_InGame_ChampionSeries_ModeTile_5_Logo-1024x512-92c564decd82b131eb2f3d454b406b01e3a3086e.jpg",
+   "loadingScreen": "10BR_Competitive_InGame_ChampionSeries_ModeTile_5_Logo-1024x512-92c564decd82b131eb2f3d454b406b01e3a3086e.jpg"
+  }
+ },
+ "s10_cc_contenders_solo": {
+  "display": {
+   "title_color": "010D2F",
+   "background_text_color": "010D2F",
+   "background_right_color": "17D6FF",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "Every Wednesday",
+   "primary_color": "FFFFFF",
+   "flavor_description": "Prove yourself each week! Cash prizes will be awarded to the top ranked players.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "CASH CUP",
+   "title_line_1": "SOLOS",
+   "shadow_color": "1BD3FE",
+   "details_description": "Reach Contender League in Arena mode to unlock this event. This tournament occurs across one round, so make it count! Full rules and eligibility details are available at www.rewyndinc.com/rewyndhq/competitive/news.",
+   "background_left_color": "FD2ED8",
+   "long_format_title": "Contender's Cash Cup",
+   "poster_fade_color": "F75EDC",
+   "secondary_color": "031E6B",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "10BR_InGame_CashCup_Posters_Front_Solo_Contender-750x1080-4c996b1f10cfb69e49a62e940e748d9c2125c51f.jpg",
+   "posterBack": "10BR_InGame_CashCup_Posters_Back_Contender-750x1080-14db9f5b78376055e6659bf5ec2673b9ea0df3de.jpg",
+   "playlistTile": "10BR_InGame_CashCup_ModeTile_Contender_Solo-1024x512-76579321607d00782a039ee157518175c5dcaaf4.jpg",
+   "loadingScreen": "10BR_InGame_CashCup_ModeTile_Contender_Solo-1024x512-76579321607d00782a039ee157518175c5dcaaf4.jpg"
+  }
+ },
+ "s10_cc_champions_solo": {
+  "display": {
+   "title_color": "6B0356",
+   "background_text_color": "6BO356",
+   "background_right_color": "FE20CC",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "Every Thursday",
+   "primary_color": "FFF608",
+   "flavor_description": "Just you against RewyndHQ's best each week. Cash prizes will be awarded to the top ranked players.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "CASH CUP",
+   "title_line_1": "SOLOS",
+   "shadow_color": "A00180",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across one round, so make it count! Full rules and eligibility details are available at www.rewyndinc.com/rewyndhq/competitive/news.",
+   "background_left_color": "EAF943",
+   "long_format_title": "Champion's Cash Cup",
+   "poster_fade_color": "E82FC3",
+   "secondary_color": "6B0356",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "10BR_InGame_CashCup_Posters_Front_Solo_Champion-750x1080-8ecfb67301c2e23387ed57409ec4ca9db56523e3.jpg",
+   "posterBack": "10BR_InGame_CashCup_Posters_Back_Champion-750x1080-ef05ed3359997bbd172120b2d9b0ee827e804c3b.jpg",
+   "playlistTile": "10BR_InGame_CashCup_ModeTile_Champ_Solo-1024x512-372986f04820fbc8104dae0782c8e9e06a15a4fe.jpg",
+   "loadingScreen": "10BR_InGame_CashCup_ModeTile_Champ_Solo-1024x512-372986f04820fbc8104dae0782c8e9e06a15a4fe.jpg"
+  }
+ },
+ "s10_cc_trios": {
+  "display": {
+   "title_color": "6B0356",
+   "background_text_color": "6B0356",
+   "background_right_color": "FE20CC",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "Every Friday",
+   "primary_color": "FFF608",
+   "flavor_description": "Gather your friends and compete for the cash prizes each week.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "CASH CUP",
+   "title_line_1": "TRIOS",
+   "shadow_color": "A00180",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across one round, so make it count! The top ranked teams will win cash prizes. Full rules and eligibility details are available at www.rewyndinc.com/rewyndhq/competitive/news.",
+   "background_left_color": "EAF943",
+   "long_format_title": "Champion's Cash Cup",
+   "poster_fade_color": "E82FC3",
+   "secondary_color": "6B0356",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "10BR_InGame_CashCup_Posters_Front_Trios_Champion-750x1080-56a68ac6a113d9d629d52de36f74c0343d8ab6f6.jpg",
+   "posterBack": "10BR_InGame_CashCup_Posters_Back_Champion-750x1080-ef05ed3359997bbd172120b2d9b0ee827e804c3b.jpg",
+   "playlistTile": "10BR_InGame_CashCup_ModeTile_Champ_Trios-1024x512-c554b964050e5b380a53bab6980bdee9938b9838.jpg",
+   "loadingScreen": "10BR_InGame_CashCup_ModeTile_Champ_Trios-1024x512-c554b964050e5b380a53bab6980bdee9938b9838.jpg"
+  }
+ },
+ "scallywag_cup_duos": {
+  "display": {
+   "title_color": "ffea00",
+   "background_text_color": "002d45",
+   "background_right_color": "006d6e",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "25fff4",
+   "schedule_info": "$100,000 in Prizes",
+   "primary_color": "00ff8b",
+   "flavor_description": "Grab your first mate and take all the treasure! Cash prizes will go to the victors in the Finals.",
+   "short_format_title": "Semi-Finals & Finals",
+   "title_line_2": "CUP",
+   "title_line_1": "SCALLYWAG",
+   "shadow_color": "00736D",
+   "details_description": "Place Top 3% in either Gauntlet Test Event by 3/16/19 to unlock this event. This tournament occurs across two rounds - Round One (Semi-Finals) and Round Two (Finals). The Top 1500 teams in each region during the Semi-Finals will advance to the Finals. Full rules, eligibility details, and prize distribution will be coming soon to www.rewyndhq.com/competitive/news.",
+   "background_left_color": "00b7a4",
+   "long_format_title": "Weekend Cash Cup",
+   "poster_fade_color": "00a3a9",
+   "secondary_color": "006167",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "Scallywag_Duo_Front-750x1080-5bd5de16aaee4fe3904a94a7a976ebc4ce96b03f.png",
+   "posterBack": "BackPoster_Gauntlet2-750x1080-a124a946a438943fbf9cfd94b2c1c1fcaf73730a.jpg",
+   "playlistTile": "ModeTile_Duo_Scallywag-1024x512-d38fc42161ac70e1289bcf76c399bb587aaee631.png",
+   "loadingScreen": "ModeTile_Duo_Scallywag-1024x512-d38fc42161ac70e1289bcf76c399bb587aaee631.png"
+  }
+ },
+ "blackheart_cup_solo": {
+  "display": {
+   "title_color": "ffea00",
+   "background_text_color": "002d45",
+   "background_right_color": "006d6e",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "25fff4",
+   "schedule_info": "$100,000 in Prizes",
+   "primary_color": "00ff8b",
+   "flavor_description": "Claim a piece of the dreaded captains treasure - cash prizes will be awarded to the victors in the Finals.",
+   "short_format_title": "Semi-Finals & Finals",
+   "title_line_2": "CUP",
+   "title_line_1": "BLACKHEART",
+   "shadow_color": "00736D",
+   "details_description": "Place Top 3% during any Gauntlet Test Event session to unlock this event. This tournament occurs across two rounds - Round One (Semi-Finals) and Round Two (Finals). The Top 3000 players in each region during the Semi-Finals will advance to the Finals. Full rules, eligibility details, and prize distribution will be coming soon to www.rewyndhq.com/competitive/news.",
+   "background_left_color": "00b7a4",
+   "long_format_title": "Weekend Cash Cup",
+   "poster_fade_color": "00a3a9",
+   "secondary_color": "006167",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "Front_Solo_Blackheart-750x1080-af7c5be1ad0a6fe741cee9dda27125fe1dcadab5.jpg",
+   "posterBack": "BackPoster_Gauntlet2-750x1080-a124a946a438943fbf9cfd94b2c1c1fcaf73730a.jpg",
+   "playlistTile": "ModeTile_Solo_Blackheart-1024x512-956ddbc5fe281c3b212f41866912eb4640f540b8.jpg",
+   "loadingScreen": "ModeTile_Solo_Blackheart-1024x512-956ddbc5fe281c3b212f41866912eb4640f540b8.jpg"
+  }
+ },
+ "luxe_cup_duos": {
+  "display": {
+   "title_color": "ffea00",
+   "background_text_color": "002d45",
+   "background_right_color": "006d6e",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "25fff4",
+   "schedule_info": "$100,000 in Prizes",
+   "primary_color": "00ff8b",
+   "flavor_description": "Earn your share of the pirate's prize - cash will be awarded to the best players in the Finals.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "CUP",
+   "title_line_1": "LUXE",
+   "shadow_color": "00736D",
+   "details_description": "Reach Contender League in Arena mode to unlock this event. This tournament occurs across two rounds - Round One (Semi-Finals) and Round Two (Finals). The Top 1500 teams in each region during the Semi-Finals will advance to the Finals. Full rules, eligibility details, and prize distribution will be coming soon to www.rewyndhq.com/competitive/news.",
+   "background_left_color": "00b7a4",
+   "long_format_title": "Weekend Cash Cup",
+   "poster_fade_color": "00a3a9",
+   "secondary_color": "006167",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "Luxe_Cup_Poster-750x1080-6c61ca314f66a0c8dde3f0888dde81068a1d8e46.png",
+   "posterBack": "BackPoster_Gauntlet2-750x1080-a124a946a438943fbf9cfd94b2c1c1fcaf73730a.jpg",
+   "playlistTile": "ModeTile_Duo_LuxeCup-1024x512-992a17deabc466829e6308d093827b38722c6878.jpg",
+   "loadingScreen": "ModeTile_Duo_LuxeCup-1024x512-992a17deabc466829e6308d093827b38722c6878.jpg"
+  }
+ },
+ "worldcup_warmup_duos": {
+  "display": {
+   "title_color": "7E058F",
+   "background_text_color": "9E119C",
+   "background_right_color": "3C096B",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "$500,000 in Prizes",
+   "primary_color": "FFF64E",
+   "flavor_description": "Prepare for the RewyndHQ World Cup while competing for $500,000 in cash prizes.",
+   "short_format_title": "Event Sessions",
+   "title_line_2": "WARMUP",
+   "title_line_1": "REWYNDHQ WORLD CUP",
+   "shadow_color": "FF36A4",
+   "details_description": "Reach Division 6 in Arena mode to unlock this event. This tournament occurs across two rounds - Round One (Semi-Finals) and Round Two (Finals). The Top 1500 teams in each region during the Semi-Finals will advance to the Finals. Full rules, eligibility details, and prize distribution will be coming soon to www.rewyndhq.com/competitive/news.",
+   "background_left_color": "8B008D",
+   "long_format_title": "Weekend Cash Cup",
+   "poster_fade_color": "EBBF26",
+   "secondary_color": "FF3299",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "WorldCupWarmup_Duos_Front-750x1080-1dbb61ceb8165f938912c2ece72083ecfa924d73.jpg",
+   "posterBack": "ExplorerPopUp_Duos_Back-750x1080-8eb32078701074610439978d06253076d7c15cd9.jpg",
+   "playlistTile": "ModeTile_WorldCupWarmup_Duos-1024x512-10f826a38b3b2a585899a55024c1c26de6d4cfad.jpg",
+   "loadingScreen": "ModeTile_WorldCupWarmup_Duos-1024x512-10f826a38b3b2a585899a55024c1c26de6d4cfad.jpg"
+  }
+ },
+ "cashcup_solidgoldsquads1": {
+  "display": {
+   "title_color": "FFFFFF",
+   "background_text_color": "9E119C",
+   "background_right_color": "3C096B",
+   "pin_earned_text": "Winner!",
+   "highlight_color": "FFFFFF",
+   "schedule_info": "",
+   "primary_color": "FFF64E",
+   "flavor_description": "Gather your friends and compete for a piece of a $1,000,000 global prize pool!",
+   "short_format_title": "Solid Gold",
+   "title_line_2": "SQUADS CASH CUP",
+   "title_line_1": "SOLID GOLD",
+   "shadow_color": "FF36A4",
+   "details_description": "Reach Champion League in Arena mode to unlock this event. This tournament occurs across two rounds - Round One (Semi-Finals) and Round Two (Finals). The Top 750 teams in each region during the Semi-Finals will advance to the Finals. Full rules and eligibility details are available at www.rewyndinc.com/rewyndhq/competitive/news.",
+   "background_left_color": "8B008D",
+   "long_format_title": "Weekend Cash Cup",
+   "poster_fade_color": "EBBF26",
+   "secondary_color": "FF3299",
+   "base_color": "FFFFFF"
+  },
+  "images": {
+   "posterFront": "SolidGold_Front-750x1080-a0d97cf85e3dadadb052faf1c88c1568de77b504.png",
+   "posterBack": "SolidGold_Back-750x1080-6dfd94241d49bc242ab609c9c2aebad0701a9833.png",
+   "playlistTile": "ModeTile_SolidGold-1024x512-932883d2261438aaab0aa1c269a2672c36bafe7a.png",
+   "loadingScreen": "ModeTile_SolidGold-1024x512-932883d2261438aaab0aa1c269a2672c36bafe7a.png"
+  }
+ }
+}

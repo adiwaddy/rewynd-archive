@@ -1,0 +1,1 @@
+import c from"express";import{requireAuth as d,requireOwnAccount as u}from"../../accounts/auth.js";function m({tokens:o,friendCodes:t}){const e=c.Router();return e.get("/fortnite/api/game/v2/friendcodes/:accountId/:codeBackend",d(o),u,(r,n)=>{n.json(t.unredeemed(r.params.accountId,r.params.codeBackend))}),e}export{m as friendCodeRoutes};

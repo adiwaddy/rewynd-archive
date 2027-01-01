@@ -1,0 +1,1 @@
+function f({req:r,session:n}){const{townName:e,flagPattern:o,flagColor:i}=r.body??{},s=n.profile("profile0"),a=s.profile.stats.attributes.homebase,t={...a};typeof e=="string"&&(t.townName=e),Number.isInteger(o)&&(t.flagPattern=o),Number.isFinite(i)&&(t.flagColor=i),JSON.stringify(t)!==JSON.stringify(a)&&s.setStat("homebase",t)}export{f as setHomebaseMeta};

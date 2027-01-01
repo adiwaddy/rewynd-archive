@@ -65,7 +65,7 @@ scripts\run.ps1 -Check
 scripts\run.ps1
 ```
 
-`-Check` validates the Engine/Selkies executables, WPF helper, settings JSON, exact mapped build records/changelists, and readiness contract without starting Engine/Selkies processes or printing secrets. It also evaluates the installed backend's real `capabilityManifest(...)` with Node to reject unregistered builds, era mismatches, missing Battle Royale/matchmaking/bot capabilities, and missing exact 12.61/14.60 live-event package identities before advertising an era. This offline registry check starts no server and makes no network connection. It is a preflight, **not** a GPU/match test. `REWYND_WEB_ORIGINS` must exactly match the website origin. For GitHub Pages it is `https://adiwaddy.github.io` (no `/rewynd-archive` path). Add comma-separated production mirror/development origins as needed.
+`-Check` validates the Engine/Selkies executables, WPF helper, settings JSON, exact mapped build records/changelists, and readiness contract without starting Engine/Selkies processes or printing secrets. It also evaluates the installed backend's real `capabilityManifest(...)` with Node to reject unregistered builds, era mismatches, missing Battle Royale/matchmaking/bot capabilities, and missing exact 12.61/14.60 live-event package identities before advertising an era. This offline registry check starts no server and makes no network connection. It is a preflight, **not** a GPU/match test. `REWYND_WEB_ORIGINS` must exactly match the website origin. For GitHub Pages it is `https://adiwaddy.github.io` (no `/rewyndfn` path). Add comma-separated production mirror/development origins as needed.
 
 ## Real-game launch and readiness
 

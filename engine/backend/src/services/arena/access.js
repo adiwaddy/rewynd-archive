@@ -1,0 +1,1 @@
+import u from"express";import{requireAuth as o,requireOwnAccount as a}from"../../accounts/auth.js";function p({tokens:r}){const e=u.Router();return e.post("/fortnite/api/game/v2/tryPlayOnPlatform/account/:accountId",o(r),a,(n,t)=>{t.type("text/plain").send("true")}),e.get("/fortnite/api/game/v2/enabled_features",o(r),(n,t)=>{t.json([])}),e}export{p as accessRoutes};

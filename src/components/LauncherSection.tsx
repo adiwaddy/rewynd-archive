@@ -2,7 +2,7 @@ import {
   Apple, Check, Download, HardDrive, Laptop, Monitor, ShieldCheck, Sparkles, Terminal, Zap,
 } from 'lucide-react';
 
-const RELEASE = 'https://github.com/adiwaddy/rewynd-archive/releases/download/v1.1.0';
+const RELEASE = 'https://github.com/adiwaddy/rewyndfn/releases/download/v1.1.0';
 
 const DOWNLOADS = {
   macArm: `${RELEASE}/Rewynd-1.1.0-arm64.dmg`,

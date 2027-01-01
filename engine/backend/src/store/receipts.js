@@ -1,0 +1,1 @@
+import s from"node:fs";import f from"node:path";import{readJson as c,writeJson as p}from"../json-file.js";function l(i){const o=t=>f.join(i,"accounts",t,"receipts.json"),r=t=>{const e=o(t);return s.existsSync(e)?c(e):[]};return{list:t=>r(t),find:(t,e)=>r(t).find(n=>n.receiptId===e)??null,add(t,e){p(o(t),[...r(t),e])}}}export{l as createReceiptStore};

@@ -1,0 +1,8 @@
+REWYND ENGINE
+
+1. Keep this whole folder together. Run RewyndEngine.exe.
+2. Sign in when asked, then download a season build in the Library (Chapter 1 or Chapter 2 up to 12.00)
+   or point it at a game build you already have, then press PLAY.
+3. Settings, career progress and builds stay on this PC.
+
+This is the full Rewynd Engine. Rewynd Launcher installs and opens it for you.

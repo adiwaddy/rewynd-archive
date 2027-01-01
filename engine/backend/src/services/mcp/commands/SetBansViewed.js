@@ -1,0 +1,1 @@
+function r({session:s}){const e=s.profile("profile0"),t=e.profile.stats.attributes.ban_status;!t||typeof t!="object"||t.bRequiresUserAck!==!0||e.setStat("ban_status",{...t,bRequiresUserAck:!1})}export{r as setBansViewed};

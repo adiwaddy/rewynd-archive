@@ -1,0 +1,1 @@
+import{activateConsumable as s}from"../../../profiles/boosts.js";function u({req:a,session:o,sessionFor:n,context:e}){const{targetItemId:i,targetAccountId:t}=a.body??{},m=a.params.accountId,r=typeof t=="string"&&t?n(t):o,c=s(o,m,i,t,r);c&&e.mailbox.send(t,c)}export{u as activateConsumable};

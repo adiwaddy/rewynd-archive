@@ -1,0 +1,1 @@
+import{equipCustomization as i}from"../../../profiles/athena.js";function n({req:o,session:t}){i(t,o.body?.slotName,o.body?.itemToSlot,o.body?.indexWithinSlot,o.body?.variantUpdates)}export{n as equipBattleRoyaleCustomization};

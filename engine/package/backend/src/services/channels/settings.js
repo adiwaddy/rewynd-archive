@@ -1,0 +1,1 @@
+import u from"express";import{requireAuth as o}from"../../accounts/auth.js";function p({tokens:e}){const t=u.Router();return t.post("/api/v1/user/setting",o(e),(s,r)=>r.json([])),t.post("/api/v1/user/:accountId/notifyActive",o(e),(s,r)=>r.status(204).end()),t}export{p as channelsRoutes};

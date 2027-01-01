@@ -1,0 +1,1 @@
+import{advanceAthenaClientObjectives as i}from"../../../profiles/athena.js";import{advanceObjective as c}from"../../../profiles/progress.js";function d({req:t,session:a,profileId:o}){if(o==="athena")return i(a,t.body?.advance);for(const{statName:n,count:e}of t.body?.advance??[])typeof n=="string"&&Number.isInteger(e)&&e>0&&c(a,n,e)}export{d as updateQuestClientObjectives};

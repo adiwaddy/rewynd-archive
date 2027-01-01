@@ -33,7 +33,7 @@ jobs:
       - run: npm test
 
   launcher:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     defaults:
       run:
         working-directory: launcher
@@ -45,4 +45,5 @@ jobs:
           cache: npm
           cache-dependency-path: launcher/package-lock.json
       - run: npm ci
+      - run: npm --prefix ../engine/package/backend ci
       - run: node --test engine/*.test.cjs

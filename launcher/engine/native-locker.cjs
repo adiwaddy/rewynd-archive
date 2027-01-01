@@ -13,6 +13,9 @@ const RETRAC_PAK = Object.freeze({
   size: 903420629,
   sha256: '553eaf81f383a1d30e27c30b032cc1e37cc7e0ce647cef33234e984fac0299ce',
 });
+const PACK_CONTRACTS = Object.freeze({
+  retrac: Object.freeze({ ...RETRAC_PAK, build: RETRAC_BUILD }),
+});
 const CLIENT_EXECUTES = [
   'FortniteLauncher.exe',
   'FortniteClient-Win64-Shipping.exe',
@@ -169,15 +172,15 @@ async function hashFile(file) {
 async function verifyPakFile(file, contract = RETRAC_PAK) {
   let stat;
   try { stat = await fs.promises.stat(file); }
-  catch { return { ok: false, code: 'custom-pak-required', error: 'Enable the verified Retrac custom pak in the real Engine, then retry.' }; }
+  catch { return { ok: false, code: 'custom-pak-required', error: 'Enable the verified custom pak in the real Engine, then retry.' }; }
   if (!stat.isFile() || stat.size !== contract.size) {
-    return { ok: false, code: 'custom-pak-invalid', error: 'The Retrac custom pak is missing or has the wrong size. Verify it in the real Engine.' };
+    return { ok: false, code: 'custom-pak-invalid', error: 'The custom pak is missing or has the wrong size. Verify it in the real Engine.' };
   }
   let digest;
   try { digest = await hashFile(file); }
-  catch { return { ok: false, code: 'custom-pak-unreadable', error: 'The Retrac custom pak could not be read. Verify it in the real Engine.' }; }
+  catch { return { ok: false, code: 'custom-pak-unreadable', error: 'The custom pak could not be read. Verify it in the real Engine.' }; }
   if (digest.toLowerCase() !== contract.sha256.toLowerCase()) {
-    return { ok: false, code: 'custom-pak-invalid', error: 'The Retrac custom pak failed its SHA-256 check. Verify it in the real Engine.' };
+    return { ok: false, code: 'custom-pak-invalid', error: 'The custom pak failed its SHA-256 check. Verify it in the real Engine.' };
   }
   return { ok: true, size: stat.size, sha256: digest.toLowerCase(), mtimeMs: stat.mtimeMs, ctimeMs: stat.ctimeMs };
 }
@@ -201,6 +204,7 @@ function createNativeLocker(options) {
     fetch: fetchImpl = globalThis.fetch,
     timeoutMs = 20_000,
     verifyPak = verifyPakFile,
+    packContracts = PACK_CONTRACTS,
   } = options || {};
   if (!settingsPath || typeof loadBuildSupport !== 'function' || typeof windowsPath !== 'function' || typeof fetchImpl !== 'function') {
     throw new TypeError('Native locker requires settings, a build-support adapter, Windows paths and fetch.');
@@ -359,11 +363,13 @@ function createNativeLocker(options) {
     });
     if (!executableExists) return failure('selected-build-not-installed', 'The selected game build needs its client files before native equip can run.', { outfitId, build: ctx.build.changelist });
     if (entry.pack) {
-      if (entry.pack !== 'retrac' || entry.build !== RETRAC_BUILD || ctx.build.changelist !== RETRAC_BUILD
-        || support.custom?.id !== 'retrac' || String(support.custom?.build) !== RETRAC_BUILD || support.custom?.everyone !== true) {
-        return failure('custom-build-required', 'Custom Retrac outfits require exact build 8.51 (CL-6165369). Select that build in the real Engine.', { outfitId, build: ctx.build.changelist });
+      const pack = String(entry.pack);
+      const contract = packContracts?.[pack];
+      if (!contract || String(entry.build) !== String(contract.build) || ctx.build.changelist !== String(contract.build)
+        || support.custom?.id !== pack || String(support.custom?.build) !== String(contract.build) || support.custom?.everyone !== true) {
+        return failure('custom-build-required', 'This custom outfit requires its exact game build and verified pack support. Select the matching build in the real Engine.', { outfitId, build: ctx.build.changelist, pack });
       }
-      const file = path.join(nativeRoot, 'FortniteGame', 'Content', 'Paks', RETRAC_PAK.fileName);
+      const file = path.join(nativeRoot, 'FortniteGame', 'Content', 'Paks', contract.fileName);
       let verified;
       const cached = pakCache.get(file);
       try {
@@ -371,7 +377,7 @@ function createNativeLocker(options) {
         if (cached && cached.size === stat.size && cached.mtimeMs === stat.mtimeMs && cached.ctimeMs === stat.ctimeMs) verified = cached;
       } catch { /* verifyPak returns the honest missing-pak result */ }
       if (!verified) {
-        verified = await verifyPak(file);
+        verified = await verifyPak(file, contract);
         if (verified.ok) pakCache.set(file, verified);
       }
       if (!verified.ok) return { ...verified, outfitId, build: ctx.build.changelist };

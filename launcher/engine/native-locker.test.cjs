@@ -224,7 +224,7 @@ const customSupport = {
   custom: { id: 'retrac', build: RETRAC_BUILD, everyone: true },
 };
 
-async function customContext(t, { build = RETRAC_BUILD, support = customSupport, profiles = [], verifyPak } = {}) {
+async function customContext(t, { build = RETRAC_BUILD, support = customSupport, profiles = [], verifyPak, entry = customEntry, packContracts } = {}) {
   const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'rewynd-custom-locker-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const settingsPath = path.join(dir, 'settings.json');
@@ -240,7 +240,7 @@ async function customContext(t, { build = RETRAC_BUILD, support = customSupport,
   const calls = [];
   const bodies = [...profiles];
   const locker = createNativeLocker({
-    catalog: { items: { 'rw-custom': customEntry } },
+    catalog: { items: { 'rw-custom': entry } },
     settingsPath,
     hostingSettingsPath,
     platform: 'darwin',
@@ -249,6 +249,7 @@ async function customContext(t, { build = RETRAC_BUILD, support = customSupport,
     windowsPath: () => buildRoot,
     loadBuildSupport: async () => support,
     verifyPak: verifyPak || (async () => ({ ok: true })),
+    ...(packContracts ? { packContracts } : {}),
     fetch: async (url, request) => {
       calls.push({ url, request });
       const parsed = new URL(url);
@@ -308,6 +309,44 @@ test('custom Retrac outfits reject other builds and invalid paks before network'
   const pakResult = await badPak.locker.equip({ outfitId: 'rw-custom', styleIndex: -1 });
   assert.equal(pakResult.code, 'custom-pak-invalid');
   assert.equal(badPak.calls.length, 0);
+});
+
+test('additional custom packs use their own exact build and pak contract', async (t) => {
+  const build = '14456520';
+  const entry = {
+    templateId: 'AthenaCharacter:CID_RewyndKimNude_Custom',
+    pack: 'nudecelebrities',
+    build,
+    styles: [],
+    defaults: [],
+  };
+  const support = {
+    known: true,
+    templateId: entry.templateId,
+    custom: { id: entry.pack, build, everyone: true },
+  };
+  const contract = {
+    fileName: 'pakchunkRewyndNudeCelebrities-WindowsClient_P.pak',
+    size: 12345,
+    sha256: 'b'.repeat(64),
+    build,
+  };
+  let checked = null;
+  const { calls, locker } = await customContext(t, {
+    build,
+    entry,
+    support,
+    packContracts: { nudecelebrities: contract },
+    verifyPak: async (file, received) => {
+      checked = { file, contract: received };
+      return { ok: true };
+    },
+  });
+  const result = await locker.prepare({ outfitId: 'rw-custom', styleIndex: -1 }, false);
+  assert.equal(result.ok, true, JSON.stringify(result));
+  assert.equal(checked.contract, contract);
+  assert.match(checked.file, /Paks[\\/]pakchunkRewyndNudeCelebrities-WindowsClient_P\.pak$/);
+  assert.equal(calls.length, 0, 'pack verification completes before any backend traffic');
 });
 
 test('an MCP response without favorite_character read-back is not success', async (t) => {
